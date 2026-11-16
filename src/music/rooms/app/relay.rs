@@ -145,8 +145,16 @@ pub async fn check(client: &reqwest::Client, raw: &str, token: &str) -> RelayChe
     }
 
     verdict.token = match probe(client, raw, token).await {
-        true => TokenState::Rejected,
-        false => TokenState::Accepted,
+        Ok(rejected) if rejected => TokenState::Rejected,
+        Ok(_) => TokenState::Accepted,
+        // A relay that cannot be asked says nothing about the token: reporting
+        // it as accepted sends the user to a join that fails for another
+        // reason.
+        Err(error) => {
+            log::warn!("relay: probe: {error}");
+            verdict.error = Some(t("Could not check the relay token.").to_owned());
+            TokenState::None
+        }
     };
 
     verdict
@@ -160,16 +168,16 @@ struct Health {
 
 // An unknown code is answered without touching a room, so the status endpoint
 // tells us what the relay thinks of the bearer without joining anything.
-async fn probe(client: &reqwest::Client, raw: &str, token: &str) -> bool {
-    let Ok(target) = status_url(raw, "jondo-probe") else {
-        return false;
-    };
+async fn probe(client: &reqwest::Client, raw: &str, token: &str) -> Result<bool, String> {
+    let target = status_url(raw, "jondo-probe")?;
+    let response = client
+        .get(target)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
 
-    let Ok(response) = client.get(target).bearer_auth(token).send().await else {
-        return false;
-    };
-
-    response.status() == reqwest::StatusCode::UNAUTHORIZED
+    Ok(response.status() == reqwest::StatusCode::UNAUTHORIZED)
 }
 
 pub async fn status(

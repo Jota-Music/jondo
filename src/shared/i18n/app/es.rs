@@ -446,6 +446,7 @@ pub(super) fn spanish(key: &str) -> &str {
             "No se pudo contactar con el relay. Revisa la dirección y tu conexión."
         }
         "The relay answered {}." => "El relay respondió {}.",
+        "Could not check the relay token." => "No se pudo comprobar el token del relay.",
         "The relay accepted this token." => "El relay aceptó este token.",
         "The relay rejected this token." => "El relay rechazó este token.",
         "The stream stopped" => "La reproducción se detuvo",
