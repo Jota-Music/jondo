@@ -54,11 +54,22 @@ impl Jondo {
     }
 
     pub(super) fn clear_presence(&mut self, cx: &mut gpui::Context<Self>) {
-        if self.settings.read(cx).discord_on {
-            self.settings
-                .update(cx, |settings, _| settings.discord.clear());
-            self.settings
-                .update(cx, |settings, _| settings.discord_on = false);
+        let (on, keyed) = {
+            let settings = self.settings.read(cx);
+            (settings.discord_on, settings.discord_key.is_some())
+        };
+
+        if on || keyed {
+            self.settings.update(cx, |settings, _| {
+                // The key remembers the song the panel last sent. Forgetting it
+                // is what makes the next play send the activity again, even
+                // when the song and its state did not change.
+                settings.discord_key = None;
+                if on {
+                    settings.discord.clear();
+                    settings.discord_on = false;
+                }
+            });
         }
     }
 }
