@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::shared::music::domain::link::{YoutubeRef, spotify_link, youtube_link, youtube_list};
 
 use crate::shell::domain::Route;
@@ -70,17 +68,23 @@ pub fn parse(text: &str) -> Option<Link> {
 pub struct Clipboard {
     pub pending: Option<Link>,
     pub busy: bool,
-    seen: HashSet<String>,
+    /// The last text read, so coming back to the window does not offer the same
+    /// link again. One slot is all that is needed and it cannot grow.
+    seen: Option<String>,
 }
 
 impl Clipboard {
     pub fn detect(&mut self, text: &str) -> bool {
         let text = text.trim();
-        if text.is_empty() || !self.seen.insert(text.to_owned()) {
+        if text.is_empty() || self.busy || self.seen.as_deref() == Some(text) {
             return false;
         }
 
-        let Some(link) = parse(text) else {
+        // What arrives while a song is resolving is not lost: it is read again
+        // the next time the window comes back, once the answer is in.
+        let parsed = parse(text);
+        self.seen = Some(text.to_owned());
+        let Some(link) = parsed else {
             return false;
         };
 
@@ -90,7 +94,7 @@ impl Clipboard {
     }
 
     pub fn remember(&mut self, text: &str) {
-        self.seen.insert(text.trim().to_owned());
+        self.seen = Some(text.trim().to_owned());
     }
 
     pub fn dismiss(&mut self) {
