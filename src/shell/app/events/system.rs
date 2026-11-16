@@ -17,8 +17,14 @@ impl Jondo {
             }
             Event::Room(event) => self.room_event(*event, cx),
             Event::Update(result) => {
-                self.settings
-                    .update(cx, |settings, _| settings.update = result.ok());
+                let failed = result.is_err();
+                self.settings.update(cx, |settings, _| {
+                    settings.update = result.ok();
+                    // A check that never answered is not a check that ran: the
+                    // next visit to the panel asks again instead of the failure
+                    // hiding the update for the rest of the session.
+                    settings.update_checked = !failed;
+                });
             }
             Event::Installed(result) => {
                 self.ui.updating = false;
