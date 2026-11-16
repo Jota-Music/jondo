@@ -61,11 +61,6 @@ fn photo(image: Arc<RenderImage>, width: f32, height: f32, radius: f32) -> AnyEl
                 .rounded(theme::unit(radius))
                 .object_fit(ObjectFit::Cover),
         )
-        .with_animation(
-            gpui::ElementId::NamedInteger("cover".into(), image.id.0 as u64),
-            Animation::new(Duration::from_millis(120)),
-            |cover, delta| cover.opacity(delta),
-        )
         .into_any_element()
 }
 
