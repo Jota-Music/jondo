@@ -311,6 +311,10 @@ impl Jondo {
         self.ui.updating = true;
         let http = reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(30))
+            // A server that sends headers and then goes quiet leaves `chunk()`
+            // pending for ever, the button stuck on "updating", and this task
+            // holding a worker the relay and YouTube also use.
+            .read_timeout(std::time::Duration::from_secs(30))
             .build()
             .unwrap_or_else(|_| self.http.clone());
         self.jobs
