@@ -223,12 +223,20 @@ async fn stage(
         .map_err(|error| error.to_string())?;
     let want = parse_sums(&listing, &info.name)
         .ok_or_else(|| format!("SHA256SUMS has no entry for {}", info.name))?;
-    let got = digest(staged)?;
+    // Hashing the artifact and swapping it in are file work: they belong on the
+    // blocking pool, not on a runtime worker that also drives the relay.
+    let copy = staged.to_path_buf();
+    let got = tokio::task::spawn_blocking(move || digest(&copy))
+        .await
+        .map_err(|error| error.to_string())??;
     if !want.eq_ignore_ascii_case(&got) {
         return Err(format!("Checksum mismatch for {}", info.name));
     }
 
-    platform::install(staged)
+    let target = staged.to_path_buf();
+    tokio::task::spawn_blocking(move || platform::install(&target))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// Reads the `<digest>  <filename>` listing, tolerating the `*` binary marker
