@@ -5,7 +5,7 @@ use crate::shared::music::domain::Room;
 use crate::shared::storage::domain::*;
 use crate::shared::storage::links;
 
-use crate::shared::music::domain::{Follow, FollowKind, Playlist, Song, Source};
+use crate::shared::music::domain::{Filter, Follow, FollowKind, Order, Playlist, Song, Source};
 
 #[test]
 fn an_unreadable_state_is_kept_instead_of_erased() {
@@ -31,6 +31,25 @@ fn an_unreadable_state_is_kept_instead_of_erased() {
 fn a_default_store_writes_only_the_version() {
     let text = serde_json::to_string(&Snapshot::from(&Store::default())).unwrap();
     assert_eq!(text, r#"{"version":2}"#);
+}
+
+#[test]
+fn the_filters_keep_the_source_and_order_the_user_chose() {
+    let mut store = Store::default();
+    store.filters.library.source = Filter::Spotify;
+    store.filters.following.source = Filter::YouTube;
+    store.filters.playlist.order = Order::DurationDesc;
+    store.filters.channel.order = Order::Reverse;
+
+    let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
+    let back = Store::from(Snapshot::from_text(&text).unwrap());
+
+    assert_eq!(back.filters, store.filters);
+    assert!(
+        text.contains(r#""filters":{"library":{"source":"spotify""#),
+        "{text}"
+    );
+    assert!(text.contains(r#""playlist":{"order":"longest"}"#), "{text}");
 }
 
 #[test]
@@ -183,6 +202,10 @@ fn the_snapshot_keeps_every_section() {
     store.trim_memory = false;
     store.pause_on_disconnect = false;
     store.pause_on_focus = false;
+    store.filters.library.source = Filter::Spotify;
+    store.filters.following.source = Filter::YouTube;
+    store.filters.playlist.order = Order::DurationDesc;
+    store.filters.channel.order = Order::Reverse;
     store.saved_at.insert("spotify:playlist:one".to_owned(), 13);
     store.youtube_picks.insert("spotify:track:one".to_owned());
 

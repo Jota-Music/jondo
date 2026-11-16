@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::shared::music::domain::{Follow, Playlist, Room, Song};
+use crate::shared::music::domain::{Filters, Follow, Playlist, Room, Song};
 
 use super::{
     LocalPlaylist, SpotifyAuth, Store, SyncStatus, enabled, full, full_volume, glow_default,
@@ -38,6 +38,8 @@ pub(crate) struct Snapshot {
     graves: Graves,
     #[serde(default, skip_serializing_if = "zero")]
     settings: Settings,
+    #[serde(default, skip_serializing_if = "zero")]
+    filters: Filters,
     #[serde(default, skip_serializing_if = "zero")]
     spotify: Spotify,
     #[serde(default, skip_serializing_if = "zero")]
@@ -403,6 +405,7 @@ impl From<&Store> for Snapshot {
             trim_memory,
             pause_on_disconnect,
             pause_on_focus,
+            filters,
             saved_at,
             youtube_picks,
         } = store;
@@ -453,6 +456,7 @@ impl From<&Store> for Snapshot {
                 pause_on_disconnect: *pause_on_disconnect,
                 pause_on_focus: *pause_on_focus,
             },
+            filters: *filters,
             spotify: Spotify {
                 auth: spotify.clone(),
                 device: spotify_device.clone(),
@@ -502,6 +506,7 @@ impl From<Snapshot> for Store {
             saved,
             graves,
             settings,
+            filters,
             spotify,
             youtube,
             sync,
@@ -559,6 +564,7 @@ impl From<Snapshot> for Store {
             trim_memory: settings.trim_memory,
             pause_on_disconnect: settings.pause_on_disconnect,
             pause_on_focus: settings.pause_on_focus,
+            filters,
             saved_at: saved.at,
             youtube_picks: youtube.picks,
         }

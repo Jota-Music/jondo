@@ -39,7 +39,7 @@ pub(super) fn controls(
                 false,
                 height,
                 cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
-                    set_filter(app, scope, Filter::All);
+                    set_filter(app, scope, Filter::All, cx);
                     cx.notify();
                 }),
             )
@@ -53,7 +53,7 @@ pub(super) fn controls(
             true,
             height,
             cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
-                set_filter(app, scope, Filter::YouTube);
+                set_filter(app, scope, Filter::YouTube, cx);
                 cx.notify();
             }),
         ))
@@ -65,7 +65,7 @@ pub(super) fn controls(
             true,
             height,
             cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
-                set_filter(app, scope, Filter::Spotify);
+                set_filter(app, scope, Filter::Spotify, cx);
                 cx.notify();
             }),
         ));
@@ -78,7 +78,7 @@ pub(super) fn controls(
             true,
             height,
             cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
-                set_filter(app, scope, Filter::Local);
+                set_filter(app, scope, Filter::Local, cx);
                 cx.notify();
             }),
         ));

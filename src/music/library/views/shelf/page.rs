@@ -62,11 +62,13 @@ pub(super) fn filter(app: &Jondo, scope: Scope) -> Filter {
     }
 }
 
-pub(super) fn set_filter(app: &mut Jondo, scope: Scope, value: Filter) {
+pub(super) fn set_filter(app: &mut Jondo, scope: Scope, value: Filter, cx: &gpui::App) {
     match scope {
         Scope::Library => app.ui.filter = value,
         Scope::Following => app.ui.following_filter = value,
     }
+
+    app.persist(cx);
 }
 
 pub(super) fn grid(app: &Jondo, scope: Scope) -> bool {

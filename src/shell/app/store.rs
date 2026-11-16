@@ -1,4 +1,5 @@
 use crate::music::player::repeat_name;
+use crate::shared::music::domain::{Filters, Shelf, Sort};
 
 use super::Jondo;
 
@@ -22,6 +23,20 @@ impl Jondo {
         self.store.shuffle = player.queue.shuffle;
         self.store.repeat = repeat_name(player.repeat).to_owned();
         self.store.compact = self.ui.compact;
+        self.store.filters = Filters {
+            library: Shelf {
+                source: self.ui.filter,
+            },
+            following: Shelf {
+                source: self.ui.following_filter,
+            },
+            playlist: Sort {
+                order: self.ui.playlist_order,
+            },
+            channel: Sort {
+                order: self.ui.channel_order,
+            },
+        };
         if !self.rooms.read(cx).relay_locked {
             self.store.relay_url = self.rooms.read(cx).relay.trim().to_owned();
             self.store.relay_token = self.rooms.read(cx).token.trim().to_owned();

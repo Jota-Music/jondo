@@ -17,6 +17,8 @@ pub use follow::{Follow, FollowKind};
 pub use media::{Stream, Video};
 pub use playlist::Playlist;
 pub use room::{Room, room_id};
-pub use search::{Filter, Order, SearchType, SpotifySearch, reorderable, visible};
+pub use search::{
+    Filter, Filters, Order, SearchType, Shelf, Sort, SpotifySearch, reorderable, visible,
+};
 pub use song::{Song, Source, local_id, local_playlist_id, youtube_song};
 pub use user::UserView;

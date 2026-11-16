@@ -2,20 +2,26 @@ use serde::{Deserialize, Serialize};
 
 use super::Song;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Filter {
+    #[default]
     All,
     YouTube,
     Spotify,
     Local,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Order {
     #[default]
+    #[serde(rename = "oldest")]
     Added,
+    #[serde(rename = "newest")]
     Reverse,
+    #[serde(rename = "shortest")]
     DurationAsc,
+    #[serde(rename = "longest")]
     DurationDesc,
 }
 
@@ -26,6 +32,38 @@ impl Order {
         Self::DurationAsc,
         Self::DurationDesc,
     ];
+}
+
+/// The sources a shelf keeps and the order each list shows its rows in: what
+/// the user chose to look at, kept with the rest of what they set.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Filters {
+    #[serde(default, skip_serializing_if = "unset")]
+    pub library: Shelf,
+    #[serde(default, skip_serializing_if = "unset")]
+    pub following: Shelf,
+    #[serde(default, skip_serializing_if = "unset")]
+    pub playlist: Sort,
+    #[serde(default, skip_serializing_if = "unset")]
+    pub channel: Sort,
+}
+
+/// The sources a shelf keeps: all of them, one account or the local files.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shelf {
+    #[serde(default, skip_serializing_if = "unset")]
+    pub source: Filter,
+}
+
+/// The order a list shows its rows in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sort {
+    #[serde(default, skip_serializing_if = "unset")]
+    pub order: Order,
+}
+
+fn unset<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

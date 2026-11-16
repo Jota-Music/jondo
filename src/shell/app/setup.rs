@@ -138,6 +138,10 @@ impl Jondo {
             ui: UiState {
                 compact: store.compact,
                 search_source,
+                filter: store.filters.library.source,
+                following_filter: store.filters.following.source,
+                playlist_order: store.filters.playlist.order,
+                channel_order: store.filters.channel.order,
                 ..Default::default()
             },
             accent: theme::ACCENT,

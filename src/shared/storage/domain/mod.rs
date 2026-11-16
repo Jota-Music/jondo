@@ -5,7 +5,7 @@ pub mod report;
 mod snapshot;
 
 use crate::shared::music::domain::Room;
-use crate::shared::music::domain::{Playlist, Song};
+use crate::shared::music::domain::{Filters, Playlist, Song};
 
 pub use report::SyncStatus;
 pub(super) use snapshot::Snapshot;
@@ -167,6 +167,9 @@ pub struct Store {
     pub trim_memory: bool,
     pub pause_on_disconnect: bool,
     pub pause_on_focus: bool,
+    /// The source each shelf shows and the order each list keeps, so a choice
+    /// the user made is still there on the next launch.
+    pub filters: Filters,
     pub saved_at: BTreeMap<String, i64>,
     pub youtube_picks: BTreeSet<String>,
 }
@@ -237,6 +240,7 @@ impl Default for Store {
             trim_memory: true,
             pause_on_disconnect: true,
             pause_on_focus: true,
+            filters: Filters::default(),
         }
     }
 }

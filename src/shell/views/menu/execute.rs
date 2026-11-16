@@ -71,8 +71,14 @@ pub(super) fn execute(
             app.refresh_search_placeholder(window, cx);
             app.focus_search(window, cx);
         }
-        Command::PlaylistOrder(order) => app.ui.playlist_order = order,
-        Command::ChannelOrder(order) => app.ui.channel_order = order,
+        Command::PlaylistOrder(order) => {
+            app.ui.playlist_order = order;
+            app.persist(cx);
+        }
+        Command::ChannelOrder(order) => {
+            app.ui.channel_order = order;
+            app.persist(cx);
+        }
         Command::Locale(locale) => app.set_locale(locale, cx),
         Command::Browser(browser) => app.ui.browser_pick = browser,
         Command::Interval(minutes) => app.set_sync_interval(minutes, cx),
