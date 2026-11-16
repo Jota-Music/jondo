@@ -33,7 +33,9 @@ impl Preview {
         }
 
         self.kill();
-        if !self.resume && player.playing {
+        // A track still resolving is not playing yet, but it will be: pausing
+        // the player here is what keeps the preview from landing on top of it.
+        if !self.resume && (player.playing || player.busy()) {
             player.pause();
             self.resume = true;
         }

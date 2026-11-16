@@ -173,6 +173,20 @@ impl Jondo {
 
                 match result {
                     Ok(stream) => {
+                        // The queue moved while this stream was resolving: the
+                        // answer belongs to a row that is no longer the one
+                        // playing, so it must not start, nor write its video
+                        // onto whatever is there now.
+                        let current = self
+                            .player
+                            .read(cx)
+                            .current()
+                            .map(|current| current.id.clone());
+                        if current.as_deref() != Some(song.id.as_str()) {
+                            log::debug!("youtube: {} is no longer queued", song.id);
+                            return;
+                        }
+
                         let linked = song.video().unwrap_or_default().to_owned();
                         self.player.update(cx, |player, _| {
                             if let Some(current) = player.queue.current_mut() {

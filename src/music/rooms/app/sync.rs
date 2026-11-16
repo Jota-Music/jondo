@@ -11,6 +11,9 @@ use crate::shell::app::{Event, Jondo};
 
 impl Jondo {
     pub(crate) fn dial(&mut self, role: Role, code: String, cx: &mut gpui::Context<Self>) {
+        // A song still resolving in the normal player belongs to the room that
+        // is being left: its answer must not sound over the room's round.
+        self.play_token += 1;
         let relay = self.rooms.read(cx).relay.trim().to_owned();
         let token = self.rooms.read(cx).token.trim().to_owned();
         let password = self.rooms.read(cx).password.clone();
@@ -212,6 +215,9 @@ impl Jondo {
             return;
         };
 
+        // The round owns the audio from here: a stream the normal player was
+        // still resolving must not start on top of it.
+        self.play_token += 1;
         let generation = rooms::hex(16);
         self.rooms
             .update(cx, |rooms, _| rooms.pending_gen = Some(generation.clone()));

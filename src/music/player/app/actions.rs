@@ -387,6 +387,9 @@ impl Jondo {
     /// The OS stop control ends the track instead of pausing it: the card goes
     /// away and the next play starts from the top.
     pub fn stop(&mut self, cx: &mut gpui::Context<Self>) {
+        // A stream still resolving belongs to the track that was stopped: its
+        // answer must not start playing after the user asked for silence.
+        self.play_token += 1;
         self.player.update(cx, |player, _| {
             player.stop();
             player.progress = 0.0;
