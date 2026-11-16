@@ -6,6 +6,41 @@ use crate::shared::music::domain::{Follow, Playlist, Song, Source};
 
 use super::*;
 
+impl Jondo {
+    /// The table a list page paints, rebuilt only when its key changes. The
+    /// page names the key (route, filter, revision) and builds the rows; a
+    /// frame that matches the key reuses the copy already in memory.
+    pub(crate) fn table(&mut self, key: String, build: impl FnOnce(&Self) -> Table) -> Table {
+        if self.ui.table.key.as_deref() != Some(key.as_str()) {
+            self.ui.table = Table {
+                key: Some(key),
+                ..build(self)
+            };
+        }
+
+        self.ui.table.clone()
+    }
+
+    /// The list a page derives from the library, rebuilt only when its key
+    /// changes. `slot` names the cache the page paints; `build` fills it.
+    pub(crate) fn cache<T>(
+        &mut self,
+        slot: impl Fn(&mut UiState) -> &mut Cache<T>,
+        key: String,
+        build: impl FnOnce(&mut Self) -> Vec<T>,
+    ) -> Rc<Vec<T>> {
+        if slot(&mut self.ui).key.as_deref() != Some(key.as_str()) {
+            let value = Rc::new(build(self));
+            *slot(&mut self.ui) = Cache {
+                key: Some(key),
+                value,
+            };
+        }
+
+        slot(&mut self.ui).value.clone()
+    }
+}
+
 pub struct UiState {
     pub search_open: bool,
     pub search_closing: Option<Instant>,

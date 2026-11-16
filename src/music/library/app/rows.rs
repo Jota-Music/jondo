@@ -2,33 +2,17 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::shared::music::domain::{Follow, Playlist, Song, Source};
-use crate::shell::app::{Cache, Filter, Jondo, Table};
+use crate::shell::app::{Filter, Jondo, Table};
 
 impl Jondo {
     pub fn shelf(&mut self, cx: &mut gpui::Context<Self>) -> Rc<Vec<Playlist>> {
         let key = format!("shelf|{:?}|{}", self.ui.filter, self.ui.library_revision);
-        if self.ui.shelf.key.as_deref() != Some(key.as_str()) {
-            let items = self.home_playlists(cx);
-            self.ui.shelf = Cache {
-                key: Some(key),
-                value: Rc::new(items),
-            };
-        }
-
-        self.ui.shelf.value.clone()
+        self.cache(|ui| &mut ui.shelf, key, |app| app.home_playlists(cx))
     }
 
     pub fn follows(&mut self, cx: &mut gpui::Context<Self>) -> Rc<Vec<Follow>> {
         let key = format!("follows|{}", self.ui.library_revision);
-        if self.ui.follows.key.as_deref() != Some(key.as_str()) {
-            let items = self.following_all(cx);
-            self.ui.follows = Cache {
-                key: Some(key),
-                value: Rc::new(items),
-            };
-        }
-
-        self.ui.follows.value.clone()
+        self.cache(|ui| &mut ui.follows, key, |app| app.following_all(cx))
     }
 
     pub fn following_page(&mut self, cx: &mut gpui::Context<Self>) -> Rc<Vec<Follow>> {
@@ -36,29 +20,26 @@ impl Jondo {
             "following|{:?}|{}",
             self.ui.following_filter, self.ui.library_revision
         );
-        if self.ui.following_page.key.as_deref() != Some(key.as_str()) {
-            let items = self
-                .follows(cx)
-                .iter()
-                .filter(|follow| match self.ui.following_filter {
-                    Filter::All => true,
-                    Filter::YouTube => {
-                        follow.kind == crate::shared::music::domain::FollowKind::Channel
-                    }
-                    Filter::Spotify => {
-                        follow.kind != crate::shared::music::domain::FollowKind::Channel
-                    }
-                    Filter::Local => false,
-                })
-                .cloned()
-                .collect();
-            self.ui.following_page = Cache {
-                key: Some(key),
-                value: Rc::new(items),
-            };
-        }
-
-        self.ui.following_page.value.clone()
+        self.cache(
+            |ui| &mut ui.following_page,
+            key,
+            |app| {
+                app.follows(cx)
+                    .iter()
+                    .filter(|follow| match app.ui.following_filter {
+                        Filter::All => true,
+                        Filter::YouTube => {
+                            follow.kind == crate::shared::music::domain::FollowKind::Channel
+                        }
+                        Filter::Spotify => {
+                            follow.kind != crate::shared::music::domain::FollowKind::Channel
+                        }
+                        Filter::Local => false,
+                    })
+                    .cloned()
+                    .collect()
+            },
+        )
     }
 
     pub fn view(&self, id: &str, cx: &gpui::App) -> Option<Playlist> {
@@ -139,20 +120,14 @@ impl Jondo {
             self.song_count(id, cx),
             self.ui.library_revision
         );
-        if self.ui.table.key.as_deref() != Some(key.as_str()) {
-            let table = Table::build(
-                self.songs(id, cx),
-                &self.ui.playlist_query,
-                self.ui.playlist_order,
+        self.table(key, |app| {
+            Table::build(
+                app.songs(id, cx),
+                &app.ui.playlist_query,
+                app.ui.playlist_order,
                 true,
-            );
-            self.ui.table = Table {
-                key: Some(key),
-                ..table
-            };
-        }
-
-        self.ui.table.clone()
+            )
+        })
     }
 
     /// The row count the table key and the drag geometry need, without cloning
