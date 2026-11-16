@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use crate::shared::storage::Store;
 
-use super::{document::*, playlists::*, sections::*, sync::*};
+use super::{document::*, sections::*, sync::*};
 
 /// The dir the native side stages the document in on Android, next to the app's
 /// own files (`filesDir/sync`). Desktop has none: it reads the folder directly.
@@ -42,22 +42,9 @@ pub fn restore_staged(store: &mut Store, dir: &Path, sync: bool) -> Result<Stats
         }
     };
 
-    let mut stats = Stats {
-        bytes: data.len(),
-        ..Default::default()
-    };
-
-    stats.playlists = playlists(&mut document, store, Mode::Restore, true);
-    stats.follows = follows(&mut document, store, Mode::Restore, true);
-    stats.saved = saved(&mut document, store, Mode::Restore, true);
-    stats.order = order(&mut document, store, Mode::Restore, true);
-    stats.settings = settings(&mut document, store, Mode::Restore, true);
-    stats.sessions = sessions(&mut document, store, Mode::Restore, true);
+    let mut stats = merge(&mut document, store, Mode::Restore, true);
+    stats.bytes = data.len();
     store.sync_status.sealed = sealed(&document, &store.session_pass);
-    stats.in_file = document
-        .playlists
-        .as_ref()
-        .map_or(0, |part| part.items.len());
     if sync {
         record(store, &stats, true, false, 0);
     }
@@ -142,22 +129,9 @@ pub(crate) fn import_document(
         Err(failure) => return Err(failure.to_string()),
     };
 
-    let mut stats = Stats {
-        bytes: data.len(),
-        ..Default::default()
-    };
-
-    stats.playlists = playlists(&mut document, store, Mode::Newer, import);
-    stats.follows = follows(&mut document, store, Mode::Newer, import);
-    stats.saved = saved(&mut document, store, Mode::Newer, import);
-    stats.order = order(&mut document, store, Mode::Newer, import);
-    stats.settings = settings(&mut document, store, Mode::Newer, import);
-    stats.sessions = sessions(&mut document, store, Mode::Newer, import);
+    let mut stats = merge(&mut document, store, Mode::Newer, import);
+    stats.bytes = data.len();
     store.sync_status.sealed = sealed(&document, &store.session_pass);
-    stats.in_file = document
-        .playlists
-        .as_ref()
-        .map_or(0, |part| part.items.len());
 
     let merged = serde_json::to_string(&document)
         .map_err(|error| format!("backup: cannot encode: {error}"))?;

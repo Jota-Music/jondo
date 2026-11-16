@@ -12,7 +12,26 @@ use serde_json::{Value, json};
 use crate::shared::music::domain::Filters;
 use crate::shared::storage::Store;
 
-use super::{document::*, sync::*};
+use super::{document::*, playlists::*, sync::*};
+
+/// Merges every section of the document into the store and counts what moved.
+/// The sections are the document's shape, so a new one is added here and every
+/// pass (autosave, export, import, the staged path) picks it up.
+pub(super) fn merge(document: &mut Document, store: &mut Store, mode: Mode, import: bool) -> Stats {
+    Stats {
+        playlists: playlists(document, store, mode, import),
+        follows: follows(document, store, mode, import),
+        saved: saved(document, store, mode, import),
+        order: order(document, store, mode, import),
+        settings: settings(document, store, mode, import),
+        sessions: sessions(document, store, mode, import),
+        in_file: document
+            .playlists
+            .as_ref()
+            .map_or(0, |part| part.items.len()),
+        ..Default::default()
+    }
+}
 
 pub(super) fn follows(
     document: &mut Document,

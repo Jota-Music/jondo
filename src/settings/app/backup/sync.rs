@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::shared::storage::Store;
 
 use super::*;
-use super::{document::*, playlists::*, sections::*};
+use super::{document::*, sections::*};
 
 pub(super) const VERSION: u32 = 1;
 pub(super) const DEFAULT_NAME: &str = "New playlist";
@@ -158,22 +158,9 @@ pub(super) fn attempt(
 
     let (mut document, bytes, found) = read(folder, force)?;
     let import = mode == Mode::Restore || store.sync_import;
-    let mut stats = Stats {
-        bytes,
-        ..Default::default()
-    };
-
-    stats.playlists = playlists(&mut document, store, mode, import);
-    stats.follows = follows(&mut document, store, mode, import);
-    stats.saved = saved(&mut document, store, mode, import);
-    stats.order = order(&mut document, store, mode, import);
-    stats.settings = settings(&mut document, store, mode, import);
-    stats.sessions = sessions(&mut document, store, mode, import);
+    let mut stats = merge(&mut document, store, mode, import);
+    stats.bytes = bytes;
     store.sync_status.sealed = sealed(&document, &store.session_pass);
-    stats.in_file = document
-        .playlists
-        .as_ref()
-        .map_or(0, |part| part.items.len());
 
     if !found && document.empty() {
         return Err(format!("No backup in {}", folder.display()));
@@ -191,15 +178,7 @@ pub(super) fn attempt(
 /// offers, next to the folder autosave keeps.
 pub fn export(store: &mut Store, path: &Path) -> Result<Stats, String> {
     let mut document = Document::default();
-    let mut stats = Stats {
-        playlists: playlists(&mut document, store, Mode::Newer, false),
-        ..Default::default()
-    };
-    stats.follows = follows(&mut document, store, Mode::Newer, false);
-    stats.saved = saved(&mut document, store, Mode::Newer, false);
-    stats.order = order(&mut document, store, Mode::Newer, false);
-    stats.settings = settings(&mut document, store, Mode::Newer, false);
-    stats.sessions = sessions(&mut document, store, Mode::Newer, false);
+    let stats = merge(&mut document, store, Mode::Newer, false);
 
     let text = serde_json::to_string(&document)
         .map_err(|error| format!("backup: cannot encode: {error}"))?;
@@ -216,17 +195,8 @@ pub fn import(store: &mut Store, path: &Path) -> Result<Stats, String> {
         Err(failure) => return Err(failure.to_string()),
     };
 
-    let mut stats = Stats {
-        bytes: text.len(),
-        ..Default::default()
-    };
-
-    stats.playlists = playlists(&mut document, store, Mode::Restore, true);
-    stats.follows = follows(&mut document, store, Mode::Restore, true);
-    stats.saved = saved(&mut document, store, Mode::Restore, true);
-    stats.order = order(&mut document, store, Mode::Restore, true);
-    stats.settings = settings(&mut document, store, Mode::Restore, true);
-    stats.sessions = sessions(&mut document, store, Mode::Restore, true);
+    let mut stats = merge(&mut document, store, Mode::Restore, true);
+    stats.bytes = text.len();
     Ok(stats)
 }
 
