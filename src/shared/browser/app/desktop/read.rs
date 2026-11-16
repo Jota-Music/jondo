@@ -84,13 +84,38 @@ pub(super) struct Row {
     pub(super) encrypted: Vec<u8>,
 }
 
+/// Removes the working copy of a jar once it is read, whatever way the read
+/// ends: it holds the browser's whole cookie set and must not stay behind.
+struct Scratch(std::path::PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(unix)]
+fn private_dir(dir: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::DirBuilderExt;
+    std::fs::DirBuilder::new().mode(0o700).create(dir)
+}
+
+#[cfg(not(unix))]
+fn private_dir(dir: &Path) -> std::io::Result<()> {
+    std::fs::create_dir(dir)
+}
+
 pub(super) fn read(jar: &Jar) -> Result<(Vec<Row>, i64), String> {
     let dir = std::env::temp_dir().join(format!(
-        "jondo-cookies-{}-{}",
+        "jondo-cookies-{}-{:016x}",
         std::process::id(),
-        crate::shared::kernel::app::clock::now_ms()
+        rand::random::<u64>()
     ));
-    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    // A private, freshly created folder: another user cannot pre-make it on a
+    // shared /tmp, and a failed copy still cleans up after itself.
+    private_dir(&dir).map_err(|error| error.to_string())?;
+    let _guard = Scratch(dir.clone());
+
     let name = jar
         .path
         .file_name()
@@ -107,9 +132,7 @@ pub(super) fn read(jar: &Jar) -> Result<(Vec<Row>, i64), String> {
         Path::new(&format!("{}-shm", target.display())),
     );
 
-    let rows = query(&target, jar.firefox);
-    let _ = std::fs::remove_dir_all(&dir);
-    rows
+    query(&target, jar.firefox)
 }
 
 pub(super) fn copy(from: &Path, to: &Path) -> Result<(), String> {
