@@ -20,10 +20,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('vendor/**') }}
       - name: System dependencies
         run: |
           sudo apt-get update
@@ -51,8 +60,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('vendor/**') }}
       - name: Check
         run: cargo check --all-targets
 
@@ -60,10 +78,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('vendor/**') }}
       - name: System dependencies
         run: |
           sudo apt-get update
