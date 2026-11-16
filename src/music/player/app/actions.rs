@@ -184,6 +184,42 @@ impl Jondo {
         self.play_current(cx);
     }
 
+    /// Drops a row from the queue. Losing the row that is playing would leave
+    /// the engine on a song the queue no longer holds, so it moves to the row
+    /// under it the way the queue's own next does.
+    pub fn unqueue(&mut self, index: usize, cx: &mut gpui::Context<Self>) {
+        let (was_current, playing) = {
+            let player = self.player.read(cx);
+            (player.queue.at == index, player.playing)
+        };
+        let empty = self.player.update(cx, |player, _| {
+            player.queue.remove(index);
+            player.queue.songs.is_empty()
+        });
+
+        if empty {
+            self.stop(cx);
+            return;
+        }
+
+        if was_current && playing {
+            // `play_current` takes the round in a room, so the shared transport
+            // moves on with the row.
+            self.play_current(cx);
+        } else if was_current {
+            self.player.update(cx, |player, _| {
+                player.stop();
+                player.progress = 0.0;
+                player.duration = player
+                    .current()
+                    .map(|song| song.duration as f64)
+                    .unwrap_or(0.0);
+            });
+        }
+
+        self.persist(cx);
+    }
+
     pub fn identify(&mut self, song: &Song) {
         if song.source != Source::Spotify || song.video().is_some_and(|id| !id.is_empty()) {
             return;

@@ -42,14 +42,7 @@ pub(super) fn execute(
             app.persist(cx);
         }
         Command::QueueRemove(index) => {
-            app.player.update(cx, |player, _| {
-                player.queue.remove(index);
-                if player.queue.songs.is_empty() {
-                    player.stop();
-                }
-            });
-
-            app.persist(cx);
+            app.unqueue(index, cx);
         }
         Command::PlaylistPlay(id) => app.play_playlist(&id, cx),
         Command::AlbumPlay(id) => app.play_album(&id, cx),

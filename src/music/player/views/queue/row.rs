@@ -372,14 +372,7 @@ fn tail(app: &mut Jondo, cx: &mut Context<Jondo>, index: usize, narrow: bool, li
                     true,
                     cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
                         cx.stop_propagation();
-                        app.player.update(cx, |player, _| {
-                            player.queue.remove(index);
-                            if player.queue.songs.is_empty() {
-                                player.stop();
-                            }
-                        });
-
-                        app.persist(cx);
+                        app.unqueue(index, cx);
                         cx.notify();
                     }),
                 ));
