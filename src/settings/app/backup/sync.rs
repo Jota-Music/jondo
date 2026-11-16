@@ -407,7 +407,7 @@ pub(super) fn write(folder: &Path, document: &Document) -> Result<(bool, u32), S
         return Ok((false, hash));
     }
 
-    let temp = path.with_extension("tmp");
+    let temp = crate::shared::storage::cache::scratch(&path);
     fs::write(&temp, &text).map_err(|error| format!("{}: {error}", temp.display()))?;
     fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))?;
     Ok((true, hash))

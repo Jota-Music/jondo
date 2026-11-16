@@ -272,7 +272,7 @@ impl Store {
             return;
         }
 
-        let temp = path.with_extension("tmp");
+        let temp = crate::shared::storage::cache::scratch(path);
         let write = || -> std::io::Result<()> {
             let file = fs::File::create(&temp)?;
             #[cfg(unix)]

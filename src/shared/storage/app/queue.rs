@@ -64,14 +64,13 @@ pub(super) fn save(state: &Path, songs: &[Song], index: usize) {
 
     let fingerprint = crate::shared::storage::cache::fingerprint(&(songs, index));
     {
-        let mut written = WRITTEN.lock().unwrap_or_else(PoisonError::into_inner);
+        let written = WRITTEN.lock().unwrap_or_else(PoisonError::into_inner);
         if written
             .as_ref()
             .is_some_and(|(last, hash)| last == &path && *hash == fingerprint)
         {
             return;
         }
-        *written = Some((path.clone(), fingerprint));
     }
 
     if let Some(parent) = path.parent()
@@ -90,11 +89,18 @@ pub(super) fn save(state: &Path, songs: &[Song], index: usize) {
         return;
     };
 
-    let temp = path.with_extension("tmp");
+    let temp = crate::shared::storage::cache::scratch(&path);
     if let Err(error) = fs::write(&temp, &text).and_then(|()| fs::rename(&temp, &path)) {
         let _ = fs::remove_file(&temp);
         log::warn!("cannot save {}: {error}", path.display());
+        // The write failed, so the content is not on disk: drop the mark and
+        // the next save tries again instead of skipping it for the rest of the
+        // run.
+        *WRITTEN.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        return;
     }
+
+    *WRITTEN.lock().unwrap_or_else(PoisonError::into_inner) = Some((path, fingerprint));
 }
 
 // (the fingerprint is now cache::fingerprint over (songs, index))

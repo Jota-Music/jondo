@@ -13,6 +13,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -244,6 +245,17 @@ pub fn write_at(path: &Path, data: &[u8]) -> Result<(), String> {
     write(path, data)
 }
 
+/// A scratch name next to `path`, unique per write. Two processes, or two
+/// workers writing the same entry, must never share the temporary file: one
+/// rename could publish the other's half-written bytes.
+pub fn scratch(path: &Path) -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    let name = path.file_name().and_then(OsStr::to_str).unwrap_or("cache");
+    let count = NEXT.fetch_add(1, Ordering::Relaxed);
+    path.with_file_name(format!(".{name}.{}-{count}.tmp", std::process::id()))
+}
+
 /// Replaces a file through a temporary one, so a reader never sees half of it.
 fn write(path: &Path, data: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent()
@@ -252,7 +264,7 @@ fn write(path: &Path, data: &[u8]) -> Result<(), String> {
         return Err(format!("cannot create {}: {error}", parent.display()));
     }
 
-    let temp = path.with_extension("tmp");
+    let temp = scratch(path);
     if let Err(error) = fs::write(&temp, data) {
         let _ = fs::remove_file(&temp);
         return Err(format!("cannot save {}: {error}", path.display()));
