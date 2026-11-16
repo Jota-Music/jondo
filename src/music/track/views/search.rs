@@ -1,4 +1,3 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, ScrollStrategy,
     Stateful, StatefulInteractiveElement, Styled, Window, div,
@@ -10,8 +9,8 @@ use crate::music::track::views::{list, row};
 use crate::shared::i18n::t;
 use crate::shared::music::domain::Channel;
 use crate::shared::music::views::cover;
-use crate::shared::ui::views::components::paint::{self, Scope};
-use crate::shared::ui::views::components::{grid, hint, hover, loading, panel, text};
+use crate::shared::ui::views::components::tab::{self, Tab};
+use crate::shared::ui::views::components::{grid, hint, loading, panel, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
@@ -132,52 +131,28 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
 
 fn tab(app: &mut Jondo, cx: &mut Context<Jondo>, id: &str, icon: icons::Icon) -> Stateful<Div> {
     let active = app.search.tab == id;
-    let element = gpui::ElementId::Name(format!("search-tab-{id}").into());
-    let fade = hover::value(&element, std::time::Instant::now());
+    let target = id.to_owned();
     // A finger gets the same 40 the channel switcher and the shelf filters use.
-    let side = if crate::shared::ui::views::components::narrow() {
-        40.0
-    } else {
-        32.0
-    };
-    let id = id.to_owned();
-    div()
-        .id(element.clone())
-        .w(theme::unit(side))
-        .h(theme::unit(side))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::unit(6.0))
-        .cursor_pointer()
-        .when(active, |this| this.bg(theme::ZINC_800))
-        .on_hover({
-            let element = element.clone();
-            move |on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Page,
-                    &element,
-                    *on,
-                    std::time::Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                paint::paint(Scope::Page, cx);
-            }
-        })
-        .on_click(cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
-            app.search.tab = id.clone();
+    tab::icon(
+        Tab {
+            id: format!("search-tab-{id}").into(),
+            icon,
+            size: 16.0,
+            active,
+            height: if crate::shared::ui::views::components::narrow() {
+                40.0
+            } else {
+                32.0
+            },
+            radius: 6.0,
+            divider: false,
+        },
+        cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
+            app.search.tab = target.clone();
             app.clear_selection();
             cx.notify();
-        }))
-        .child(icons::icon(
-            icon,
-            16.0,
-            if active {
-                theme::rgb(0xffffff)
-            } else {
-                theme::mix(theme::FAINT, theme::ZINC_300, fade)
-            },
-        ))
+        }),
+    )
 }
 
 fn videos_content(app: &mut Jondo, cx: &mut Context<Jondo>) -> AnyElement {

@@ -1,13 +1,11 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Context, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
-    StatefulInteractiveElement, Styled, Window, div,
+    App, Context, Div, ParentElement, Stateful, StatefulInteractiveElement, Styled, Window, div,
 };
 
 use crate::shared::i18n::t;
-use crate::shared::music::domain::Source;
-use crate::shared::music::views::cover::brand_mono;
-use crate::shared::ui::views::components::paint::{self, Scope as PaintScope};
+use crate::shared::ui::views::components::paint::Scope as PaintScope;
+use crate::shared::ui::views::components::tab::{self, Tab};
 use crate::shared::ui::views::components::{grid as layout, hover};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
@@ -151,59 +149,16 @@ pub(super) fn segment(
     height: f32,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let is_brand = matches!(icon, icons::Icon::YouTube | icons::Icon::Spotify);
-    let element = id.into();
-    let fade = hover::value(&element, std::time::Instant::now());
-    let color = if active {
-        theme::rgb(0xffffff)
-    } else {
-        theme::mix(theme::FAINT, theme::rgb(0xffffff), fade)
-    };
-
-    div()
-        .id(element.clone())
-        .debug_selector(move || id.to_owned())
-        .relative()
-        .w(theme::unit(if height > 32.0 { 40.0 } else { 32.0 }))
-        .h(theme::unit(height))
-        .flex()
-        .items_center()
-        .justify_center()
-        .when(active, |this| this.bg(theme::ZINC_800))
-        .when(divider, |this| {
-            this.child(
-                div()
-                    .absolute()
-                    .left(theme::unit(0.0))
-                    .top(theme::unit(0.0))
-                    .bottom(theme::unit(0.0))
-                    .w(theme::unit(1.0))
-                    .bg(theme::BORDER),
-            )
-        })
-        .cursor_pointer()
-        .on_hover(move |on: &bool, window, cx| {
-            hover::set_in(
-                PaintScope::Page,
-                &element,
-                *on,
-                std::time::Instant::now(),
-                window.last_input_was_touch(),
-            );
-            paint::paint(PaintScope::Page, cx);
-        })
-        .on_click(on_click)
-        .child(if is_brand {
-            brand_mono(
-                if icon == icons::Icon::YouTube {
-                    Source::YouTube
-                } else {
-                    Source::Spotify
-                },
-                size,
-                color,
-            )
-        } else {
-            icons::icon(icon, size, color).into_any_element()
-        })
+    tab::icon(
+        Tab {
+            id: id.into(),
+            icon,
+            size,
+            active,
+            height,
+            radius: 0.0,
+            divider,
+        },
+        on_click,
+    )
 }

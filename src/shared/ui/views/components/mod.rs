@@ -16,6 +16,7 @@ pub mod scroll;
 pub mod select;
 mod surface;
 mod switch;
+pub mod tab;
 pub mod text;
 
 pub use layout::{ambient, column, narrow, page, panel, set_ambient, set_narrow};

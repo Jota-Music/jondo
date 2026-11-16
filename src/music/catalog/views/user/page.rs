@@ -5,8 +5,8 @@ use crate::music::library::views::playlist;
 use crate::shared::i18n::t;
 use crate::shared::music::domain::{Follow, FollowKind};
 use crate::shared::music::views::cover;
-use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::{grid, hint, hover};
+use crate::shared::ui::views::components::tab::{self, Tab};
+use crate::shared::ui::views::components::{grid, hint};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
@@ -112,23 +112,15 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
     let grid = app.ui.user_grid;
     let follow = Follow::spotify(FollowKind::User, &username, &user_name, user_image.clone());
     let (side, glyph) = side();
-    let extra = hover::hover_in(
-        Scope::Page,
-        "user-youtube",
-        true,
-        move |fade| {
-            div()
-                .w(theme::unit(side))
-                .h(theme::unit(side))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::unit(6.0))
-                .child(cover::brand_mono(
-                    crate::shared::music::domain::Source::YouTube,
-                    glyph,
-                    theme::mix(theme::MUTED, theme::TEXT, fade),
-                ))
+    let extra = tab::icon(
+        Tab {
+            id: "user-youtube".into(),
+            icon: icons::Icon::YouTube,
+            size: glyph,
+            active: false,
+            height: side,
+            radius: 6.0,
+            divider: false,
         },
         cx.listener({
             let name = user_name.clone();

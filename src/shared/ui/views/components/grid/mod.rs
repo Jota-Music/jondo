@@ -1,10 +1,10 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Window, div,
+    AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, ScrollHandle,
+    StatefulInteractiveElement, Styled, Window, div,
 };
 
-use crate::shared::ui::views::components::{hover, scroll};
+use crate::shared::ui::views::components::tab::Tab;
+use crate::shared::ui::views::components::{scroll, tab};
 use crate::shared::ui::views::design::{icons, theme};
 
 /// The inner left inset and the scrollbar gutter every framed pane keeps.
@@ -106,77 +106,36 @@ pub fn toggle(
     on_grid: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     on_list: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    div()
+    let mut toggle = div()
         .flex()
         .rounded(theme::unit(6.0))
         .border_1()
         .border_color(theme::BORDER)
-        .bg(theme::SURFACE)
-        .child(option(
-            format!("{id}-grid"),
-            icons::LAYOUT_GRID,
-            grid,
-            false,
+        .bg(theme::SURFACE);
+    toggle = toggle.child(tab::icon(
+        Tab {
+            id: format!("{id}-grid").into(),
+            icon: icons::LAYOUT_GRID,
+            size: 14.0,
+            active: grid,
             height,
-            on_grid,
-        ))
-        .child(option(
-            format!("{id}-list"),
-            icons::LIST,
-            !grid,
-            true,
-            height,
-            on_list,
-        ))
-}
-
-fn option(
-    id: String,
-    icon: icons::Icon,
-    active: bool,
-    divider: bool,
-    height: f32,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let element = ElementId::Name(id.into());
-    let label = icon.label();
-    let width = if height > 32.0 { 40.0 } else { 32.0 };
-    let option = hover::hover(
-        element,
-        true,
-        move |fade| {
-            div()
-                .relative()
-                .w(theme::unit(width))
-                .h(theme::unit(height))
-                .flex()
-                .items_center()
-                .justify_center()
-                .when(active, |this| this.bg(theme::ZINC_800))
-                .when(divider, |this| {
-                    this.child(
-                        div()
-                            .absolute()
-                            .left(theme::unit(0.0))
-                            .top(theme::unit(0.0))
-                            .bottom(theme::unit(0.0))
-                            .w(theme::unit(1.0))
-                            .bg(theme::BORDER),
-                    )
-                })
-                .child(icons::icon(
-                    icon,
-                    14.0,
-                    if active {
-                        theme::rgb(0xffffff)
-                    } else {
-                        theme::mix(theme::FAINT, theme::rgb(0xffffff), fade)
-                    },
-                ))
+            radius: 0.0,
+            divider: false,
         },
-        on_click,
-    );
-    option.role(gpui::Role::Button).aria_label(label)
+        on_grid,
+    ));
+    toggle.child(tab::icon(
+        Tab {
+            id: format!("{id}-list").into(),
+            icon: icons::LIST,
+            size: 14.0,
+            active: !grid,
+            height,
+            radius: 0.0,
+            divider: true,
+        },
+        on_list,
+    ))
 }
 
 fn pane(id: &'static str, scroll: &ScrollHandle, body: AnyElement) -> AnyElement {
