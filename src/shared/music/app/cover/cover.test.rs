@@ -76,6 +76,10 @@ fn only_a_source_image_host_is_fetched() {
 fn a_cover_that_would_blow_up_memory_is_refused() {
     assert!(fits(COVER_SIZE, COVER_SIZE));
     assert!(fits(32, 32));
+    assert!(
+        fits(1920, 1080),
+        "the largest still a source serves still fits"
+    );
     assert!(!fits(0, 320));
     assert!(!fits(320, 0));
     assert!(!fits(20_000, 20_000), "400M pixels is not a cover");

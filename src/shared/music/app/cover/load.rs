@@ -11,9 +11,10 @@ use crate::shared::storage::cache as storage;
 const MAX_SOURCE: u64 = 8 << 20;
 
 /// The largest image worth decoding. A few hundred kilobytes of JPEG can name a
-/// 20000×20000 canvas, which decodes into gigabytes: the header is checked
-/// before the pixels are.
-const MAX_PIXELS: u64 = 40 << 20;
+/// 20000×20000 canvas, which decodes into hundreds of megabytes before it is
+/// resized to a 320px tile: the header is checked before the pixels are. Four
+/// megapixels still clears a 1920×1080 still, the biggest art a source serves.
+const MAX_PIXELS: u64 = 4 << 20;
 
 /// How far from square a cover may be. The UI crops every cover to a square, so
 /// a banner-shaped image is not art the shelf can show.
