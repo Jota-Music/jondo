@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use crate::music::track::views::jump;
-use crate::shared::i18n::t;
+use crate::shared::i18n::{self, t};
 use crate::shared::ui::views::components::{scroll, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
@@ -200,7 +200,7 @@ pub fn queue(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
                 text::numeric(
                     match position {
                         Some(position) => format!("{position} / {count}"),
-                        None => t("{count} songs").replace("{count}", &count.to_string()),
+                        None => i18n::count(count, "1 song", "{count} songs"),
                     },
                     12.0,
                     theme::MUTED,

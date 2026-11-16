@@ -4,7 +4,6 @@ use gpui::{
     StatefulInteractiveElement, Styled, div,
 };
 
-use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::paint::Scope;
@@ -38,15 +37,7 @@ pub(crate) fn show(
 
     let saved = !item.is_local() && !item.liked() && app.is_saved(&item.id);
     let accent = app.accent;
-    let subtitle = if item.liked() {
-        String::new()
-    } else {
-        item.subtitle
-            .clone()
-            .or_else(|| item.owner.clone())
-            .filter(|subtitle| !subtitle.is_empty())
-            .unwrap_or_else(|| t("{} songs").replace("{}", &item.track_count.to_string()))
-    };
+    let subtitle = super::subtitle(item);
 
     let play_id = item.id.clone();
     let save_item = item.clone();

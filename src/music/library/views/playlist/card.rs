@@ -4,7 +4,6 @@ use gpui::{
     div,
 };
 
-use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::{reveal, text};
@@ -36,15 +35,7 @@ pub fn tile(
         cover::placeholder(width - 12.0, width - 12.0, 6.0)
     };
 
-    let subtitle = if item.liked() {
-        String::new()
-    } else {
-        item.subtitle
-            .clone()
-            .or_else(|| item.owner.clone())
-            .filter(|subtitle| !subtitle.is_empty())
-            .unwrap_or_else(|| t("{} songs").replace("{}", &item.track_count.to_string()))
-    };
+    let subtitle = super::subtitle(item);
 
     let playable = item.track_count > 0 || !item.songs.is_empty();
     let saved = !item.is_local() && !item.liked() && app.is_saved(&item.id);

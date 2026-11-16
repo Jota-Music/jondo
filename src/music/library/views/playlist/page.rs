@@ -30,6 +30,22 @@ pub(crate) fn title(playlist: &Playlist) -> String {
     }
 }
 
+/// The line under the name in a card and in a row: the playlist's own subtitle,
+/// its owner, or the track count when it carries neither. Liked Songs shows no
+/// line, because the title already says it.
+pub(crate) fn subtitle(playlist: &Playlist) -> String {
+    if playlist.liked() {
+        return String::new();
+    }
+
+    playlist
+        .subtitle
+        .clone()
+        .or_else(|| playlist.owner.clone())
+        .filter(|subtitle| !subtitle.is_empty())
+        .unwrap_or_else(|| i18n::count(playlist.track_count as usize, "1 song", "{count} songs"))
+}
+
 fn bar(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> AnyElement {
     let id = match app.route.clone() {
         Route::Playlist(id) => id,

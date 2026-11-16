@@ -238,7 +238,7 @@ pub(super) fn spanish(key: &str) -> &str {
         "Clear" => "Limpiar",
         "Could not play this video." => "No se pudo reproducir este vídeo.",
         "this playlist" => "esta playlist",
-        "{} songs" => "{} canciones",
+        "1 song" => "1 canción",
         "{count} songs" => "{count} canciones",
         "1 follower" => "1 seguidor",
         "1 selected" => "1 seleccionado",

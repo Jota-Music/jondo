@@ -10,8 +10,8 @@ pub(crate) mod card;
 mod page;
 pub(crate) mod row;
 
-pub(crate) use page::title;
 pub use page::{results, show, wire};
+pub(crate) use page::{subtitle, title};
 
 /// The shelf item gesture, shared by the card and the row: a press arms the
 /// drag, a move reports the target, and a click opens the playlist unless the
