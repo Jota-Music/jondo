@@ -24,6 +24,12 @@ pub(super) fn search_panel(
     narrow: bool,
     icon: f32,
 ) -> AnyElement {
+    // Going back or forward restores a search without a window; the box catches
+    // up here so it names the page under it.
+    if let Some(query) = app.ui.search_box.take() {
+        app.set_field("search", &query, window, cx);
+    }
+
     let field = app.field("search", "", &placeholder(app), window, cx);
 
     let field_height = if narrow {

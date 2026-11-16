@@ -55,6 +55,12 @@ impl Jondo {
             }
             Route::User(username) => self.ensure_user(&username, cx),
             Route::Channel(id) => self.ensure_channel(&id, cx),
+            Route::Search(query) => {
+                // The header box names the page it opens, and only a window can
+                // write it.
+                self.ui.search_box = Some(query.clone());
+                self.start_search(query, cx);
+            }
             Route::Catalog(SearchType::Track, query) => self.ensure_catalog(&query, cx),
             Route::Following => {
                 self.ensure_following(cx);

@@ -45,6 +45,9 @@ pub struct UiState {
     pub search_open: bool,
     pub search_closing: Option<Instant>,
     pub query: String,
+    /// A query to put back in the header field, which needs a window. Set when
+    /// history restores a search, so the box shows the page it opened.
+    pub search_box: Option<String>,
     pub search_source: Source,
     pub search_type: SearchType,
     pub create_open: bool,
@@ -126,6 +129,7 @@ impl Default for UiState {
             search_open: false,
             search_closing: None,
             query: String::new(),
+            search_box: None,
             search_source: Source::YouTube,
             search_type: SearchType::Track,
             create_open: false,

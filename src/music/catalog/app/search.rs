@@ -175,6 +175,22 @@ impl Jondo {
             return;
         }
 
+        self.ui.search_open = true;
+        self.history.open(Route::Search(query.clone()));
+        self.route = self.history.current().clone();
+        self.start_search(query, cx);
+    }
+
+    /// Runs the search a route names. Entering from the header opens the history
+    /// step; going back or forward lands here instead, so the page shows the
+    /// results the step was about and not the last query typed.
+    pub(crate) fn start_search(&mut self, query: String, cx: &mut gpui::Context<Self>) {
+        self.ui.query = query.clone();
+        self.ui.search_open = true;
+        self.ui.search_closing = None;
+        self.paint_page(cx);
+
+        let reference = youtube_ref(&query);
         let direct = reference.is_some() || direct_url(&query);
         let playlists = !direct || matches!(&reference, Some(YoutubeRef::Playlist(_)));
         let videos = !direct || !playlists;
@@ -185,10 +201,6 @@ impl Jondo {
             "videos"
         };
 
-        self.ui.search_open = true;
-        self.history.open(Route::Search(query.clone()));
-        self.route = self.history.current().clone();
-        self.paint_page(cx);
         let list = self.search.list;
         let mut search = SearchState {
             query: query.clone(),
