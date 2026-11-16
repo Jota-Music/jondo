@@ -188,20 +188,7 @@ fn render(
                         }
                     }
 
-                    if grid {
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(theme::unit(gap))
-                            .h(theme::unit(row_height))
-                            .children(cards)
-                            .into_any_element()
-                    } else {
-                        cards
-                            .into_iter()
-                            .next()
-                            .unwrap_or_else(|| div().h(theme::unit(row_height)).into_any_element())
-                    }
+                    grid::row(cards, grid, gap, row_height)
                 }))
             })
             .collect()

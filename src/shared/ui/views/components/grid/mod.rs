@@ -99,6 +99,26 @@ pub fn list(id: &'static str, scroll: &ScrollHandle, rows: Vec<AnyElement>) -> A
     )
 }
 
+/// One row of a card list: the cards side by side while the grid is on, or the
+/// single card a list row shows. Every card grid lays its rows out this way, so
+/// the height that keeps a list row in place is decided here.
+pub fn row(cards: Vec<AnyElement>, grid: bool, gap: f32, height: f32) -> AnyElement {
+    if grid {
+        div()
+            .flex()
+            .items_start()
+            .gap(theme::unit(gap))
+            .h(theme::unit(height))
+            .children(cards)
+            .into_any_element()
+    } else {
+        cards
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| div().h(theme::unit(height)).into_any_element())
+    }
+}
+
 pub fn toggle(
     id: &'static str,
     grid: bool,
