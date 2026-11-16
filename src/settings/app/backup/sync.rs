@@ -335,18 +335,39 @@ impl std::fmt::Display for Failure {
     }
 }
 
+/// Keeps the bytes of a document that could not be parsed before an explicit
+/// overwrite replaces it, so what only that file carried is still on disk.
+fn keep_unreadable(path: &Path, error: &str) {
+    let kept = path.with_extension("bad");
+    match fs::copy(path, &kept) {
+        Ok(_) => log::warn!(
+            "backup: cannot read {}: {error}; kept as {}",
+            path.display(),
+            kept.display()
+        ),
+        Err(failure) => log::warn!(
+            "backup: cannot read {}: {error}; cannot keep it: {failure}",
+            path.display()
+        ),
+    }
+}
+
 pub(super) fn read(folder: &Path, force: bool) -> Result<(Document, usize, bool), String> {
     let canonical = folder.join(FILE);
     if let Ok(text) = fs::read_to_string(&canonical) {
         match Document::parse(&text) {
             Ok(document) => return Ok((document, text.len(), true)),
-            Err(Failure::Unreadable(error)) => {
+            Err(Failure::Unreadable(error)) if force => {
                 log::warn!("backup: overwriting {}: {error}", canonical.display());
+                keep_unreadable(&canonical, &error);
                 return Ok((Document::default(), 0, true));
             }
             Err(Failure::Version(_)) if force => {
                 return Ok((Document::default(), 0, true));
             }
+            // Writing the merge over a document nobody could read would throw
+            // away whatever it held and only that file knew. Overwrite is the
+            // explicit way to do that.
             Err(failure) => return Err(failure.to_string()),
         }
     }

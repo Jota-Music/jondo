@@ -32,8 +32,30 @@ impl Store {
     /// defaults the next save writes on top, so one bad byte never costs the
     /// queue, the local playlists or the session.
     pub(super) fn load_from(path: &Path) -> Self {
-        let Ok(text) = fs::read_to_string(path) else {
-            return Self::default();
+        // A file that cannot be read at all is kept aside the same way a file
+        // that cannot be parsed is: starting from the defaults and saving over
+        // it would replace the library with an empty one.
+        let text = match fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Self::default();
+            }
+            Err(error) => {
+                let kept = path.with_extension("bad");
+                match fs::rename(path, &kept) {
+                    Ok(()) => log::warn!(
+                        "cannot read {}: {error}; kept as {}",
+                        path.display(),
+                        kept.display()
+                    ),
+                    Err(failure) => log::warn!(
+                        "cannot read {}: {error}; cannot keep it: {failure}",
+                        path.display()
+                    ),
+                }
+
+                return Self::default();
+            }
         };
 
         match Snapshot::from_text(&text) {

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -328,6 +328,43 @@ fn a_settled_folder_is_a_stat_and_a_change_is_not() {
     std::thread::sleep(std::time::Duration::from_millis(20));
     fs::write(folder.join(FILE), r#"{"version":1}"#).unwrap();
     assert!(!settled(&store), "another device's write is a change");
+
+    let _ = fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn a_save_refuses_a_document_it_cannot_parse_and_keeps_it() {
+    let folder = scratch("backup-unreadable");
+    let text = "{not json";
+    fs::write(folder.join(FILE), text).unwrap();
+
+    let mut store = Store {
+        sync_folder: folder.display().to_string(),
+        ..Default::default()
+    };
+    store
+        .playlists
+        .push(playlist("local:playlist:abc", "Mix", 1000));
+
+    assert!(
+        Job::Save.run(&mut store).is_err(),
+        "a save refuses a document it cannot read"
+    );
+    assert_eq!(
+        fs::read_to_string(folder.join(FILE)).unwrap(),
+        text,
+        "the document stays where it was"
+    );
+
+    assert!(
+        Job::Overwrite.run(&mut store).is_ok(),
+        "the emergency exit writes over it"
+    );
+    assert_eq!(
+        fs::read_to_string(folder.join(Path::new(FILE).with_extension("bad"))).unwrap(),
+        text,
+        "the bytes it replaced are kept"
+    );
 
     let _ = fs::remove_dir_all(&folder);
 }

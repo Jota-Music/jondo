@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use crate::shared::storage::Store;
 
-use super::{document::*, sections::*, sync::*};
+use super::{FILE, document::*, sections::*, sync::*};
 
 /// The dir the native side stages the document in on Android, next to the app's
 /// own files (`filesDir/sync`). Desktop has none: it reads the folder directly.
@@ -123,7 +123,20 @@ pub(crate) fn import_document(
     let mut document = match Document::parse(data) {
         Ok(document) => document,
         Err(Failure::Unreadable(error)) => {
-            log::warn!("backup: recovering the document: {error}");
+            // The phone has no overwrite pass to fall back on, so the bytes the
+            // provider served are kept next to the staging files before this
+            // pass writes a merged copy over them.
+            let kept = dir.join(Path::new(FILE).with_extension("bad"));
+            match fs::write(&kept, data.as_bytes()) {
+                Ok(()) => log::warn!(
+                    "backup: cannot read the document: {error}; kept as {}",
+                    kept.display()
+                ),
+                Err(failure) => log::warn!(
+                    "backup: cannot read the document: {error}; cannot keep it: {failure}"
+                ),
+            }
+
             Document::default()
         }
         Err(failure) => return Err(failure.to_string()),

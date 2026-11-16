@@ -31,9 +31,29 @@ fn path(state: &Path) -> Option<PathBuf> {
 
 /// The queue as it was left on disk.
 pub(super) fn load(state: &Path) -> Option<(Vec<Song>, usize)> {
-    let text = fs::read_to_string(path(state)?).ok()?;
-    let queue: Queue = serde_json::from_str(&text).ok()?;
-    Some((queue.songs, queue.index))
+    let path = path(state)?;
+    let text = fs::read_to_string(&path).ok()?;
+    match serde_json::from_str::<Queue>(&text) {
+        Ok(queue) => Some((queue.songs, queue.index)),
+        Err(error) => {
+            // A queue that cannot be read is not written over again: it is kept
+            // next to the cache so whatever it held is still on disk.
+            let kept = path.with_extension("bad");
+            match fs::rename(&path, &kept) {
+                Ok(()) => log::warn!(
+                    "cannot read {}: {error}; kept as {}",
+                    path.display(),
+                    kept.display()
+                ),
+                Err(failure) => log::warn!(
+                    "cannot read {}: {error}; cannot keep it: {failure}",
+                    path.display()
+                ),
+            }
+
+            None
+        }
+    }
 }
 
 /// Writes the queue, but only when it moved.
