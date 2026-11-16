@@ -4,16 +4,16 @@ use gpui::{
     StatefulInteractiveElement, Styled, div,
 };
 
-use crate::music::track::views::actions;
 use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::{hold, hover, reveal, text};
+use crate::shared::ui::views::components::{hover, reveal, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
-use crate::shell::app::{Jondo, Route};
-use crate::shell::views::menu::Menu;
+use crate::shell::app::Jondo;
+
+use super::{context, menu, open, over, press};
 
 pub(crate) fn show(
     app: &mut Jondo,
@@ -48,22 +48,9 @@ pub(crate) fn show(
             .unwrap_or_else(|| t("{} songs").replace("{}", &item.track_count.to_string()))
     };
 
-    let id = item.id.clone();
     let play_id = item.id.clone();
     let save_item = item.clone();
-    let open = cx.listener(move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
-        if app.ui.drag_shelf_from.is_some() {
-            // The click stops the mouse up here, so the page never sees it:
-            // settle the drag before swallowing the click.
-            app.finish_drag(cx);
-            cx.stop_propagation();
-            cx.notify();
-            return;
-        }
-
-        app.open(Route::Playlist(id.clone()), cx);
-        cx.notify();
-    });
+    let open = open(cx, item.id.clone());
     let play = cx.listener(move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
         cx.stop_propagation();
         app.play_playlist(&play_id, cx);
@@ -74,39 +61,8 @@ pub(crate) fn show(
         app.toggle_saved(&save_item, cx);
         cx.notify();
     });
-    let press = cx.listener({
-        let id = item.id.clone();
-        move |app: &mut Jondo, _: &gpui::MouseDownEvent, _, cx| {
-            app.ui.pressed_shelf = Some(id.clone());
-            cx.notify();
-        }
-    });
-    let over = cx.listener({
-        let id = item.id.clone();
-        move |app: &mut Jondo, event: &gpui::MouseMoveEvent, _, cx| {
-            if event.pressed_button != Some(gpui::MouseButton::Left) {
-                return;
-            }
-
-            let Some(from) = app.ui.pressed_shelf.clone() else {
-                return;
-            };
-
-            if from == id && app.ui.drag_shelf_from.is_none() {
-                return;
-            }
-
-            if app.ui.drag_shelf_from.as_deref() == Some(from.as_str())
-                && app.ui.drag_shelf_to.as_deref() == Some(id.as_str())
-            {
-                return;
-            }
-
-            app.ui.drag_shelf_from = Some(from);
-            app.ui.drag_shelf_to = Some(id.clone());
-            cx.notify();
-        }
-    });
+    let press = press(cx, &item.id);
+    let over = over(cx, &item.id);
 
     let row_id = gpui::ElementId::Name(format!("list-{group}").into());
     let fade = hover::value(&row_id, std::time::Instant::now());

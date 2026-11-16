@@ -4,15 +4,15 @@ use gpui::{
     div,
 };
 
-use crate::music::track::views::actions;
 use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
-use crate::shared::ui::views::components::{hold, reveal, text};
+use crate::shared::ui::views::components::{reveal, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
-use crate::shell::app::{Jondo, Route};
-use crate::shell::views::menu::Menu;
+use crate::shell::app::Jondo;
+
+use super::{context, menu, open, over, press};
 
 pub fn tile(
     app: &mut Jondo,
@@ -49,8 +49,6 @@ pub fn tile(
     let playable = item.track_count > 0 || !item.songs.is_empty();
     let saved = !item.is_local() && !item.liked() && app.is_saved(&item.id);
     let accent = app.accent;
-    let id = item.id.clone();
-
     let play = cx.listener({
         let id = item.id.clone();
         move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
@@ -59,19 +57,7 @@ pub fn tile(
             cx.notify();
         }
     });
-    let open = cx.listener(move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
-        if app.ui.drag_shelf_from.is_some() {
-            // The click stops the mouse up here, so the page never sees it:
-            // settle the drag before swallowing the click.
-            app.finish_drag(cx);
-            cx.stop_propagation();
-            cx.notify();
-            return;
-        }
-
-        app.open(Route::Playlist(id.clone()), cx);
-        cx.notify();
-    });
+    let open = open(cx, item.id.clone());
     let toggle_saved = cx.listener({
         let item = item.clone();
         move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
@@ -88,39 +74,8 @@ pub fn tile(
             cx.notify();
         }
     });
-    let press = cx.listener({
-        let id = item.id.clone();
-        move |app: &mut Jondo, _: &gpui::MouseDownEvent, _, cx| {
-            app.ui.pressed_shelf = Some(id.clone());
-            cx.notify();
-        }
-    });
-    let over = cx.listener({
-        let id = item.id.clone();
-        move |app: &mut Jondo, event: &gpui::MouseMoveEvent, _, cx| {
-            if event.pressed_button != Some(gpui::MouseButton::Left) {
-                return;
-            }
-
-            let Some(from) = app.ui.pressed_shelf.clone() else {
-                return;
-            };
-
-            if from == id && app.ui.drag_shelf_from.is_none() {
-                return;
-            }
-
-            if app.ui.drag_shelf_from.as_deref() == Some(from.as_str())
-                && app.ui.drag_shelf_to.as_deref() == Some(id.as_str())
-            {
-                return;
-            }
-
-            app.ui.drag_shelf_from = Some(from);
-            app.ui.drag_shelf_to = Some(id.clone());
-            cx.notify();
-        }
-    });
+    let press = press(cx, &item.id);
+    let over = over(cx, &item.id);
 
     let menu_item = item.clone();
     let hold_item = item.clone();
@@ -142,22 +97,9 @@ pub fn tile(
             this.on_mouse_down(gpui::MouseButton::Left, press)
                 .on_mouse_move(over)
         })
-        .on_mouse_down(
-            gpui::MouseButton::Right,
-            cx.listener(move |app, event: &gpui::MouseDownEvent, _, cx| {
-                let items = actions::shelf(app, &menu_item, cx);
-                app.menu = Some(Menu::context(event.position, None, items, 0.0));
-                app.notify_shell(cx);
-            }),
-        )
+        .on_mouse_down(gpui::MouseButton::Right, context(cx, &menu_item))
         .on_click(open)
-        .child(hold::hold(move |position, _, cx| {
-            entity.update(cx, |app, cx| {
-                let items = actions::shelf(app, &hold_item, cx);
-                app.menu = Some(Menu::context(position, None, items, 0.0));
-                app.notify_shell(cx);
-            });
-        }))
+        .child(menu(entity, hold_item))
         .when(
             draggable
                 && app.ui.drag_shelf_to.as_deref() == Some(item.id.as_str())
