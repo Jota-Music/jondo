@@ -38,10 +38,7 @@ impl Jondo {
 
         if let Some(playlist) = self.store.playlist_mut(id) {
             playlist.name = name.to_owned();
-            playlist.modified = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|value| value.as_secs())
-                .unwrap_or_default();
+            playlist.modified = crate::shared::kernel::app::clock::now_ms() as u64;
             self.library_changed(cx);
         }
     }
@@ -82,17 +79,17 @@ impl Jondo {
 
         let song = playlist.songs.remove(from);
         playlist.songs.insert(to, song);
-        playlist.modified = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|value| value.as_secs())
-            .unwrap_or_default();
+        playlist.modified = crate::shared::kernel::app::clock::now_ms() as u64;
         self.touch_library();
         self.library_changed(cx);
     }
 
     pub fn remove_song(&mut self, playlist_id: &str, song_id: &str, cx: &mut gpui::Context<Self>) {
-        if let Some(playlist) = self.store.playlist_mut(playlist_id) {
+        if let Some(playlist) = self.store.playlist_mut(playlist_id)
+            && playlist.songs.iter().any(|song| song.id == song_id)
+        {
             playlist.songs.retain(|song| song.id != song_id);
+            playlist.modified = crate::shared::kernel::app::clock::now_ms() as u64;
             self.touch_library();
             self.library_changed(cx);
         }

@@ -48,12 +48,15 @@ pub(crate) fn wins(remote: i64, local: i64, remote_songs: usize, local_songs: us
     remote == 0 && local_songs == 0 && remote_songs > 0
 }
 
-pub(crate) fn seconds(at: i64) -> u64 {
-    (at / 1000).max(0) as u64
+/// The document carries `modifiedAt` in milliseconds, the way Jota stamps it,
+/// and so does the store: one unit means a copy written by either app compares
+/// with the same clock.
+pub(crate) fn modified_at(millis: u64) -> i64 {
+    millis as i64
 }
 
-pub(crate) fn milliseconds(seconds: u64) -> i64 {
-    (seconds as i64) * 1000
+pub(crate) fn stored_at(millis: i64) -> u64 {
+    millis.max(0) as u64
 }
 
 pub(crate) fn source_name(source: Source) -> &'static str {
@@ -145,7 +148,7 @@ impl Refs {
             source: Some("local".to_owned()),
             name: playlist.name.clone(),
             owner: None,
-            modified_at: milliseconds(playlist.modified),
+            modified_at: modified_at(playlist.modified),
             songs,
         }
     }

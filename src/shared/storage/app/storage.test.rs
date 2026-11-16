@@ -415,3 +415,30 @@ fn users_and_channels_keep_their_platform() {
     assert_eq!(store.follows[0].id, "spotify:user:bob");
     assert_eq!(store.follows[1].id, "youtube:channel:UC1");
 }
+
+#[test]
+fn a_playlist_timestamp_moves_to_millis_once() {
+    let mut store = Store::default();
+    for (id, modified) in [
+        ("local:playlist:seconds", 1_700_000_000),
+        ("local:playlist:millis", 1_700_000_000_000),
+        ("local:playlist:seconds-squared", 1_700_000_000_000_000),
+    ] {
+        store.playlists.push(LocalPlaylist {
+            id: id.to_owned(),
+            name: "Mix".to_owned(),
+            songs: Vec::new(),
+            modified,
+        });
+    }
+
+    store.normalize();
+
+    for playlist in &store.playlists {
+        assert_eq!(
+            playlist.modified, 1_700_000_000_000,
+            "{} keeps one clock",
+            playlist.id
+        );
+    }
+}

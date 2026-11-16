@@ -42,7 +42,7 @@ fn the_document_matches_the_wire_shape_jota_writes() {
     let mut store = Store::default();
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mix", 1));
+        .push(playlist("local:playlist:abc", "Mix", 1000));
     store
         .follows
         .push(crate::shared::music::domain::Follow::canonical(
@@ -167,7 +167,7 @@ fn a_document_written_elsewhere_round_trips_through_the_store() {
 
     assert_eq!(store.playlists.len(), 1);
     assert_eq!(store.playlists[0].name, "From Jota");
-    assert_eq!(store.playlists[0].modified, 2);
+    assert_eq!(store.playlists[0].modified, 2000);
     assert_eq!(
         store.playlists[0].songs[0].video_id.as_deref(),
         Some("youtube:track:xyz")
@@ -198,7 +198,7 @@ fn newer_copy_wins_and_metadata_is_additive() {
     let mut store = Store::default();
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mine", 1));
+        .push(playlist("local:playlist:abc", "Mine", 1000));
     let text = r#"{"version":1,"playlists":{"items":[
         {"id":"local:abc","source":"local","name":"Theirs","modifiedAt":9000,
          "songs":[{"id":"spotify:track:abc"},{"id":"spotify:track:def"}]}
@@ -222,7 +222,7 @@ fn a_pass_writes_the_document_and_reads_it_back() {
     let mut store = Store::default();
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mix", 1));
+        .push(playlist("local:playlist:abc", "Mix", 1000));
     store.sync_folder = folder_text.clone();
 
     let stats = save(&mut store).unwrap();
@@ -291,7 +291,7 @@ fn a_settled_folder_is_a_stat_and_a_change_is_not() {
     };
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mix", 1));
+        .push(playlist("local:playlist:abc", "Mix", 1000));
 
     let stats = save(&mut store).unwrap();
     assert!(stats.modified);
@@ -380,7 +380,7 @@ fn the_overwrite_job_is_the_one_that_replaces_a_document_a_save_refuses() {
     };
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mix", 1));
+        .push(playlist("local:playlist:abc", "Mix", 1000));
 
     assert!(
         Job::Save.run(&mut store).is_err(),
@@ -438,7 +438,7 @@ fn a_copy_the_provider_served_from_its_cache_is_not_written_over() {
     let mut store = Store::default();
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mine", 1));
+        .push(playlist("local:playlist:abc", "Mine", 1000));
     store.sync_folder = "content://doc".to_owned();
     store.sync_status.uri = "content://doc".to_owned();
     store.sync_status.write_at = 5000;
@@ -485,7 +485,7 @@ fn export_and_import_round_trip_a_library() {
     let mut store = Store::default();
     store
         .playlists
-        .push(playlist("local:playlist:abc", "Mix", 1));
+        .push(playlist("local:playlist:abc", "Mix", 1000));
     store.order = vec!["local:playlist:abc".to_owned()];
     store.order_at = 5;
 

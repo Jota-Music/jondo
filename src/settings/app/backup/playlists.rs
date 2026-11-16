@@ -171,7 +171,7 @@ pub(super) fn playlists(
                 Some(existing) => {
                     if wins(
                         item.modified_at,
-                        milliseconds(existing.modified),
+                        modified_at(existing.modified),
                         item.songs.len(),
                         existing.songs.len(),
                     ) {
@@ -212,7 +212,7 @@ pub(super) fn local_playlist(item: &WirePlaylist, section: &Playlists) -> LocalP
             item.name.trim().to_owned()
         },
         songs,
-        modified: seconds(item.modified_at),
+        modified: stored_at(item.modified_at),
     }
 }
 

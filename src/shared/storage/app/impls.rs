@@ -112,6 +112,15 @@ impl Store {
 
         for playlist in self.playlists.iter_mut() {
             playlist.id = crate::shared::music::domain::id::playlist(&playlist.id);
+            // Modified used to be whole seconds, and a build in between scaled
+            // it again: bring either shape to millis so a merge compares real
+            // clocks.
+            if playlist.modified > 0 && playlist.modified < 10_000_000_000 {
+                playlist.modified *= 1000;
+            } else if playlist.modified > 100_000_000_000_000 {
+                playlist.modified /= 1000;
+            }
+
             for song in playlist.songs.iter_mut() {
                 song.normalize();
             }
@@ -311,7 +320,7 @@ impl Store {
                 id: id.clone(),
                 name: name.to_owned(),
                 songs: Vec::new(),
-                modified: now(),
+                modified: now_ms() as u64,
             },
         );
         id
@@ -332,7 +341,7 @@ impl Store {
         }
 
         playlist.songs.push(song);
-        playlist.modified = now();
+        playlist.modified = now_ms() as u64;
         true
     }
 
