@@ -89,6 +89,32 @@ Everything not listed above, and specifically:
   packaging. Jondo has its own updater and its own artifacts.
 - Parity with every Jota screen. The port is broad but unfinished; edges differ.
 
+## Compatibility with Jota
+
+What Jondo shares with Jota, reproduces, or deliberately does differently:
+
+| Area | Status | Notes |
+|---|---|---|
+| `jota.backup.json` | Shared | Reads and writes version 1 with Jota's sections, merge rules and tombstones. |
+| Encrypted sessions | Shared | Carried through the backup untouched; the same passphrase opens them. |
+| Relay rooms | Shared | Speaks the [`Jota-Music/relay`](https://github.com/Jota-Music/relay) protocol, so both apps can join one room. |
+| Cache layout | Same shape | One file per entity with Jota's envelope and naming, rebuilt by each app. |
+| App state (`state.json`) | Separate | Jondo keeps its own file under `~/.config/jondo/`; Jota's state is not read. |
+| Spotify sign-in and library | Same | The librespot client id and the private rootlist, playlist, album, artist and user endpoints. |
+| Spotify audio | Not supported | Deliberate in both apps: Spotify supplies metadata, YouTube the audio. |
+| YouTube search and playback | Same | InnerTube, browser cookie import or pasted cookies. |
+| Song radio | Same | Turns a Spotify track into a station of similar songs. |
+| Local playlists | Same | Mixed sources, drag to reorder, mosaic cover, broken tracks flagged. |
+| Following | Partial | Spotify follows and YouTube channels merge into one shelf; Jota's local friend profiles are not here. |
+| Liked Songs | Same | Surfaced on the shelf when Spotify is connected. |
+| Queue and preload | Same | Reorder, prune, preload upcoming tracks and resume after a restart. |
+| Rooms | Same | Save, join, and sync queue, transport, shuffle and repeat. |
+| Share links | Same | Copy a Spotify or YouTube link from a track's menu. |
+| Media controls | Same | Media keys and lock-screen controls on desktop and Android. |
+| Idle reload | Different | Jota reloads its webview when idle; Jondo trims caches instead. |
+| Language and Discord | Same | English and Spanish, plus optional rich presence. |
+| Updater and packaging | Different | Jondo ships its own artifacts instead of Jota's deb, rpm, flatpak, AUR and universal `.dmg`. |
+
 ## Assets inherited from Jota
 
 <p align="center">
