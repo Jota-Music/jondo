@@ -110,7 +110,15 @@ pub(super) fn download(client: &reqwest::blocking::Client, url: &str) -> Option<
     // instead of downloading every cover again.
     let name = format!("covers/{}", storage::safe_part(url));
     if let Some(raw) = storage::read_raw(&name) {
-        return decode(&raw, url);
+        if let Some(image) = decode(&raw, url) {
+            return Some(image);
+        }
+
+        // A file that no longer decodes must not hide the cover for good: drop
+        // it and fetch the bytes again.
+        if let Err(error) = storage::forget(&name) {
+            log::debug!("cover {url}: {error}");
+        }
     }
 
     let response = client
