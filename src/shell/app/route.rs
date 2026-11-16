@@ -26,6 +26,7 @@ impl Jondo {
                 self.ensure_channel(id, cx);
                 self.ui.channel_tab = "videos".to_owned();
                 self.ui.channel_query.clear();
+                self.ui.channel_reset = true;
             }
             Route::Catalog(SearchType::Track, query)
                 if self.catalog.read(cx).failed.as_deref() != Some(query) =>

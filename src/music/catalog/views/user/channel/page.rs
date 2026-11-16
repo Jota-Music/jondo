@@ -20,6 +20,13 @@ fn bar(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> Div {
         _ => String::new(),
     };
 
+    // Entering a channel clears the filter, so the field that shows it has to
+    // clear too; only a window can do that.
+    if app.ui.channel_reset {
+        app.ui.channel_reset = false;
+        app.set_field("channel-search", "", window, cx);
+    }
+
     let query = app.ui.channel_query.clone();
     let refreshing = app.catalog.read(cx).channels.loading(&id);
     toolbar::show(

@@ -64,6 +64,9 @@ pub struct UiState {
     pub filter: Filter,
     pub playlist_query: String,
     pub channel_query: String,
+    /// Set when entering a channel: the filter is already clear, and the field
+    /// that shows it has to clear too, which needs a window.
+    pub channel_reset: bool,
     pub channel_tab: String,
     pub channel_grid: bool,
     pub channel_order: Order,
@@ -146,6 +149,7 @@ impl Default for UiState {
             filter: Filter::All,
             playlist_query: String::new(),
             channel_query: String::new(),
+            channel_reset: false,
             channel_tab: "videos".to_owned(),
             channel_grid: true,
             channel_order: Order::Added,
