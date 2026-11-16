@@ -490,6 +490,75 @@ impl Jondo {
         .detach();
     }
 
+    /// Drops the entities behind pages the route already left. A page reads its
+    /// entity by id, so the one on screen stays and everything else is one
+    /// fetch away; without this, a session that browses keeps every album,
+    /// artist, channel and profile it ever opened. Following is skipped: its
+    /// shelf reads the followed entities to fill the names and avatars it
+    /// paints.
+    fn trim(&mut self, cx: &mut Context<Self>) {
+        let route = self.route.clone();
+        if !matches!(route, Route::Following) {
+            let album = match &route {
+                Route::Album(id) => Some(id),
+                _ => None,
+            };
+            let artist = match &route {
+                Route::Artist(id) => Some(id),
+                _ => None,
+            };
+            let channel = match &route {
+                Route::Channel(id) => Some(id),
+                _ => None,
+            };
+            let user = match &route {
+                Route::User(id) => Some(id),
+                _ => None,
+            };
+
+            self.catalog.update(cx, |catalog, _| {
+                catalog
+                    .albums
+                    .retain(|key| album.is_some_and(|id| id == key));
+                catalog
+                    .artists
+                    .retain(|key| artist.is_some_and(|id| id == key));
+                catalog
+                    .channels
+                    .retain(|key| channel.is_some_and(|id| id == key));
+                catalog.users.retain(|key| user.is_some_and(|id| id == key));
+            });
+        }
+
+        let playlist = match &route {
+            Route::Playlist(id) => Some(id),
+            _ => None,
+        };
+        self.catalog.update(cx, |catalog, _| {
+            catalog
+                .playlists
+                .retain(|key| playlist.is_some_and(|id| id == key));
+            catalog
+                .recent
+                .retain(|key| playlist.is_some_and(|id| id == key));
+        });
+
+        // A table holds the songs of a list page. With no list on screen it is
+        // the copy nobody is painting, so it goes with the rest.
+        let list = matches!(
+            route,
+            Route::Playlist(_)
+                | Route::Album(_)
+                | Route::Artist(_)
+                | Route::Channel(_)
+                | Route::Catalog(_, _)
+                | Route::Search(_)
+        );
+        if !list {
+            self.ui.table = Table::default();
+        }
+    }
+
     fn watch_clock(&self, window: &Window, cx: &mut Context<Self>) {
         let clock = self.clock.clone();
         let window_handle = window.window_handle();
@@ -541,7 +610,8 @@ impl Jondo {
 
                 idle = if busy { 0 } else { idle + 1 };
                 // Two minutes with no frame worth painting: the user is not
-                // looking, so the decoded covers go and the heap pages go back.
+                // looking, so the decoded covers and the pages the route left
+                // go, and the heap pages go back.
                 if idle >= 480 {
                     idle = 0;
                     let _ = this.update(cx, |app, cx| {
@@ -550,6 +620,7 @@ impl Jondo {
                         }
 
                         app.covers.clear();
+                        app.trim(cx);
                         crate::shared::platform::memory::trim();
                         cx.notify();
                     });

@@ -1,6 +1,6 @@
 use std::io::{self, Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::thread;
 use std::time::Duration;
 
@@ -167,17 +167,27 @@ pub(super) fn store(cache: &Mutex<Cache>, index: u64, body: &[u8]) {
     cache.slots[slot] = Some(index);
 }
 
+/// The client every stream shares. A blocking client owns a runtime and its
+/// own thread, so one per track would cost a thread and a connection pool for
+/// every song; sharing keeps one of each and lets the pool warm the next track.
+fn client() -> &'static reqwest::blocking::Client {
+    static CLIENT: OnceLock<reqwest::blocking::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::blocking::Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(30))
+            .build()
+            .unwrap_or_default()
+    })
+}
+
 impl HttpSource {
     pub(super) fn new(url: &str, agent: &str) -> Result<Self, String> {
         Self::open(url, agent, CACHE_CHUNK)
     }
 
     pub(super) fn open(url: &str, agent: &str, chunk: u64) -> Result<Self, String> {
-        let client = reqwest::blocking::Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(30))
-            .build()
-            .map_err(|error| error.to_string())?;
+        let client = client().clone();
 
         // The first chunk is the opening request: it both proves the stream
         // answers and hands back the length, so nothing is asked twice.

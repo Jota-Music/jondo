@@ -109,6 +109,13 @@ fn tune() {
     // tunables; it is safe to call before any other thread exists.
     unsafe {
         libc::mallopt(libc::M_ARENA_MAX, 2);
+        // glibc raises its mmap threshold every time a large block is freed,
+        // and then keeps serving blocks of that size from the heap. Decoded
+        // covers and audio chunks would stay resident until the next trim, so
+        // the threshold stays pinned: a block that size returns to the kernel
+        // the moment it drops.
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 128 * 1024);
+        libc::mallopt(libc::M_TRIM_THRESHOLD, 128 * 1024);
     }
 }
 
