@@ -120,6 +120,10 @@ impl Jondo {
                 }
                 Err(error) => {
                     log::warn!("spotify album {id}: {error}");
+                    if self.pending_album.as_deref() == Some(&id) {
+                        self.pending_album = None;
+                    }
+
                     self.catalog
                         .update(cx, |catalog, _| catalog.albums.fail(id, error));
                 }
