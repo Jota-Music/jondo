@@ -194,6 +194,41 @@ fn a_tombstone_keeps_a_playlist_from_coming_back() {
 }
 
 #[test]
+fn a_tombstone_from_another_device_buries_the_local_copy() {
+    let mut store = Store::default();
+    store
+        .playlists
+        .push(playlist("local:playlist:abc", "Mine", 1000));
+    let text = r#"{"version":1,"playlists":{"deleted":{"local:playlist:abc":5000}}}"#;
+    let mut document = Document::parse(text).unwrap();
+    playlists(&mut document, &mut store, Mode::Newer, true);
+
+    assert!(
+        store.playlists.is_empty(),
+        "a deletion on another device reaches this one"
+    );
+    assert_eq!(store.playlist_graves["local:playlist:abc"], 5000);
+
+    let section = document.playlists.as_ref().unwrap();
+    assert!(section.items.is_empty(), "the document stops carrying it");
+    assert_eq!(section.deleted["local:playlist:abc"], 5000);
+}
+
+#[test]
+fn a_restore_keeps_the_local_copy_over_a_tombstone() {
+    let mut store = Store::default();
+    store
+        .playlists
+        .push(playlist("local:playlist:abc", "Mine", 1000));
+    let text = r#"{"version":1,"playlists":{"deleted":{"local:playlist:abc":5000}}}"#;
+    let mut document = Document::parse(text).unwrap();
+    playlists(&mut document, &mut store, Mode::Restore, true);
+
+    assert_eq!(store.playlists.len(), 1, "the file wins over a deletion");
+    assert!(store.playlist_graves.is_empty());
+}
+
+#[test]
 fn newer_copy_wins_and_metadata_is_additive() {
     let mut store = Store::default();
     store

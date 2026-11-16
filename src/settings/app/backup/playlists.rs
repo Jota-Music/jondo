@@ -102,6 +102,26 @@ pub(super) fn playlists(
         }
     }
 
+    // A deletion that came from another device buries the copy this one still
+    // holds, the way a follow or a saved playlist is buried, instead of leaving
+    // a playlist the next pass puts back in the document.
+    let mut buried = Vec::new();
+    for (id, at) in graves.clone() {
+        let Some(local) = merged.get(&id) else {
+            continue;
+        };
+
+        if mode == Mode::Restore {
+            graves.remove(&id);
+        } else if local.modified_at <= at {
+            merged.remove(&id);
+            buried.push(id);
+        } else {
+            // Edited after the deletion: the copy is newer than the tombstone.
+            graves.remove(&id);
+        }
+    }
+
     let mut items: Vec<WirePlaylist> = merged.into_values().collect();
     items.sort_by(|left, right| left.id.cmp(&right.id));
     items.extend(external);
@@ -157,6 +177,11 @@ pub(super) fn playlists(
 
     let mut changed = 0;
     if apply {
+        changed += buried.len();
+        store
+            .playlists
+            .retain(|playlist| !buried.contains(&playlist.id));
+
         for item in section
             .items
             .iter()
