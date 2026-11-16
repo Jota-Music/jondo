@@ -1,16 +1,14 @@
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{
-    Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, uniform_list,
-};
+use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div};
 
 use crate::music::library::views::playlist::{card, row};
 use crate::shared::music::domain::{Follow, Playlist};
-use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::{grid, loading, scroll};
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Filter, Jondo, SpotifyState};
+use crate::shell::views::page as page_view;
 
 use super::controls::controls;
 use super::empty::empty;
@@ -146,58 +144,29 @@ fn render(
         Scope::Library => "shelf",
         Scope::Following => "following",
     });
-    let gap = grid::gap(window);
-    let columns = if grid { 3 } else { 1 };
-    let row_height = if grid {
-        cover::tile_height(cell) + gap
-    } else {
-        52.0
-    };
-    let count = items.len();
-    let total_rows = count.div_ceil(columns);
-    let entity = cx.entity();
-
-    let rows = uniform_list("shelf-scroll", total_rows, move |range, _window, cx| {
-        range
-            .filter_map(|row| {
-                let start = row * columns;
-                let end = (start + columns).min(count);
-                if start >= end {
-                    return None;
-                }
-
-                Some(entity.update(cx, |app, cx| {
-                    let mut cards = Vec::with_capacity(end - start);
-                    for index in start..end {
-                        let card = match (&items, grid) {
-                            (Items::Library(items), true) => items.get(index).map(|item| {
-                                card::tile(app, cx, item, cell, true, true).into_any_element()
-                            }),
-                            (Items::Library(items), false) => items.get(index).map(|item| {
-                                row::show(app, cx, item, true, true).into_any_element()
-                            }),
-                            (Items::Following(items), true) => items.get(index).map(|item| {
-                                follow_tile(app, cx, item, cell, true).into_any_element()
-                            }),
-                            (Items::Following(items), false) => items
-                                .get(index)
-                                .map(|item| follow_row(app, cx, item, true).into_any_element()),
-                        };
-                        if let Some(card) = card {
-                            cards.push(card);
-                        }
-                    }
-
-                    grid::row(cards, grid, gap, row_height)
-                }))
-            })
-            .collect()
-    })
-    .track_scroll(&scroll)
-    .pl(theme::unit(grid::left()))
-    .pr(theme::unit(grid::gutter()))
-    .pb(theme::unit(if grid::narrow(window) { 16.0 } else { 12.0 }))
-    .h_full();
+    let rows = page_view::grid(
+        cx,
+        window,
+        "shelf-scroll",
+        &scroll,
+        grid,
+        cell,
+        items.len(),
+        move |app, cx, index| match (&items, grid) {
+            (Items::Library(items), true) => items
+                .get(index)
+                .map(|item| card::tile(app, cx, item, cell, true, true).into_any_element()),
+            (Items::Library(items), false) => items
+                .get(index)
+                .map(|item| row::show(app, cx, item, true, true).into_any_element()),
+            (Items::Following(items), true) => items
+                .get(index)
+                .map(|item| follow_tile(app, cx, item, cell, true).into_any_element()),
+            (Items::Following(items), false) => items
+                .get(index)
+                .map(|item| follow_row(app, cx, item, true).into_any_element()),
+        },
+    );
 
     panel.child(
         div()

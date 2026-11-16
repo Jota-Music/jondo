@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Div, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div,
+    StatefulInteractiveElement, Styled, Window, div, uniform_list,
 };
 
 use crate::music::track::views::actions as track_actions;
@@ -205,4 +205,56 @@ pub fn pending(size: f32, radius: f32) -> Div {
 
 pub fn panel(inner: impl IntoElement) -> AnyElement {
     crate::shared::ui::views::components::panel(inner).into_any_element()
+}
+
+/// The rows a card page paints: the uniform list walks `count` items in rows of
+/// three, or one when the grid is off, and `build` turns an item index into the
+/// card. The insets and the row height are the ones every card page keeps, so a
+/// page cannot drift from the grid beside it.
+#[allow(clippy::too_many_arguments)]
+pub fn grid(
+    cx: &mut Context<Jondo>,
+    window: &Window,
+    id: &'static str,
+    scroll: &gpui::UniformListScrollHandle,
+    grid: bool,
+    cell: f32,
+    count: usize,
+    build: impl Fn(&mut Jondo, &mut Context<Jondo>, usize) -> Option<AnyElement> + 'static,
+) -> AnyElement {
+    let gap = components::grid::gap(window);
+    let columns = if grid { 3 } else { 1 };
+    let row_height = if grid {
+        cover::tile_height(cell) + gap
+    } else {
+        52.0
+    };
+    let total_rows = count.div_ceil(columns);
+    let narrow = components::grid::narrow(window);
+    let entity = cx.entity();
+
+    uniform_list(id, total_rows, move |range, _window, cx| {
+        range
+            .filter_map(|slot| {
+                let start = slot * columns;
+                let end = (start + columns).min(count);
+                if start >= end {
+                    return None;
+                }
+
+                Some(entity.update(cx, |app, cx| {
+                    let cards: Vec<AnyElement> = (start..end)
+                        .filter_map(|index| build(app, cx, index))
+                        .collect();
+                    components::grid::row(cards, grid, gap, row_height)
+                }))
+            })
+            .collect()
+    })
+    .track_scroll(scroll)
+    .pl(theme::unit(components::grid::left()))
+    .pr(theme::unit(components::grid::gutter()))
+    .pb(theme::unit(if narrow { 16.0 } else { 12.0 }))
+    .h_full()
+    .into_any_element()
 }

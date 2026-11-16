@@ -4,7 +4,7 @@ use std::time::Instant;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, uniform_list,
+    StatefulInteractiveElement, Styled, Window, div,
 };
 
 use crate::music::track::views::{actions, list, row};
@@ -349,53 +349,23 @@ fn content(
     let cell = grid::cell(window);
     let grid = app.ui.artist_grid;
     let scroll = app.scroll(format!("artist-albums:{id}"));
-    let gap = grid::gap(window);
-    let columns = if grid { 3 } else { 1 };
-    let row_height = if grid {
-        cover::tile_height(cell) + gap
-    } else {
-        52.0
-    };
-    let count = filtered.len();
-    let total_rows = count.div_ceil(columns);
-    let entity = cx.entity();
-
-    let rows = uniform_list("artist-albums", total_rows, move |range, _window, cx| {
-        range
-            .filter_map(|slot| {
-                let start = slot * columns;
-                let end = (start + columns).min(count);
-                if start >= end {
-                    return None;
-                }
-
-                Some(entity.update(cx, |app, cx| {
-                    let mut cards = Vec::with_capacity(end - start);
-                    for position in start..end {
-                        let Some(index) = filtered.get(position) else {
-                            continue;
-                        };
-                        let Some(album) = albums.get(*index) else {
-                            continue;
-                        };
-
-                        cards.push(if grid {
-                            tile(app, cx, album, cell, true)
-                        } else {
-                            list_row(app, cx, album, true)
-                        });
-                    }
-
-                    grid::row(cards, grid, gap, row_height)
-                }))
+    let rows = page::grid(
+        cx,
+        window,
+        "artist-albums",
+        &scroll,
+        grid,
+        cell,
+        filtered.len(),
+        move |app, cx, position| {
+            let album = albums.get(*filtered.get(position)?)?;
+            Some(if grid {
+                tile(app, cx, album, cell, true)
+            } else {
+                list_row(app, cx, album, true)
             })
-            .collect()
-    })
-    .track_scroll(&scroll)
-    .pl(theme::unit(grid::left()))
-    .pr(theme::unit(grid::gutter()))
-    .pb(theme::unit(if grid::narrow(window) { 16.0 } else { 12.0 }))
-    .h_full();
+        },
+    );
 
     let body = div()
         .relative()
