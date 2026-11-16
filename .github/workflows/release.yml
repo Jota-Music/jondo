@@ -25,8 +25,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('vendor/**') }}
       - name: System dependencies
         run: |
           sudo apt-get update
@@ -102,14 +111,29 @@ jobs:
           if-no-files-found: error
 
   android:
+    # One runner per ABI: two independent compilations, so sharing a job only
+    # put one behind the other. Each package still ships on its own.
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.abi }}-${{ hashFiles('vendor/**') }}
       - name: System dependencies
         run: |
           sudo apt-get update
@@ -146,41 +170,60 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./android/build.sh --release
-          cp android/app/build/outputs/apk/release/jondo-*.apk .
+          ./android/build.sh --release --abi ${{ matrix.abi }}
+          cp "android/app/build/outputs/apk/release/jondo-${{ matrix.abi }}.apk" .
       - name: Check the APK size
         # Every phone downloads this exact file on every update, so a change
         # that grows it is paid for by everyone. Raise the budget on purpose,
         # never by accident.
         run: |
-          size=$(stat -c %s jondo-arm64-v8a.apk)
+          size=$(stat -c %s "jondo-${{ matrix.abi }}.apk")
           echo "apk: ${size} bytes (budget ${APK_BUDGET})"
           test "$size" -le "$APK_BUDGET"
         env:
           APK_BUDGET: 14000000
       - uses: actions/upload-artifact@v4
         with:
-          name: android
-          path: |
-            jondo-*.apk
+          name: android-${{ matrix.abi }}
+          path: jondo-${{ matrix.abi }}.apk
           if-no-files-found: error
 
   macos:
+    # One runner per processor: the two architectures are independent builds,
+    # and doing them one after the other made macOS the longest leg of the
+    # release by far.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+            disk: true
+          - target: x86_64-apple-darwin
+            arch: x86_64
+            disk: false
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}-${{ hashFiles('vendor/**') }}
       - name: Version from tag
         run: |
           perl -0pi -e 's/^version = ".*"/version = "'"${GITHUB_REF_NAME#v}"'"/m' Cargo.toml
-      - name: Build both architectures
-        run: |
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
       - name: Bundle the app
         run: |
           set -euo pipefail
@@ -212,44 +255,36 @@ jobs:
           </dict>
           </plist>
           PLIST
+          mkdir -p Jondo.app/Contents/MacOS Jondo.app/Contents/Resources
+          cp "target/${{ matrix.target }}/release/jondo" Jondo.app/Contents/MacOS/jondo
+          cp Jondo.icns Jondo.app/Contents/Resources/jondo.icns
+          cp jondo.plist Jondo.app/Contents/Info.plist
+          # Apple Silicon refuses a bundle with no signature at all, so the
+          # bundle gets an ad-hoc one. It is still not notarized: Gatekeeper
+          # will warn.
+          codesign --force --deep --sign - Jondo.app
           # One archive per processor: a bundle with both carries the code
           # twice, and a Mac only ever runs one of them.
-          bundle() {
-            rm -rf Jondo.app
-            mkdir -p Jondo.app/Contents/MacOS Jondo.app/Contents/Resources
-            cp "$2" Jondo.app/Contents/MacOS/jondo
-            cp Jondo.icns Jondo.app/Contents/Resources/jondo.icns
-            cp jondo.plist Jondo.app/Contents/Info.plist
-            # Apple Silicon refuses a bundle with no signature at all, so the
-            # bundle gets an ad-hoc one. It is still not notarized: Gatekeeper
-            # will warn.
-            codesign --force --deep --sign - Jondo.app
-          }
-          bundle aarch64 target/aarch64-apple-darwin/release/jondo
-          ditto -c -k --keepParent Jondo.app jondo-macos-aarch64.zip
-          bundle x86_64 target/x86_64-apple-darwin/release/jondo
-          ditto -c -k --keepParent Jondo.app jondo-macos-x86_64.zip
+          ditto -c -k --keepParent Jondo.app "jondo-macos-${{ matrix.arch }}.zip"
           # The disc carries the Apple Silicon build, which is what most Macs
           # are. An Intel Mac takes the archive beside it.
-          bundle aarch64 target/aarch64-apple-darwin/release/jondo
-          hdiutil create -volname Jondo -srcfolder Jondo.app -ov -format UDZO jondo-macos-arm64.dmg
+          if [[ "${{ matrix.disk }}" == true ]]; then
+            hdiutil create -volname Jondo -srcfolder Jondo.app -ov -format UDZO jondo-macos-arm64.dmg
+          fi
       - name: Check the package sizes
         run: |
           set -euo pipefail
-          for zip in jondo-macos-*.zip; do
-            size=$(wc -c < "$zip" | tr -d ' ')
-            echo "${zip}: ${size} bytes (budget ${MACOS_BUDGET})"
+          for file in jondo-macos-*.zip jondo-macos-*.dmg; do
+            [[ -e "$file" ]] || continue
+            size=$(wc -c < "$file" | tr -d ' ')
+            echo "${file}: ${size} bytes (budget ${MACOS_BUDGET})"
             test "$size" -le "$MACOS_BUDGET"
           done
-          size=$(wc -c < jondo-macos-arm64.dmg | tr -d ' ')
-          echo "dmg: ${size} bytes (budget ${DMG_BUDGET})"
-          test "$size" -le "$DMG_BUDGET"
         env:
           MACOS_BUDGET: 26000000
-          DMG_BUDGET: 26000000
       - uses: actions/upload-artifact@v4
         with:
-          name: macos
+          name: macos-${{ matrix.arch }}
           path: |
             jondo-macos-arm64.dmg
             jondo-macos-*.zip
@@ -260,8 +295,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - name: Backdate the vendored crates
+        # cargo decides freshness by mtime, so a fresh checkout recompiles
+        # the vendored path dependencies on every run. Backdated, the cached
+        # artifacts stay valid; the cache key carries the vendor hash, so an
+        # edit there still rebuilds them.
+        shell: bash
+        run: find vendor -exec touch -t 200001010000 {} +
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('vendor/**') }}
       - name: Version from tag
         shell: bash
         run: |
