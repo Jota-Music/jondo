@@ -118,7 +118,12 @@ impl Player {
             return;
         };
 
-        self.duration = stream.duration;
+        // A stream that does not say how long it runs must not erase the length
+        // the song already knows: seek, the bar and resuming all read it.
+        if stream.duration > 0.0 {
+            self.duration = stream.duration;
+        }
+
         self.progress = start;
         self.agent = Some(stream.agent.clone());
         self.still.reset();
@@ -138,8 +143,10 @@ impl Player {
         self.stopped = false;
         self.error = None;
         self.seek_preview = None;
-        if let Some(song) = self.queue.current_mut() {
-            song.duration = stream.duration.max(0.0) as u32;
+        if stream.duration > 0.0
+            && let Some(song) = self.queue.current_mut()
+        {
+            song.duration = stream.duration as u32;
         }
     }
 
@@ -162,7 +169,9 @@ impl Player {
             return;
         };
 
-        self.duration = stream.duration;
+        if stream.duration > 0.0 {
+            self.duration = stream.duration;
+        }
         self.progress = start;
         self.agent = Some(stream.agent.clone());
         self.still.reset();
@@ -174,8 +183,10 @@ impl Player {
         self.stopped = false;
         self.error = None;
         self.seek_preview = None;
-        if let Some(song) = self.queue.current_mut() {
-            song.duration = stream.duration.max(0.0) as u32;
+        if stream.duration > 0.0
+            && let Some(song) = self.queue.current_mut()
+        {
+            song.duration = stream.duration as u32;
         }
     }
 
@@ -269,7 +280,17 @@ impl Player {
     }
 
     pub fn seek(&mut self, seconds: f64) {
-        let seconds = seconds.clamp(0.0, self.duration.max(0.0));
+        // Some streams carry no length of their own; the song still does, and
+        // it is what the bar draws against.
+        let limit = if self.duration > 0.0 {
+            self.duration
+        } else {
+            self.queue
+                .current()
+                .map(|song| song.duration as f64)
+                .unwrap_or(0.0)
+        };
+        let seconds = seconds.clamp(0.0, limit.max(0.0));
         self.progress = seconds;
         self.still.reset();
         if let Some(engine) = &self.engine {
