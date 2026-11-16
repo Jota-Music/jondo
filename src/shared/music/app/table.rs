@@ -24,7 +24,9 @@ impl Table {
             .iter()
             .filter_map(|index| full.get(*index).map(|song| song.id.clone()))
             .collect();
-        let songs = if rows.iter().copied().eq(0..rows.len()) {
+        // Only an unfiltered list can share the full one: a filter that keeps
+        // the first rows leaves indices that look like the start of it.
+        let songs = if rows.len() == full.len() && rows.iter().copied().eq(0..full.len()) {
             full.clone()
         } else {
             Rc::new(
@@ -68,3 +70,7 @@ impl<T> Clone for Cache<T> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "table.test.rs"]
+mod tests;
