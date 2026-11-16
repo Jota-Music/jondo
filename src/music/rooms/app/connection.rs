@@ -41,6 +41,9 @@ pub struct Rooms {
     pub samples: Vec<(u64, i64)>,
     pub ping_id: u64,
     pub last_ping: Instant,
+    /// The last frame the relay sent, whatever it was. The relay answers every
+    /// ping, so a live room is never quiet for long.
+    pub last_heard: Instant,
     pub last_state: Instant,
     pub last_sync: Instant,
     pub last_control: Instant,
@@ -94,6 +97,7 @@ impl Rooms {
             samples: Vec::new(),
             ping_id: 0,
             last_ping: now,
+            last_heard: now,
             last_state: now,
             last_sync: now,
             last_control: now - Duration::from_secs(10),

@@ -295,3 +295,11 @@ pub fn send(commands: &Option<UnboundedSender<Command>>, text: String) {
         let _ = commands.send(Command::Send(text));
     }
 }
+
+/// Ends the socket task from this side. It emits `Closed` on its way out, which
+/// is the path the room already uses to reconnect.
+pub fn stop(commands: &Option<UnboundedSender<Command>>) {
+    if let Some(commands) = commands {
+        let _ = commands.send(Command::Stop);
+    }
+}

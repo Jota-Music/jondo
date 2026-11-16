@@ -5,6 +5,10 @@ use crate::music::rooms::{self, Role, Status};
 use crate::shared::i18n::t;
 use crate::shell::app::{Event, Jondo, Route};
 
+/// How long a live room may stay silent before its socket is treated as dead.
+/// The relay answers every one-second ping, so this is several missed answers.
+const HEARD_GRACE: Duration = Duration::from_secs(5);
+
 impl Jondo {
     pub(crate) fn room_event(&mut self, event: rooms::Event, cx: &mut gpui::Context<Self>) {
         match event {
@@ -51,6 +55,8 @@ impl Jondo {
         self.rooms.update(cx, |rooms, _| rooms.reconnect_delay = 0);
         self.rooms
             .update(cx, |rooms, _| rooms.last_ping = Instant::now());
+        self.rooms
+            .update(cx, |rooms, _| rooms.last_heard = Instant::now());
         self.rooms
             .update(cx, |rooms, _| rooms.last_state = Instant::now());
         self.rooms
@@ -167,6 +173,9 @@ impl Jondo {
             return;
         }
 
+        // Any frame proves the socket is still there, whatever it answered.
+        self.rooms
+            .update(cx, |rooms, _| rooms.last_heard = Instant::now());
         self.room_message(text, cx);
     }
 
@@ -473,6 +482,17 @@ impl Jondo {
 
         if self.rooms.read(cx).live() {
             let now = Instant::now();
+            // The relay answers every ping, so a live room is never quiet this
+            // long. A socket can die without a FIN (network change, suspend)
+            // and then reads nothing ever again: close it and let the backoff
+            // reconnect instead of showing a room that is not there.
+            if now.duration_since(self.rooms.read(cx).last_heard) >= HEARD_GRACE {
+                log::warn!("room: nothing heard for {HEARD_GRACE:?}, reconnecting");
+                self.rooms.update(cx, |rooms, _| rooms.last_heard = now);
+                rooms::relay::stop(&self.rooms.read(cx).outbound);
+                return;
+            }
+
             if self.rooms.read(cx).pending_start
                 && self
                     .rooms
