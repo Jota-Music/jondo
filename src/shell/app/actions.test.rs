@@ -5,7 +5,7 @@ use gpui::{TestAppContext, VisualTestContext};
 use crate::shared::music::domain::Song;
 use crate::shared::storage::{LocalPlaylist, Store};
 use crate::shared::ui::views::design::theme;
-use crate::shell::app::{Jondo, Route};
+use crate::shell::app::{Jondo, Order, Route};
 
 fn home() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jondo-actions-{}", std::process::id()));
@@ -132,6 +132,92 @@ fn stop_leaves_the_track_ready_to_start_over(cx: &mut TestAppContext) {
     assert!(!playing, "stop ends playback");
     assert!(!loaded, "stop drops the loaded stream");
     assert_eq!(progress, 0.0, "stop rewinds to the start");
+}
+
+#[gpui::test]
+fn the_header_plays_the_order_the_page_shows(cx: &mut TestAppContext) {
+    home();
+    let song = |id: &str, name: &str| Song {
+        id: format!("local:song:{id}"),
+        name: name.to_owned(),
+        duration: 180,
+        ..Default::default()
+    };
+    let songs = vec![
+        song("one", "One"),
+        song("two", "Two"),
+        song("three", "Three"),
+    ];
+    let mut store = Store::load();
+    store.playlists.push(LocalPlaylist {
+        id: "local:order".to_owned(),
+        name: "Mix".to_owned(),
+        songs: songs.clone(),
+        modified: 0,
+    });
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        theme::install(cx);
+    });
+
+    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    cx.run_until_parked();
+
+    let playing = |app: &Jondo, cx: &gpui::App| app.player.read(cx).playing;
+    let queue = |app: &Jondo, cx: &gpui::App| -> Vec<String> {
+        app.player
+            .read(cx)
+            .queue
+            .songs
+            .iter()
+            .map(|song| song.id.clone())
+            .collect()
+    };
+
+    // A reversed page owns the queue for the reversed order it lists: the
+    // header pauses it instead of rebuilding it from the stored order.
+    app.update(cx, |app, cx| {
+        app.ui.playlist_order = Order::Reverse;
+        app.player.update(cx, |player, _| {
+            player.queue.set(songs.iter().rev().cloned().collect(), 0);
+            player.loaded = true;
+            player.playing = true;
+            player.duration = 180.0;
+            player.progress = 42.0;
+        });
+        app.toggle_playlist("local:order", cx);
+    });
+    assert!(!app.read_with(cx, playing), "the listed order is the queue");
+    assert_eq!(
+        app.read_with(cx, queue),
+        vec!["local:song:three", "local:song:two", "local:song:one"],
+        "the reversed page keeps its queue untouched"
+    );
+
+    // A filtered page owns only what it shows, so a queue of that subset is
+    // still its own list.
+    app.update(cx, |app, cx| {
+        app.ui.playlist_order = Order::Added;
+        app.ui.playlist_query = "tw".to_owned();
+        app.player.update(cx, |player, _| {
+            player.queue.set(vec![songs[1].clone()], 0);
+            player.loaded = true;
+            player.playing = true;
+            player.duration = 180.0;
+            player.progress = 42.0;
+        });
+        app.toggle_playlist("local:order", cx);
+    });
+    assert!(
+        !app.read_with(cx, playing),
+        "a filtered page owns its subset"
+    );
+    assert_eq!(
+        app.read_with(cx, queue),
+        vec!["local:song:two"],
+        "the filtered page keeps its queue untouched"
+    );
 }
 
 #[gpui::test]

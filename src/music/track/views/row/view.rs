@@ -18,13 +18,12 @@ use super::super::credits;
 pub(super) fn commands(
     app: &Jondo,
     cx: &gpui::App,
-    full: &Rc<Vec<Song>>,
-    index: usize,
+    songs: &Rc<Vec<Song>>,
     slot: usize,
     removable: bool,
     playlist: Option<&str>,
 ) -> (Option<SharedString>, Vec<Item>) {
-    let Some(song) = full.get(index).cloned() else {
+    let Some(song) = songs.get(slot).cloned() else {
         return (None, Vec::new());
     };
 
@@ -39,7 +38,7 @@ pub(super) fn commands(
         let chosen: Vec<Song> = app
             .selection
             .iter()
-            .filter_map(|id| full.iter().find(|song| &song.id == id).cloned())
+            .filter_map(|id| songs.iter().find(|song| &song.id == id).cloned())
             .collect();
         if !chosen.is_empty() {
             targets = chosen;
@@ -52,7 +51,7 @@ pub(super) fn commands(
     let play = if batch {
         Command::Play(targets.clone(), 0)
     } else {
-        Command::Play(full.as_ref().clone(), index)
+        Command::Play(songs.as_ref().clone(), slot)
     };
 
     let toggle = (!batch).then(|| (song.id.clone(), slot));

@@ -171,6 +171,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
         .read(cx)
         .current()
         .is_some_and(|song| table.full.iter().any(|item| item.id == song.id));
+    let playable = table.songs.iter().any(|song| !song.broken);
     let count = playlist.track_count;
     let tracks = i18n::count(count as usize, "1 track", "{count} tracks");
 
@@ -208,7 +209,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
             save,
             follow: None,
             play: Some(Play {
-                enabled: !empty,
+                enabled: playable,
                 playing: app.player.read(cx).playing && here,
                 paused: app.player.read(cx).paused && here,
                 loading: app.player.read(cx).busy() && here,

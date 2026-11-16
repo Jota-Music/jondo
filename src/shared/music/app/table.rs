@@ -11,20 +11,35 @@ pub struct Table {
     pub rows: Rc<Vec<usize>>,
     pub full: Rc<Vec<Song>>,
     pub ids: Rc<Vec<String>>,
+    /// The visible songs themselves, in the order the page lists them: this is
+    /// the list a play from this table queues, order and filter included.
+    pub songs: Rc<Vec<Song>>,
 }
 
 impl Table {
     pub fn build(songs: Vec<Song>, query: &str, order: Order, searchable: bool) -> Self {
-        let rows = visible(&songs, query, order, searchable);
+        let full = Rc::new(songs);
+        let rows = visible(&full, query, order, searchable);
         let ids = rows
             .iter()
-            .filter_map(|index| songs.get(*index).map(|song| song.id.clone()))
+            .filter_map(|index| full.get(*index).map(|song| song.id.clone()))
             .collect();
+        let songs = if rows.iter().copied().eq(0..rows.len()) {
+            full.clone()
+        } else {
+            Rc::new(
+                rows.iter()
+                    .filter_map(|index| full.get(*index).cloned())
+                    .collect(),
+            )
+        };
+
         Self {
             key: None,
             rows: Rc::new(rows),
-            full: Rc::new(songs),
+            full,
             ids: Rc::new(ids),
+            songs,
         }
     }
 }

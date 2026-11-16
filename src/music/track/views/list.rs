@@ -86,7 +86,7 @@ pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>, list: List) -> AnyElement 
         count,
         row::items(
             entity,
-            list.table.full.clone(),
+            list.table.songs.clone(),
             list.table.ids.clone(),
             Some(list.table.rows.clone()),
             list.playlist.clone(),

@@ -21,7 +21,7 @@ use super::super::actions;
 #[allow(clippy::too_many_arguments)]
 pub fn items(
     entity: Entity<Jondo>,
-    full: Rc<Vec<Song>>,
+    songs: Rc<Vec<Song>>,
     visible: Rc<Vec<String>>,
     rows: Option<Rc<Vec<usize>>>,
     playlist: Option<String>,
@@ -37,7 +37,7 @@ pub fn items(
                     None => slot,
                 };
 
-                let song = full.get(index)?;
+                let song = songs.get(slot)?;
                 Some(entity.update(cx, |app, cx| {
                     list(
                         app,
@@ -45,7 +45,7 @@ pub fn items(
                         song,
                         slot,
                         index,
-                        &full,
+                        &songs,
                         &visible,
                         playlist.as_deref(),
                         removable,
@@ -66,7 +66,7 @@ pub fn list(
     song: &Song,
     slot: usize,
     index: usize,
-    full: &Rc<Vec<Song>>,
+    songs: &Rc<Vec<Song>>,
     visible: &Rc<Vec<String>>,
     playlist: Option<&str>,
     removable: bool,
@@ -106,14 +106,12 @@ pub fn list(
     };
 
     let id = song.id.clone();
-    let full = full.clone();
     let visible = visible.clone();
     let credits_scope = format!("row-{}-{index}", playlist.unwrap_or("collection"));
     let playlist = playlist.map(str::to_owned);
-    let click_full = full.clone();
-    let click_playlist = playlist.clone();
-    let trigger_playlist = playlist.clone();
-    let trigger_full = full.clone();
+    let click_songs = songs.clone();
+    let trigger_songs = songs.clone();
+    let menu_songs = songs.clone();
     let lifted = reorder && app.ui.drag_from == Some(index);
     let dropping =
         reorder && app.ui.drag_from.is_some() && !lifted && app.ui.drag_to == Some(index);
@@ -174,12 +172,12 @@ pub fn list(
     // is the phone's right click and opens the same actions menu.
     let hold = (!reorder).then(|| {
         let entity = cx.entity();
-        let full = full.clone();
+        let songs = songs.clone();
         let playlist = playlist.clone();
         hold::hold(move |position, _, cx| {
             entity.update(cx, |app, cx| {
                 let (header, items) =
-                    commands(app, cx, &full, index, slot, removable, playlist.as_deref());
+                    commands(app, cx, &songs, slot, removable, playlist.as_deref());
                 if items.is_empty() {
                     return;
                 }
@@ -192,16 +190,18 @@ pub fn list(
     let trigger = actions::trigger(
         cx,
         trigger_id,
-        move |app, cx| {
-            commands(
-                app,
-                cx,
-                &trigger_full,
-                index,
-                slot,
-                removable,
-                trigger_playlist.as_deref(),
-            )
+        {
+            let playlist = playlist.clone();
+            move |app, cx| {
+                commands(
+                    app,
+                    cx,
+                    &trigger_songs,
+                    slot,
+                    removable,
+                    playlist.as_deref(),
+                )
+            }
         },
         0.0,
     );
@@ -263,7 +263,7 @@ pub fn list(
             gpui::MouseButton::Right,
             cx.listener(move |app, event: &gpui::MouseDownEvent, _, cx| {
                 let (header, items) =
-                    commands(app, cx, &full, index, slot, removable, playlist.as_deref());
+                    commands(app, cx, &menu_songs, slot, removable, playlist.as_deref());
                 if items.is_empty() {
                     return;
                 }
@@ -290,7 +290,7 @@ pub fn list(
             let touch = cfg!(target_os = "android") || matches!(event, gpui::ClickEvent::Touch(_));
             if touch {
                 if app.selection.is_empty() {
-                    play(app, click_playlist.as_deref(), &click_full, index, cx);
+                    app.play_list(click_songs.as_ref().clone(), slot, cx);
                 } else {
                     app.select_toggle(&id, slot);
                 }
@@ -304,7 +304,7 @@ pub fn list(
             let modifiers = event.modifiers();
             if double {
                 app.select_single(&id, slot);
-                play(app, click_playlist.as_deref(), &click_full, index, cx);
+                app.play_list(click_songs.as_ref().clone(), slot, cx);
             } else if modifiers.shift
                 && !app.selection.is_empty()
                 && let Some(anchor) = app.anchor
@@ -316,7 +316,7 @@ pub fn list(
                 app.select_single(&id, slot);
             }
 
-            if let Some(song) = click_full.get(index) {
+            if let Some(song) = click_songs.get(slot) {
                 app.identify(song);
             }
 
@@ -366,20 +366,6 @@ pub fn list(
                     }),
             )
         })
-}
-
-fn play(
-    app: &mut Jondo,
-    playlist: Option<&str>,
-    full: &Rc<Vec<Song>>,
-    index: usize,
-    cx: &mut Context<Jondo>,
-) {
-    if let Some(playlist) = playlist {
-        app.play_song(playlist, index, cx);
-    } else {
-        app.play_list(full.as_ref().clone(), index, cx);
-    }
 }
 
 use super::Shape;

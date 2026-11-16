@@ -34,15 +34,19 @@ impl Jondo {
     }
 
     pub fn toggle_playlist(&mut self, id: &str, cx: &mut gpui::Context<Self>) {
-        if let Some(playlist) = self
-            .playlist(id, cx)
-            .filter(|playlist| !playlist.songs.is_empty())
-        {
-            self.toggle_list(&playlist.songs, cx);
+        if self.song_count(id, cx) == 0 {
+            self.play_playlist(id, cx);
             return;
         }
 
-        self.play_playlist(id, cx);
+        let table = self.rows(id, cx);
+        let songs: Vec<Song> = table
+            .songs
+            .iter()
+            .filter(|song| !song.broken)
+            .cloned()
+            .collect();
+        self.toggle_list(&songs, cx);
     }
 
     pub fn toggle_list(&mut self, songs: &[Song], cx: &mut gpui::Context<Self>) {
@@ -178,11 +182,6 @@ impl Jondo {
         });
         self.persist(cx);
         self.play_current(cx);
-    }
-
-    pub fn play_song(&mut self, playlist: &str, index: usize, cx: &mut gpui::Context<Self>) {
-        let songs = self.songs(playlist, cx);
-        self.play_list(songs, index, cx);
     }
 
     pub fn identify(&mut self, song: &Song) {
