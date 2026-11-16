@@ -149,6 +149,13 @@ fn the_session_keeps_jotas_shape() {
     assert_eq!(serde_json::to_string(&auth).unwrap(), payload);
 }
 
+#[test]
+fn a_session_blob_with_a_wide_character_is_refused_instead_of_panicking() {
+    assert_eq!(from_hex("a€"), None);
+    assert_eq!(from_hex("€"), None);
+    assert_eq!(from_hex("0a0b0c"), Some(vec![0x0a, 0x0b, 0x0c]));
+}
+
 fn send(port: u16, request: &str) -> String {
     let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream.set_read_timeout(Some(Duration::from_secs(1))).ok();

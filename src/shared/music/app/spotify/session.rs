@@ -79,15 +79,19 @@ pub(super) fn to_hex(bytes: &[u8]) -> String {
 }
 
 pub(super) fn from_hex(text: &str) -> Option<Vec<u8>> {
-    let text = text.trim();
-    if !text.len().is_multiple_of(2) {
-        return None;
+    let mut bytes = Vec::with_capacity(text.len() / 2);
+    let mut digits = text.trim().bytes();
+    loop {
+        match (digits.next(), digits.next()) {
+            (None, None) => return Some(bytes),
+            (Some(high), Some(low)) => {
+                let high = (high as char).to_digit(16)?;
+                let low = (low as char).to_digit(16)?;
+                bytes.push(((high << 4) | low) as u8);
+            }
+            _ => return None,
+        }
     }
-
-    (0..text.len())
-        .step_by(2)
-        .map(|at| u8::from_str_radix(&text[at..at + 2], 16).ok())
-        .collect()
 }
 
 /// Sends a request with the session's token. Transient answers are retried with
