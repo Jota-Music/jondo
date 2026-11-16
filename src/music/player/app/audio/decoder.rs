@@ -56,6 +56,11 @@ pub(super) fn fill(shared: &Shared, data: &mut [f32], channels: usize) {
 }
 
 pub(super) fn run_decoder(shared: Arc<Shared>, commands: mpsc::Receiver<Command>) {
+    // The stream that fed the last decode. A seek that lands after the decoder
+    // reached the end has no loop left to apply it, so the stream is opened
+    // again at the new position instead of dropping the seek.
+    let mut last: Option<(String, String, u64)> = None;
+
     loop {
         let command = match commands.recv() {
             Ok(command) => command,
@@ -70,21 +75,39 @@ pub(super) fn run_decoder(shared: Arc<Shared>, commands: mpsc::Receiver<Command>
                 epoch,
             } => {
                 if let Err(error) = decode(&shared, &commands, &url, &agent, start, epoch) {
-                    log::warn!("playback stopped: {error}");
-                    if shared.epoch.load(Ordering::SeqCst) == epoch {
-                        shared.playing.store(false, Ordering::SeqCst);
-                        *mutex::lock(&shared.failure) = Some(error);
-                    }
+                    stopped(&shared, epoch, error);
+                }
+
+                last = Some((url, agent, epoch));
+            }
+            Command::Seek(position) => {
+                let Some((url, agent, epoch)) = &last else {
+                    shared.seeking.store(false, Ordering::SeqCst);
+                    continue;
+                };
+
+                if shared.epoch.load(Ordering::SeqCst) != *epoch {
+                    shared.seeking.store(false, Ordering::SeqCst);
+                    continue;
+                }
+
+                if let Err(error) = decode(&shared, &commands, url, agent, position, *epoch) {
+                    stopped(&shared, *epoch, error);
                 }
             }
             Command::Stop => {
                 mutex::lock(&shared.buffer).clear();
                 shared.seeking.store(false, Ordering::SeqCst);
             }
-            Command::Seek(_) => {
-                shared.seeking.store(false, Ordering::SeqCst);
-            }
         }
+    }
+}
+
+fn stopped(shared: &Shared, epoch: u64, error: String) {
+    log::warn!("playback stopped: {error}");
+    if shared.epoch.load(Ordering::SeqCst) == epoch {
+        shared.playing.store(false, Ordering::SeqCst);
+        *mutex::lock(&shared.failure) = Some(error);
     }
 }
 
@@ -173,9 +196,18 @@ pub(super) fn decode(
         };
 
         if let Err(error) = format.seek(symphonia::core::formats::SeekMode::Accurate, seek) {
+            // The header could not reach that point. The bytes are read from
+            // the start, so the clock says so instead of reporting a position
+            // the stream is not at.
             log::warn!("seek failed: {error}");
+            shared.base_ms.store(0, Ordering::SeqCst);
         }
     }
+
+    // The position is where the decoder is now, whether the seek landed or the
+    // stream restarted at the top: a seek that reopened a finished stream would
+    // otherwise leave the clock frozen on its target.
+    shared.seeking.store(false, Ordering::SeqCst);
 
     loop {
         let mut pending_seek = None;
@@ -209,8 +241,12 @@ pub(super) fn decode(
                     shared.ended.store(false, Ordering::SeqCst);
                 }
                 Err(error) => {
+                    // The reader is left wherever the container landed, so the
+                    // position the player asked for is not the one on the wire
+                    // any more. Report it: the caller re-resolves the stream at
+                    // that position instead of ending the track.
                     log::warn!("seek failed: {error}");
-                    shared.eos.store(true, Ordering::SeqCst);
+                    *mutex::lock(&shared.failure) = Some(format!("seek failed: {error}"));
                 }
             }
 
