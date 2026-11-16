@@ -36,10 +36,7 @@ impl Jondo {
                         });
                     }
 
-                    Err(error)
-                        if error.contains("401 Unauthorized")
-                            || error == crate::shared::youtube::EXPIRED =>
-                    {
+                    Err(error) if crate::shared::youtube::expired(&error) => {
                         log::info!("youtube: session expired: {error}");
                         self.settings
                             .update(cx, |settings, _| settings.youtube_expired = true);

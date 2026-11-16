@@ -114,6 +114,15 @@ pub(super) struct Session {
     pub(super) cookies: String,
 }
 
+/// The playlists a cache entry holds, in the shape the pages read.
+fn from_summaries(entries: &[crate::shared::storage::cache::wire::Summary]) -> Vec<Playlist> {
+    entries
+        .iter()
+        .cloned()
+        .map(crate::shared::storage::cache::wire::Summary::into_domain)
+        .collect()
+}
+
 pub struct Youtube {
     pub(super) http: reqwest::Client,
     pub(super) visitor: Mutex<Option<Visitor>>,
@@ -161,9 +170,25 @@ impl Youtube {
 
     pub fn set_session(&self, cookies: &str) {
         let cookies = cookies.trim();
-        *mutex::lock(&self.session) = (!cookies.is_empty()).then(|| Session {
+        let mut session = mutex::lock(&self.session);
+        if session
+            .as_ref()
+            .is_some_and(|current| current.cookies == cookies)
+        {
+            return;
+        }
+
+        // A different session means a different account or a refreshed set of
+        // cookies: the list on disk belongs to the session that fetched it, so
+        // it goes. Adopting the stored session at boot is not a change.
+        let switched = session.is_some();
+        *session = (!cookies.is_empty()).then(|| Session {
             cookies: cookies.to_owned(),
         });
+        drop(session);
+        if switched {
+            let _ = crate::shared::storage::cache::forget("youtube/library");
+        }
     }
 
     pub fn signed_in(&self) -> bool {
@@ -273,16 +298,33 @@ impl Youtube {
             return Err("YouTube asks for a signed-in session".to_owned());
         }
 
-        if let Some(cached) = crate::shared::storage::cache::get::<
+        let cached = crate::shared::storage::cache::get_with_meta::<
             Vec<crate::shared::storage::cache::wire::Summary>,
-        >("youtube/library")
+        >("youtube/library");
+        if let Some((entries, saved)) = &cached
+            && !crate::shared::refresh::stale(*saved)
         {
-            return Ok(cached
-                .into_iter()
-                .map(crate::shared::storage::cache::wire::Summary::into_domain)
-                .collect());
+            return Ok(from_summaries(entries));
         }
 
+        let fetched = self.fetch_library().await;
+        match fetched {
+            Ok(playlists) => Ok(playlists),
+            // A session YouTube no longer accepts has to reach the caller: it is
+            // what starts the re-import. Any other failure falls back to the list
+            // the last pass saved, so a bad network does not empty the shelf.
+            Err(error) if crate::shared::youtube::expired(&error) => Err(error),
+            Err(error) => match &cached {
+                Some((entries, _)) => {
+                    log::warn!("youtube: library: {error}; using the saved copy");
+                    Ok(from_summaries(entries))
+                }
+                None => Err(error),
+            },
+        }
+    }
+
+    async fn fetch_library(&self) -> Result<Vec<Playlist>, String> {
         let origin = origin(LIBRARY_PAGE);
         let mut request = self
             .http
