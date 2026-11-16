@@ -262,7 +262,10 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
                      changed: &mut usize| {
         let key = (scope.to_owned(), account.to_owned());
         match shelves.get(&key) {
-            Some(remote) if mode == Mode::Newer && remote.at >= at => {}
+            // An explicit restore lets the document's list win whatever its
+            // age; a sync keeps the newest one.
+            Some(_) if mode == Mode::Restore => {}
+            Some(remote) if remote.at >= at => {}
             _ => {
                 shelves.insert(
                     key,
