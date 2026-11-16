@@ -146,7 +146,9 @@ debug = 1
 
 [profile.release]
 lto = "fat"
-codegen-units = 1
+# Fat LTO optimizes the whole program in as many partitions as codegen units,
+# so one unit was the whole build serialized through one LLVM invocation.
+codegen-units = 16
 strip = true
 panic = "abort"
 # Size first: the UI waits on the network and the disk, not on the processor,
