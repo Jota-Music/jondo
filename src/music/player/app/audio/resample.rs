@@ -10,7 +10,9 @@ pub(super) struct Resampler {
 
 impl Resampler {
     pub(super) fn new(source_rate: u32, destination_rate: u32, dst_channels: usize) -> Self {
-        let step = if destination_rate == 0 {
+        // A stream that claims no sample rate cannot be resampled; one step per
+        // frame would spin forever holding the buffer lock.
+        let step = if source_rate == 0 || destination_rate == 0 {
             1.0
         } else {
             source_rate as f64 / destination_rate as f64
