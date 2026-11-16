@@ -69,6 +69,13 @@ pub fn set_in(scope: Scope, id: &ElementId, on: bool, now: Instant, touch: bool)
     });
 }
 
+/// Reports an `on_hover` to the surface that owns the fade: remembers where it
+/// is going and asks that surface for the frame it needs.
+pub fn track(scope: Scope, id: &ElementId, on: bool, window: &Window, cx: &mut App) {
+    set_in(scope, id, on, Instant::now(), window.last_input_was_touch());
+    paint::paint(scope, cx);
+}
+
 /// A hover surface whose colour eases over 150ms instead of snapping.
 ///
 /// A disabled surface keeps its layout and colour but drops the fade, the
@@ -112,14 +119,7 @@ pub fn hover_in(
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
     let hover_id = id.clone();
     element = element.on_hover(move |on: &bool, window, cx| {
-        set_in(
-            scope,
-            &hover_id,
-            *on,
-            Instant::now(),
-            window.last_input_was_touch(),
-        );
-        paint::paint(scope, cx);
+        track(scope, &hover_id, *on, window, cx);
     });
     element.on_click(move |event, window, cx| on_click(event, window, cx))
 }

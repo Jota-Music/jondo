@@ -133,37 +133,17 @@ pub(crate) fn show(
         })
         .on_hover(cx.listener({
             let id = row_id.clone();
-            move |app, on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Page,
-                    &id,
-                    *on,
-                    std::time::Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                app.paint_page(cx);
+            move |_, on: &bool, window, cx| {
+                hover::track(Scope::Page, &id, *on, window, cx);
             }
         }))
         .when(draggable, |this| {
             this.on_mouse_down(gpui::MouseButton::Left, press)
                 .on_mouse_move(over)
         })
-        .on_mouse_down(
-            gpui::MouseButton::Right,
-            cx.listener(move |app, event: &gpui::MouseDownEvent, _, cx| {
-                let items = actions::shelf(app, &menu_item, cx);
-                app.menu = Some(Menu::context(event.position, None, items, 0.0));
-                app.notify_shell(cx);
-            }),
-        )
+        .on_mouse_down(gpui::MouseButton::Right, context(cx, &menu_item))
         .on_click(open)
-        .child(hold::hold(move |position, _, cx| {
-            entity.update(cx, |app, cx| {
-                let items = actions::shelf(app, &hold_item, cx);
-                app.menu = Some(Menu::context(position, None, items, 0.0));
-                app.notify_shell(cx);
-            });
-        }))
+        .child(menu(entity, hold_item))
         .when(
             draggable
                 && app.ui.drag_shelf_to.as_deref() == Some(item.id.as_str())

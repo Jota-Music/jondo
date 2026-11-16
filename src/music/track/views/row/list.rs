@@ -246,14 +246,7 @@ pub fn list(
                         return;
                     }
 
-                    hover::set_in(
-                        Scope::Page,
-                        &id,
-                        *on,
-                        std::time::Instant::now(),
-                        window.last_input_was_touch(),
-                    );
-                    app.paint_page(cx);
+                    hover::track(Scope::Page, &id, *on, window, cx);
                 }
             }))
         })

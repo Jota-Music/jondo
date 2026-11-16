@@ -614,15 +614,8 @@ fn list_row(app: &mut Jondo, cx: &mut Context<Jondo>, album: &Album, shown: bool
         })
         .on_hover(cx.listener({
             let id = id.clone();
-            move |app, on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Page,
-                    &id,
-                    *on,
-                    Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                app.paint_page(cx);
+            move |_, on: &bool, window, cx| {
+                hover::track(Scope::Page, &id, *on, window, cx);
             }
         }))
         .on_mouse_down(

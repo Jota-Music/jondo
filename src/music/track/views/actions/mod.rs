@@ -8,7 +8,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use crate::shared::i18n::t;
 use crate::shared::music::domain::{Follow, Playlist, Song, Source};
 use crate::shared::ui::views::components::hover;
-use crate::shared::ui::views::components::paint::{self, Scope};
+use crate::shared::ui::views::components::paint::Scope;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
@@ -453,14 +453,7 @@ where
         .on_hover({
             let id = id.clone();
             move |on: &bool, window, cx| {
-                hover::set_in(
-                    scope,
-                    &id,
-                    *on,
-                    std::time::Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                paint::paint(scope, cx);
+                hover::track(scope, &id, *on, window, cx);
             }
         })
         .on_click(cx.listener(move |app, event: &gpui::ClickEvent, _, cx| {

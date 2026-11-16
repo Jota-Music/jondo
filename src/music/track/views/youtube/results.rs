@@ -127,15 +127,8 @@ fn video_row(
         .bg(theme::alpha(theme::ZINC_800, background))
         .on_hover(cx.listener({
             let id = row_id.clone();
-            move |app, on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Page,
-                    &id,
-                    *on,
-                    Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                app.paint_page(cx);
+            move |_, on: &bool, window, cx| {
+                hover::track(Scope::Page, &id, *on, window, cx);
             }
         }))
         .on_click(

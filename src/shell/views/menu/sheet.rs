@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use crate::shared::i18n::t;
-use crate::shared::ui::views::components::paint::{self, Scope};
+use crate::shared::ui::views::components::paint::Scope;
 use crate::shared::ui::views::components::{hover, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
@@ -227,14 +227,7 @@ fn select_row(
         .on_hover({
             let id = id.clone();
             move |on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Shell,
-                    &id,
-                    *on,
-                    std::time::Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                paint::paint(Scope::Shell, cx);
+                hover::track(Scope::Shell, &id, *on, window, cx);
             }
         })
         .on_click(cx.listener(move |app, _: &gpui::ClickEvent, window, cx| {

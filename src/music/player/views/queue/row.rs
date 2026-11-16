@@ -162,15 +162,8 @@ pub(super) fn queue_row(
         .when(dropping, |this| this.bg(theme::alpha(app.accent, 0.15)))
         .on_hover(cx.listener({
             let id = row_id.clone();
-            move |app, on: &bool, window, cx| {
-                hover::set_in(
-                    Scope::Shell,
-                    &id,
-                    *on,
-                    std::time::Instant::now(),
-                    window.last_input_was_touch(),
-                );
-                app.notify_shell(cx);
+            move |_, on: &bool, window, cx| {
+                hover::track(Scope::Shell, &id, *on, window, cx);
             }
         }))
         .on_mouse_down(gpui::MouseButton::Left, press)
