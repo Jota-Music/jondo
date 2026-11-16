@@ -105,7 +105,7 @@ impl Jondo {
                 .update(cx, |rooms, _| rooms.draft_password = password);
         }
 
-        self.ui.closing = None;
+        self.open_modal();
         self.rooms.update(cx, |rooms, _| rooms.show = true);
         self.sync_room_fields(window, cx);
         self.ensure_room_statuses(cx);
@@ -132,7 +132,7 @@ impl Jondo {
 
     pub fn edit_room(&mut self, room: &rooms::Room, window: &mut Window, cx: &mut Context<Self>) {
         self.apply_room(room, cx);
-        self.ui.closing = None;
+        self.open_modal();
         self.rooms.update(cx, |rooms, _| rooms.show = true);
         self.sync_room_fields(window, cx);
     }

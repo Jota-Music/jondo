@@ -15,12 +15,18 @@ pub(super) fn execute(
         Command::Play(songs, index) => app.play_list(songs, index, cx),
         Command::Toggle => app.toggle(cx),
         Command::Enqueue(songs) => app.enqueue(songs, cx),
-        Command::Pick(songs) => app.ui.picker = Some(songs),
+        Command::Pick(songs) => {
+            app.open_modal();
+            app.ui.picker = Some(songs);
+        }
         Command::Select(songs) => app.select_all(&songs),
         Command::Clear => app.clear_selection(),
         Command::SelectOne(id, index) => app.select_single(&id, index),
         Command::ToggleOne(id, index) => app.select_toggle(&id, index),
-        Command::Remove(playlist, ids) => app.ui.removing = Some((playlist, ids)),
+        Command::Remove(playlist, ids) => {
+            app.open_modal();
+            app.ui.removing = Some((playlist, ids));
+        }
         Command::Edit(song) => crate::music::track::views::youtube::edit(app, song, cx),
         Command::Copy(link) => {
             app.remember_clipboard(&link);
@@ -49,11 +55,14 @@ pub(super) fn execute(
         Command::PlaylistSave(playlist) => app.toggle_saved(&playlist, cx),
         Command::Follow(artist) => app.toggle_follow(&artist, cx),
         Command::PlaylistRename(id, name) => {
+            app.open_modal();
             app.ui.rename = Some((id, name.clone()));
             app.set_field("rename", &name, window, cx);
-            app.ui.closing = None;
         }
-        Command::PlaylistDelete(id) => app.ui.confirm = Some(id),
+        Command::PlaylistDelete(id) => {
+            app.open_modal();
+            app.ui.confirm = Some(id);
+        }
         Command::RoomConnect(room) => app.join_room(&room, cx),
         Command::RoomLeave => app.stop_room(cx),
         Command::RoomSave => app.save_current_room(cx),

@@ -101,6 +101,7 @@ pub(super) fn empty(app: &mut Jondo, cx: &mut Context<Jondo>, scope: Scope) -> A
                 t("New playlist"),
                 Some(icons::PLUS),
                 cx.listener(|app, _: &gpui::ClickEvent, window, cx| {
+                    app.open_modal();
                     app.ui.create_open = true;
                     app.set_field("create", "", window, cx);
                     cx.notify();

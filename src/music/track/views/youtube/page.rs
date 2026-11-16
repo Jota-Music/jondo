@@ -23,7 +23,7 @@ pub fn edit(app: &mut Jondo, song: Song, cx: &mut Context<Jondo>) {
     let preview = &mut app.preview;
     app.player.update(cx, |player, _| preview.stop(player));
     app.close_player();
-    app.ui.closing = None;
+    app.open_modal();
     app.identify(&song);
     app.editor = Editor {
         open: true,

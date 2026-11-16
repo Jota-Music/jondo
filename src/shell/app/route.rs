@@ -132,6 +132,13 @@ impl Jondo {
         }
     }
 
+    /// Opens a modal sheet. One that is still leaving must not take the new one
+    /// with it, and the focus pulse belongs to the one that just opened.
+    pub(crate) fn open_modal(&mut self) {
+        self.ui.closing = None;
+        self.ui.dialog_at = Some(Instant::now());
+    }
+
     pub fn close_editor(&mut self, cx: &mut gpui::Context<Self>) {
         let preview = &mut self.preview;
         self.player.update(cx, |player, _| preview.stop(player));

@@ -61,6 +61,7 @@ pub fn tile(
         let id = item.id.clone();
         move |app: &mut Jondo, _: &gpui::ClickEvent, _, cx| {
             cx.stop_propagation();
+            app.open_modal();
             app.ui.confirm = Some(id.clone());
             cx.notify();
         }
