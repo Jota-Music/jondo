@@ -197,20 +197,23 @@ pub fn page(
     )
 }
 
+/// The follow toggle an artist, a channel or a user carries in its menu.
+pub fn follow(summary: &Follow, followed: bool) -> Item {
+    Item::new(
+        if followed {
+            icons::HEART_FILL
+        } else {
+            icons::HEART
+        },
+        if followed { t("Unfollow") } else { t("Follow") },
+        Command::Follow(summary.clone()),
+    )
+    .on(followed)
+}
+
 pub fn channel(app: &Jondo, summary: &Follow, id: &str) -> Vec<Item> {
     let followed = app.following().iter().any(|item| item.id == summary.id);
-    let mut items = vec![
-        Item::new(
-            if followed {
-                icons::HEART_FILL
-            } else {
-                icons::HEART
-            },
-            if followed { t("Unfollow") } else { t("Follow") },
-            Command::Follow(summary.clone()),
-        )
-        .on(followed),
-    ];
+    let mut items = vec![follow(summary, followed)];
     if let Some(link) = page_link("channel", id) {
         items.push(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)));
     }

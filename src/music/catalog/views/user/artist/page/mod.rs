@@ -18,7 +18,7 @@ use crate::shared::ui::views::components::{
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
-use crate::shell::views::menu::{Command, Item, Menu};
+use crate::shell::views::menu::{Item, Menu};
 use crate::shell::views::page::{self, Header, Play};
 
 use super::tabs::tab_button;
@@ -276,18 +276,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
                 let summary = menu_summary.clone();
                 Box::new(move |app: &Jondo, cx: &gpui::App| {
                     let followed = app.following().iter().any(|item| item.id == summary.id);
-                    let lead = vec![
-                        Item::new(
-                            if followed {
-                                icons::HEART_FILL
-                            } else {
-                                icons::HEART
-                            },
-                            if followed { t("Unfollow") } else { t("Follow") },
-                            Command::Follow(summary.clone()),
-                        )
-                        .on(followed),
-                    ];
+                    let lead = vec![actions::follow(&summary, followed)];
                     actions::page(app, cx, (*tracks).clone(), "artist", &id, lead)
                 }) as Box<dyn Fn(&Jondo, &gpui::App) -> Vec<Item>>
             }),
