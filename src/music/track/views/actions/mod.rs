@@ -14,6 +14,29 @@ use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
 use crate::shell::views::menu::{Command, Item, Menu, toggle};
 
+/// The context menu of the track the player is on, which the bar, the compact
+/// player and the full panel all open the same way.
+pub fn current(app: &Jondo, cx: &App, tail: Vec<Item>) -> Vec<Item> {
+    app.player
+        .read(cx)
+        .current()
+        .cloned()
+        .map(|song| {
+            track(
+                app,
+                cx,
+                Vec::new(),
+                vec![song],
+                Command::Toggle,
+                None,
+                None,
+                None,
+                tail,
+            )
+        })
+        .unwrap_or_default()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn track(
     app: &Jondo,

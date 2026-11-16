@@ -6,7 +6,7 @@ use crate::music::track::views::actions;
 use crate::shared::ui::views::components::hold;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::Jondo;
-use crate::shell::views::menu::{Command, Menu};
+use crate::shell::views::menu::Menu;
 
 use super::{disc, info};
 
@@ -27,25 +27,7 @@ pub fn panel(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
         .on_mouse_down(
             gpui::MouseButton::Right,
             cx.listener(|app, event: &gpui::MouseDownEvent, _, cx| {
-                let items = app
-                    .player
-                    .read(cx)
-                    .current()
-                    .cloned()
-                    .map(|song| {
-                        actions::track(
-                            app,
-                            cx,
-                            Vec::new(),
-                            vec![song],
-                            Command::Toggle,
-                            None,
-                            None,
-                            None,
-                            Vec::new(),
-                        )
-                    })
-                    .unwrap_or_default();
+                let items = actions::current(app, cx, Vec::new());
                 if items.is_empty() {
                     return;
                 }
@@ -56,25 +38,7 @@ pub fn panel(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
         )
         .child(hold::hold(move |position, _, cx| {
             entity.update(cx, |app, cx| {
-                let items = app
-                    .player
-                    .read(cx)
-                    .current()
-                    .cloned()
-                    .map(|song| {
-                        actions::track(
-                            app,
-                            cx,
-                            Vec::new(),
-                            vec![song],
-                            Command::Toggle,
-                            None,
-                            None,
-                            None,
-                            Vec::new(),
-                        )
-                    })
-                    .unwrap_or_default();
+                let items = actions::current(app, cx, Vec::new());
                 if items.is_empty() {
                     return;
                 }

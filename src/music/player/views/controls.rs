@@ -11,7 +11,6 @@ use crate::shared::ui::views::components::progress::{self, Bar};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Drag, Jondo};
-use crate::shell::views::menu::Command;
 
 pub(super) fn controls(
     app: &mut Jondo,
@@ -19,25 +18,7 @@ pub(super) fn controls(
     has_song: bool,
     viewport: f32,
 ) -> Div {
-    let menu = app
-        .player
-        .read(cx)
-        .current()
-        .cloned()
-        .map(|song| {
-            actions::track(
-                app,
-                cx,
-                Vec::new(),
-                vec![song],
-                Command::Toggle,
-                None,
-                None,
-                None,
-                Vec::new(),
-            )
-        })
-        .unwrap_or_default();
+    let menu = actions::current(app, cx, Vec::new());
     let volume_width = if viewport >= 768.0 { 144.0 } else { 104.0 };
     let minimize = viewport >= 768.0;
     // Below 768px the compact bar under the sheet already carries the play

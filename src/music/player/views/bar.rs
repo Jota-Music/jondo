@@ -42,22 +42,7 @@ pub fn bar(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> Any
             Command::Mute,
         )
     });
-    let player_menu = song
-        .as_ref()
-        .map(|song| {
-            actions::track(
-                app,
-                cx,
-                Vec::new(),
-                vec![song.clone()],
-                Command::Toggle,
-                None,
-                None,
-                None,
-                mute.into_iter().collect(),
-            )
-        })
-        .unwrap_or_default();
+    let player_menu = actions::current(app, cx, mute.into_iter().collect());
 
     let fill = if has_song {
         app.accent
