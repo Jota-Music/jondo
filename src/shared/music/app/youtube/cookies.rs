@@ -24,7 +24,11 @@ pub fn same(a: &str, b: &str) -> bool {
 pub fn parse_cookies(text: &str) -> Option<String> {
     let mut pairs: Vec<(String, String)> = Vec::new();
     for line in text.lines() {
+        // A Netscape jar marks the HttpOnly cookies with `#HttpOnly_` in front
+        // of the domain, and the session cookies (SAPISID, __Secure-3PSID,
+        // SSID) are exactly the HttpOnly ones.
         let line = line.trim();
+        let line = line.strip_prefix("#HttpOnly_").unwrap_or(line).trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
