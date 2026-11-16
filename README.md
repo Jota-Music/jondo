@@ -243,7 +243,7 @@ through `tmp` + `rename`, so a reader never sees half an entry.
 
 `state.json` keeps local playlists, volume, the Spotify session and the saved
 relay and rooms, grouped into sections (`youtube`, `spotify`, `sync`, `relay`,
-`rooms`, and the `order`/`follows`/`saved` lists with their `at`). The `youtube`
+`rooms`, `filters`, and the `order`/`follows`/`saved` lists with their `at`). The `youtube`
 section keeps only the pins the user fixed by hand; a learned pick is cache.
 Values equal to their default are not written. Delete it to reset the app; a file
 that cannot be read is kept as `state.bad` instead of being overwritten.
@@ -268,6 +268,9 @@ The library travels in `jota.backup.json`, the document Jota autosaves:
 - `sessions` (the encrypted YouTube cookies and Spotify credentials) is carried
   through untouched: Jondo does not stage them, so a document written by Jota
   keeps them.
+- The source each shelf shows and the order each list keeps travel inside
+  `settings` with the time they were chosen, so the newest pick is the one every
+  device shows.
 
 ## Project layout
 

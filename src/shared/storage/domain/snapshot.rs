@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::shared::music::domain::{Filters, Follow, Playlist, Room, Song};
+use crate::shared::music::domain::{Filters as Choices, Follow, Playlist, Room, Song};
 
 use super::{
     LocalPlaylist, SpotifyAuth, Store, SyncStatus, enabled, full, full_volume, glow_default,
@@ -178,6 +178,16 @@ impl Default for Settings {
             pause_on_focus: enabled(),
         }
     }
+}
+
+/// The sources and orders the user picked, with the time they picked them, so a
+/// backup merge can tell the newer choice from the older one.
+#[derive(Default, PartialEq, Serialize, Deserialize)]
+struct Filters {
+    #[serde(flatten)]
+    choices: Choices,
+    #[serde(default, skip_serializing_if = "zero")]
+    at: i64,
 }
 
 #[derive(Default, PartialEq, Serialize, Deserialize)]
@@ -406,6 +416,7 @@ impl From<&Store> for Snapshot {
             pause_on_disconnect,
             pause_on_focus,
             filters,
+            filters_at,
             saved_at,
             youtube_picks,
         } = store;
@@ -456,7 +467,10 @@ impl From<&Store> for Snapshot {
                 pause_on_disconnect: *pause_on_disconnect,
                 pause_on_focus: *pause_on_focus,
             },
-            filters: *filters,
+            filters: Filters {
+                choices: *filters,
+                at: *filters_at,
+            },
             spotify: Spotify {
                 auth: spotify.clone(),
                 device: spotify_device.clone(),
@@ -564,7 +578,8 @@ impl From<Snapshot> for Store {
             trim_memory: settings.trim_memory,
             pause_on_disconnect: settings.pause_on_disconnect,
             pause_on_focus: settings.pause_on_focus,
-            filters,
+            filters: filters.choices,
+            filters_at: filters.at,
             saved_at: saved.at,
             youtube_picks: youtube.picks,
         }

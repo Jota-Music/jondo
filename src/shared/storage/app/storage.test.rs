@@ -40,11 +40,13 @@ fn the_filters_keep_the_source_and_order_the_user_chose() {
     store.filters.following.source = Filter::YouTube;
     store.filters.playlist.order = Order::DurationDesc;
     store.filters.channel.order = Order::Reverse;
+    store.filters_at = 9;
 
     let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
     let back = Store::from(Snapshot::from_text(&text).unwrap());
 
     assert_eq!(back.filters, store.filters);
+    assert_eq!(back.filters_at, 9);
     assert!(
         text.contains(r#""filters":{"library":{"source":"spotify""#),
         "{text}"

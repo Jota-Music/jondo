@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use crate::shared::music::domain::Filters;
 use crate::shared::storage::Store;
 
 use super::{document::*, sync::*};
@@ -349,6 +350,31 @@ pub(super) fn settings(
         store.relay_token = token.to_owned();
         store.relay_at = remote.at;
         changed += 1;
+    }
+
+    // The source each shelf shows and the order each list keeps travel with the
+    // time they were chosen, so the newest choice is the one every device shows.
+    let local = Setting {
+        value: serde_json::to_value(store.filters).unwrap_or(Value::Null),
+        at: store.filters_at,
+    };
+    let remote = carried.get("filters").cloned();
+    let take_remote = remote
+        .as_ref()
+        .is_some_and(|entry| mode == Mode::Restore || entry.at > store.filters_at);
+
+    if take_remote {
+        if let Some(remote) = remote
+            && let Ok(filters) = serde_json::from_value::<Filters>(remote.value)
+            && apply
+            && (filters != store.filters || remote.at != store.filters_at)
+        {
+            store.filters = filters;
+            store.filters_at = remote.at;
+            changed += 1;
+        }
+    } else if store.filters_at > 0 {
+        carried.insert("filters".to_owned(), local);
     }
 
     document.settings = (!carried.is_empty()).then_some(carried);

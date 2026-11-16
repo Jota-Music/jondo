@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::shared::music::domain::{Song, Source};
+use crate::shared::music::domain::{Filter, Song, Source};
 use crate::shared::storage::{LocalPlaylist, Store, links};
 
 use super::*;
@@ -81,6 +81,31 @@ fn the_document_matches_the_wire_shape_jota_writes() {
     assert_eq!(value["order"][0]["scope"], "library");
     assert_eq!(value["order"][0]["ids"][0], "local:playlist:abc");
     assert!(value.get("settings").is_none());
+}
+
+#[test]
+fn the_newest_filter_choice_is_the_one_every_device_shows() {
+    let mut store = Store::default();
+    store.filters.library.source = Filter::Spotify;
+    store.filters_at = 10;
+
+    let mut document = Document::default();
+    settings(&mut document, &mut store, Mode::Newer, true);
+
+    let carried = document.settings.as_ref().unwrap()["filters"].clone();
+    assert_eq!(carried.at, 10);
+    assert_eq!(carried.value["library"]["source"], "spotify");
+
+    let mut fresh = Store::default();
+    settings(&mut document, &mut fresh, Mode::Newer, true);
+    assert_eq!(fresh.filters.library.source, Filter::Spotify);
+    assert_eq!(fresh.filters_at, 10);
+
+    let mut older = Store::default();
+    older.filters.library.source = Filter::Local;
+    older.filters_at = 4;
+    settings(&mut document, &mut older, Mode::Newer, true);
+    assert_eq!(older.filters.library.source, Filter::Spotify);
 }
 
 #[test]

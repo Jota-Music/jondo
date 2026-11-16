@@ -170,6 +170,9 @@ pub struct Store {
     /// The source each shelf shows and the order each list keeps, so a choice
     /// the user made is still there on the next launch.
     pub filters: Filters,
+    /// When the filters above were chosen, so a backup merge knows which device
+    /// picked last.
+    pub filters_at: i64,
     pub saved_at: BTreeMap<String, i64>,
     pub youtube_picks: BTreeSet<String>,
 }
@@ -241,6 +244,7 @@ impl Default for Store {
             pause_on_disconnect: true,
             pause_on_focus: true,
             filters: Filters::default(),
+            filters_at: 0,
         }
     }
 }

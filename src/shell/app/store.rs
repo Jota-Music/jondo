@@ -11,6 +11,15 @@ impl Jondo {
         self.jobs.stop();
     }
 
+    /// The shelves and lists follow the choices the store carries, the way a
+    /// launch does, so a merged backup is what the page shows.
+    pub fn adopt(&mut self) {
+        self.ui.filter = self.store.filters.library.source;
+        self.ui.following_filter = self.store.filters.following.source;
+        self.ui.playlist_order = self.store.filters.playlist.order;
+        self.ui.channel_order = self.store.filters.channel.order;
+    }
+
     /// The app-wide snapshot written before a save. It composes every feature
     /// the store owns, so it lives in the shell, not in settings.
     pub fn persist(&mut self, cx: &gpui::App) {
@@ -23,7 +32,7 @@ impl Jondo {
         self.store.shuffle = player.queue.shuffle;
         self.store.repeat = repeat_name(player.repeat).to_owned();
         self.store.compact = self.ui.compact;
-        self.store.filters = Filters {
+        let filters = Filters {
             library: Shelf {
                 source: self.ui.filter,
             },
@@ -37,6 +46,10 @@ impl Jondo {
                 order: self.ui.channel_order,
             },
         };
+        if filters != self.store.filters {
+            self.store.filters = filters;
+            self.store.filters_at = crate::shared::kernel::app::clock::now_ms();
+        }
         if !self.rooms.read(cx).relay_locked {
             self.store.relay_url = self.rooms.read(cx).relay.trim().to_owned();
             self.store.relay_token = self.rooms.read(cx).token.trim().to_owned();

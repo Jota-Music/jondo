@@ -184,6 +184,7 @@ impl Jondo {
         }
 
         self.store = store;
+        self.adopt();
         match purpose {
             Purpose::Pass { trust } => match result {
                 Ok(stats) if stats.modified => self.saf.commit(&uri),

@@ -66,6 +66,7 @@ impl Jondo {
         }
 
         self.store = store;
+        self.adopt();
         self.save_store();
         if changed {
             self.touch_library();
