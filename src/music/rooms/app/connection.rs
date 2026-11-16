@@ -153,6 +153,9 @@ impl Rooms {
     }
 
     pub fn reset_session(&mut self) {
+        // A resolve started for the room being left must not answer for the one
+        // being joined.
+        self.load_token = self.load_token.wrapping_add(1);
         self.role = Role::Off;
         self.peers = 0;
         self.joined = false;
