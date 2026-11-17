@@ -229,6 +229,11 @@ pub(super) fn wire(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>
                 app.set_field("relay-url", &value, window, cx);
                 app.persist(cx);
                 app.check_relay(cx);
+                // Enter commits the address and hands the field back, the way
+                // blurring it does.
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    window.blur(cx);
+                }
                 cx.notify();
             }
             _ => {}
