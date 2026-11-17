@@ -4,7 +4,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div,
 };
 
-use gpui_kit::component::tooltip::Tooltip;
+use crate::shared::ui::views::components::tip::tip;
 
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
@@ -21,6 +21,7 @@ fn label(kind: Kind) -> &'static str {
         Kind::Artist => t("Go to this artist"),
         Kind::Channel | Kind::User => t("Go to this channel"),
         Kind::Song => t("Listen to this song"),
+        Kind::Room => t("Join this room"),
     }
 }
 
@@ -32,11 +33,12 @@ fn glyph(kind: Kind) -> Icon {
         Kind::Channel => icons::TV,
         Kind::User => icons::USER_ROUND,
         Kind::Song => icons::PLAY,
+        Kind::Room => icons::TURNTABLE,
     }
 }
 
-/// The clipboard banner Jota shows when a copied link resolves: the whole row
-/// acts, the round button says what it will open, and the X forgets it.
+/// The clipboard banner shown when a copied link resolves: the whole row acts,
+/// the round button says what it will open, and the X forgets it.
 pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>) -> AnyElement {
     let Some(link) = app.clipboard_link(cx).cloned() else {
         return div().into_any_element();
@@ -87,7 +89,7 @@ pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>) -> AnyElement {
                 .into_any_element()
         })
         .aria_label(name)
-        .tooltip(move |window, cx| Tooltip::new(name).build(window, cx));
+        .tooltip(tip(name));
 
     banner::banner()
         .child(action)

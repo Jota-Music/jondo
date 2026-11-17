@@ -258,6 +258,15 @@ impl Jondo {
                 self.clipboard.pending = None;
                 self.open(route, cx);
             }
+            Target::Room { code, password } => {
+                self.clipboard.pending = None;
+                self.rooms.update(cx, |rooms, _| {
+                    rooms.draft_code = code.clone();
+                    rooms.draft_password = password;
+                });
+                self.open(Route::Rooms, cx);
+                self.connect_room(cx);
+            }
             Target::Song(id) => self.play_clipboard(id, cx),
         }
     }
@@ -314,6 +323,9 @@ impl Jondo {
     pub(super) fn clipboard_redundant(&self, link: &Link, cx: &gpui::App) -> bool {
         match &link.target {
             Target::Route(route) => &self.route == route,
+            // Standing on the shelf it points at is not being in the room, so a
+            // room line can always be read.
+            Target::Room { .. } => false,
             Target::Song(id) => {
                 let player = self.player.read(cx);
                 player.current().is_some_and(|song| &song.id == id)

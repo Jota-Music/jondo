@@ -1,3 +1,4 @@
+use crate::music::rooms;
 use crate::shared::music::domain::link::{YoutubeRef, spotify_link, youtube_link, youtube_list};
 
 use crate::shell::domain::Route;
@@ -9,6 +10,16 @@ pub fn parse(text: &str) -> Option<Link> {
     let text = text.trim();
     if text.is_empty() {
         return None;
+    }
+
+    // A room is the app's own line, so it is read before the external links: it
+    // is not a URL anything else would recognise.
+    if let Some((code, password)) = rooms::parse_room_link(text) {
+        return Some(Link {
+            kind: Kind::Room,
+            text: text.to_owned(),
+            target: Target::Room { code, password },
+        });
     }
 
     if let Some((kind, id)) = spotify_link(text) {
