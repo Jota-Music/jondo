@@ -77,7 +77,9 @@ impl Jondo {
                         if let Some(current) = player.queue.current_mut()
                             && current.id == id
                         {
-                            current.video_id = Some(video);
+                            current.video_id = Some(
+                                crate::shared::music::domain::id::video(&video),
+                            );
                         }
                     });
 

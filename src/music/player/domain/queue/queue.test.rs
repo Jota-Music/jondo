@@ -200,6 +200,23 @@ fn seeded_shuffle_draws_the_same_order_as_the_web_client() {
     );
 }
 
+/// A video id arrives bare and is stored the way the rest of the app writes it.
+#[test]
+fn a_linked_video_keeps_the_composed_form() {
+    let mut queue = Queue::default();
+    queue.set(vec![song("a")], 0);
+    queue.update_video("a", "abc");
+    assert_eq!(
+        queue.songs[0].video_id.as_deref(),
+        Some("youtube:track:abc")
+    );
+    queue.update_video("a", "youtube:track:abc");
+    assert_eq!(
+        queue.songs[0].video_id.as_deref(),
+        Some("youtube:track:abc")
+    );
+}
+
 /// A revision can move without the wire seeing anything: re-applying a video the
 /// room already has must not send the whole queue.
 #[test]

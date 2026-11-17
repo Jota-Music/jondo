@@ -293,7 +293,9 @@ impl From<WireSong> for Song {
             .youtube_id
             .filter(|id| !id.is_empty())
             .or_else(|| song.id.strip_prefix("youtube:track:").map(str::to_owned))
-            .filter(|id| !id.is_empty());
+            .filter(|id| !id.is_empty())
+            // The app keeps the composed form; the wire carries the bare one.
+            .map(|id| id::video(&id));
         let (artists, artist_ids) = song
             .artists
             .into_iter()

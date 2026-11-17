@@ -179,7 +179,9 @@ impl Queue {
 
     pub fn update_video(&mut self, id: &str, video: &str) {
         if let Some(song) = self.songs.iter_mut().find(|song| song.id == id) {
-            song.video_id = Some(video.to_owned());
+            // The app keeps the composed form everywhere else, so a bare id
+            // coming off the wire is completed here instead of stored as is.
+            song.video_id = Some(crate::shared::music::domain::id::video(video));
             self.touch();
         }
     }

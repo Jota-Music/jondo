@@ -20,6 +20,7 @@ fn wire_songs_convert_both_ways() {
     assert_eq!(song.album, "Album");
     assert_eq!(song.cover.as_deref(), Some("https://cover"));
     assert_eq!(song.video(), Some("abc"));
+    assert_eq!(song.video_id.as_deref(), Some("youtube:track:abc"));
     assert_eq!(song.source, Source::YouTube);
 
     let back = serde_json::to_value(WireSong::from(&song)).expect("jondo song");
