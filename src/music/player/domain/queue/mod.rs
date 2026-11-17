@@ -1,11 +1,28 @@
-use rand::seq::SliceRandom;
-use rand::{SeedableRng, rngs::StdRng};
 use std::collections::HashMap;
+
+use rand::seq::SliceRandom;
 
 use crate::shared::music::domain::Song;
 
-fn seeded(seed: u64) -> StdRng {
-    StdRng::seed_from_u64(seed)
+fn seeded(seed: u64) -> impl FnMut() -> f64 {
+    // Jota draws the shared order from this generator, so the same seed on
+    // every member has to yield the same sequence. Mulberry32, stepped exactly
+    // as the web client steps it.
+    let mut state = seed as u32;
+    move || {
+        state = state.wrapping_add(0x6d2b79f5);
+        let mut t = state;
+        t = (t ^ (t >> 15)).wrapping_mul(t | 1);
+        t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+        f64::from(t ^ (t >> 14)) / 4294967296.0
+    }
+}
+
+fn permute(songs: &mut [Song], mut random: impl FnMut() -> f64) {
+    for i in (1..songs.len()).rev() {
+        let j = (random() * (i + 1) as f64) as usize;
+        songs.swap(i, j);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,7 +145,7 @@ impl Queue {
 
         let anchor = self.current().map(|song| song.id.clone());
         match seed {
-            Some(seed) => self.songs.shuffle(&mut seeded(seed)),
+            Some(seed) => permute(&mut self.songs, seeded(seed)),
             None => self.songs.shuffle(&mut rand::rng()),
         }
 

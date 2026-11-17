@@ -147,6 +147,43 @@ fn seeded_shuffle_matches_on_every_member() {
     assert_eq!(first.current().map(|song| song.id.as_str()), Some("song-4"));
 }
 
+// The web client's own sequence for these seeds. A room is one play order, so
+// the same seed has to draw the same permutation on both members.
+#[test]
+fn seeded_shuffle_draws_the_same_order_as_the_web_client() {
+    let songs = (0..12)
+        .map(|index| song(&format!("song-{index}")))
+        .collect::<Vec<_>>();
+    fn ids(queue: &Queue) -> Vec<&str> {
+        queue
+            .songs
+            .iter()
+            .map(|song| song.id.as_str())
+            .collect()
+    }
+    let mut first = Queue::default();
+    first.set(songs.clone(), 0);
+    first.set_shuffle(true, Some(42));
+    assert_eq!(
+        ids(&first),
+        [
+            "song-2", "song-0", "song-5", "song-10", "song-9", "song-11", "song-3", "song-1",
+            "song-6", "song-8", "song-4", "song-7"
+        ]
+    );
+
+    let mut second = Queue::default();
+    second.set(songs, 0);
+    second.set_shuffle(true, Some(7));
+    assert_eq!(
+        ids(&second),
+        [
+            "song-7", "song-10", "song-3", "song-5", "song-1", "song-8", "song-2", "song-4",
+            "song-6", "song-9", "song-11", "song-0"
+        ]
+    );
+}
+
 #[test]
 fn every_queue_change_moves_the_revision() {
     let mut queue = Queue::default();
