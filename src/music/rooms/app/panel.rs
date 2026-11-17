@@ -8,10 +8,6 @@ use crate::shell::app::{Event, Jondo};
 
 impl Jondo {
     pub(crate) fn refresh_room_statuses(&mut self, cx: &mut gpui::Context<Self>) {
-        if !self.rooms.read(cx).pending_statuses.is_empty() {
-            return;
-        }
-
         self.rooms
             .update(cx, |rooms, _| rooms.status_at = Some(Instant::now()));
         if self.rooms.read(cx).token_required && self.rooms.read(cx).token.trim().is_empty() {
@@ -26,6 +22,12 @@ impl Jondo {
         let global_relay = self.rooms.read(cx).relay.trim().to_owned();
         let global_token = self.rooms.read(cx).token.trim().to_owned();
         for room in self.store.rooms.clone() {
+            // One room waiting on a slow relay must not hold the shelf's other
+            // rooms on the status they had a minute ago.
+            if self.rooms.read(cx).pending_statuses.contains(&room.id) {
+                continue;
+            }
+
             let relay = if locked || room.relay_url.trim().is_empty() {
                 global_relay.clone()
             } else {
