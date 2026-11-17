@@ -11,6 +11,7 @@ use gpui::{
 use crate::music::track::views::{actions, credits};
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::paint::Scope;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::components::{hover, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
@@ -34,6 +35,7 @@ pub(super) fn queue_action(
     };
 
     let bg = danger.then(|| theme::alpha(theme::rgb(0x450a0a), 0.5));
+    let label = icon.label();
 
     hover::hover_in(
         Scope::Shell,
@@ -57,6 +59,7 @@ pub(super) fn queue_action(
         },
         on_click,
     )
+    .tooltip(tip(label))
     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
 }
 
@@ -84,7 +87,7 @@ pub(super) fn queue_row(
     let press = cx.listener(
         move |app: &mut Jondo, event: &gpui::MouseDownEvent, _, cx| {
             app.ui.pressed_queue = None;
-            if app.player.read(cx).queue.songs.len() > 1 && app.selection.is_empty() {
+            if app.player.read(cx).queue.songs.len() > 1 {
                 app.ui.pressed_queue = Some((index, event.position));
             }
 
@@ -378,13 +381,6 @@ fn tail(app: &mut Jondo, cx: &mut Context<Jondo>, index: usize, narrow: bool, li
                 ));
         }
 
-        actions.child(
-            div()
-                .ml(theme::unit(2.0))
-                .when(app.player.read(cx).queue.songs.len() <= 1, |this| {
-                    this.opacity(0.3)
-                })
-                .child(icons::icon(icons::GRIP_VERTICAL, 16.0, theme::ZINC_600)),
-        )
+        actions
     }
 }

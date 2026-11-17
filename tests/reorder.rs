@@ -141,3 +141,53 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
         "dropping a row back where it started must end the drag"
     );
 }
+
+#[gpui::test]
+fn a_selected_queue_row_still_drags(cx: &mut TestAppContext) {
+    home();
+    let mut store = Store::load();
+    for name in ["one", "two", "three"] {
+        store.queue.push(Song {
+            id: format!("local:{name}"),
+            name: name.to_owned(),
+            duration: 180,
+            ..Default::default()
+        });
+    }
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        jondo::shared::ui::views::design::theme::install(cx);
+    });
+
+    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    cx.run_until_parked();
+    app.update(cx, |app, cx| app.open_queue(cx));
+    for _ in 0..3 {
+        frame(cx);
+        std::thread::sleep(std::time::Duration::from_millis(120));
+    }
+    frame(cx);
+
+    let one = center(cx, "queue-row-0".to_owned());
+    let three = center(cx, "queue-row-2".to_owned());
+
+    cx.simulate_mouse_down(one, MouseButton::Left, Modifiers::default());
+    cx.simulate_mouse_up(one, MouseButton::Left, Modifiers::default());
+    frame(cx);
+
+    cx.simulate_mouse_down(one, MouseButton::Left, Modifiers::default());
+    cx.simulate_mouse_move(three, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    assert!(
+        app.read_with(cx, |app, _| app.dragging()),
+        "a row the click already selected must still start a drag"
+    );
+
+    cx.simulate_mouse_up(three, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    assert!(
+        !app.read_with(cx, |app, _| app.dragging()),
+        "dropping a selected row must end the drag"
+    );
+}

@@ -149,7 +149,7 @@ impl Jondo {
             Reorder::Queue => (
                 "queue".to_owned(),
                 self.player.read(cx).queue.songs.len(),
-                self.ui.queue_open && self.selection.is_empty(),
+                self.ui.queue_open,
             ),
             Reorder::Playlist(id) => {
                 let here = matches!(&self.route, Route::Playlist(route) if route == id);
