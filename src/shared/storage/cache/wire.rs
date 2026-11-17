@@ -287,14 +287,15 @@ fn mosaic(songs: &[music::Song]) -> Vec<String> {
 impl From<&music::Song> for Song {
     fn from(song: &music::Song) -> Self {
         let spotify = song.source == music::Source::Spotify;
-        let share = if spotify {
-            let id = music::id::bare(&song.id).to_owned();
-            Share {
-                url: format!("https://open.spotify.com/track/{id}"),
-                id,
-            }
-        } else {
-            Share::default()
+        let share = Share {
+            id: song.id.clone(),
+            url: if let Some(video) = song.video() {
+                format!("https://www.youtube.com/watch?v={video}")
+            } else if let Some(id) = song.id.strip_prefix("spotify:track:") {
+                format!("https://open.spotify.com/track/{id}")
+            } else {
+                String::new()
+            },
         };
 
         let album_id = song.album_id.clone().unwrap_or_default();

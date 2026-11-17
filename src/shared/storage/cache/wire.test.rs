@@ -31,7 +31,7 @@ fn a_song_round_trips_through_jotas_shape() {
     let stored = Song::from(&song);
     let back: music::Song = stored.clone().into();
 
-    assert_eq!(stored.share.id, "abc");
+    assert_eq!(stored.share.id, "spotify:track:abc");
     assert_eq!(stored.share.url, "https://open.spotify.com/track/abc");
     assert_eq!(stored.album.url, "spotify:album:one");
     assert_eq!(stored.album.name, "Album");
@@ -59,7 +59,8 @@ fn a_youtube_song_writes_the_video_id_bare() {
 
     let stored = Song::from(&song);
     assert_eq!(stored.video_id, "video");
-    assert_eq!(stored.share, Share::default());
+    assert_eq!(stored.share.id, "youtube:track:video");
+    assert_eq!(stored.share.url, "https://www.youtube.com/watch?v=video");
     assert_eq!(stored.url, "");
 
     let back: music::Song = stored.into();
