@@ -214,6 +214,14 @@ impl Jondo {
         self.dial(Role::Off, code, cx);
     }
 
+    /// The panel's shortcut: the draft is entered right away and the panel
+    /// closes, so the room shows up on the shelf as the one we are in, unsaved,
+    /// until its own row keeps it.
+    pub fn enter_room(&mut self, cx: &mut gpui::Context<Self>) {
+        self.connect_room(cx);
+        self.ui.closing = Some(Instant::now());
+    }
+
     pub fn stop_room(&mut self, cx: &mut gpui::Context<Self>) {
         self.rooms.update(cx, |rooms, _| {
             rooms.connection += 1;

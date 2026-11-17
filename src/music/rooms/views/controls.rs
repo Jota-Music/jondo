@@ -52,6 +52,20 @@ pub(super) fn action(
         .child(text::text(label, 14.0, text_color))
 }
 
+/// Two actions share one row where there is room, and stack under a finger,
+/// where half a row leaves the label cramped.
+pub(super) fn pair(actions: [Stateful<Div>; 2]) -> Div {
+    let stacked = narrow();
+    div()
+        .flex()
+        .gap(theme::unit(8.0))
+        .when(stacked, |this| this.flex_col())
+        .children(actions.map(|action| {
+            let cell = div().min_w(theme::unit(0.0)).child(action);
+            if stacked { cell } else { cell.flex_1() }
+        }))
+}
+
 /// The shelf's own row of actions: shorter than a form button, and bordered so
 /// it reads as a pair with the session one instead of as a primary action.
 pub(super) fn bar(

@@ -13,7 +13,7 @@ use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
 
-use super::controls::action;
+use super::controls::{action, pair};
 
 pub(super) fn join_panel(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> Div {
     sync(app, window, cx);
@@ -122,16 +122,28 @@ pub(super) fn join_panel(app: &mut Jondo, window: &mut Window, cx: &mut Context<
         content = content.child(text::text(hint, 12.0, theme::FAINT));
     }
 
-    content = content.child(action(
-        "rooms-save",
-        t("Save room"),
-        icons::BOOKMARK_PLUS,
-        !ready,
-        cx.listener(|app, _: &gpui::ClickEvent, _, cx| {
-            app.submit_room(cx);
-            cx.notify();
-        }),
-    ));
+    content = content.child(pair([
+        action(
+            "rooms-enter",
+            t("Join"),
+            icons::LOG_IN,
+            !ready,
+            cx.listener(|app, _: &gpui::ClickEvent, _, cx| {
+                app.enter_room(cx);
+                cx.notify();
+            }),
+        ),
+        action(
+            "rooms-save",
+            t("Save"),
+            icons::BOOKMARK_PLUS,
+            !ready,
+            cx.listener(|app, _: &gpui::ClickEvent, _, cx| {
+                app.submit_room(cx);
+                cx.notify();
+            }),
+        ),
+    ]));
 
     if active && !joined {
         content = content.child(text::text(
