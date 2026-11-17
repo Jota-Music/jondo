@@ -1,13 +1,14 @@
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use crate::shared::music::domain::{Song, Source};
+use crate::shared::music::app::spotify::{hex_to_base62, id_to_hex};
+use crate::shared::music::domain::{Song, Source, id};
 
-// The relay forwards frames between every Jota and Jondo member, so the wire
-// shape has to stay Jota's: a Song carries an album object, artist objects and
-// a flat youtubeId. Jondo's own model is flatter, so a room message is converted
-// on the way in and on the way out instead of leaking one app's storage shape
-// into the other's.
+// The relay forwards frames between the web and native members, so the wire
+// shape has to stay the web client's: a Song carries an album object, artist
+// objects and a flat youtubeId. The native model is flatter, so a room message
+// is converted on the way in and on the way out instead of leaking one app's
+// storage shape into the other's.
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct WireSong {
@@ -236,7 +237,7 @@ impl From<&Song> for WireSong {
                 url: share_url(song),
             },
             album: Album {
-                id: album_id,
+                id: public(&album_id),
                 title: song.album.clone(),
                 url: String::new(),
                 covers: cover.into_iter().collect(),
@@ -245,11 +246,12 @@ impl From<&Song> for WireSong {
             artists: song
                 .artists
                 .iter()
-                .filter(|name| !name.is_empty())
-                .map(|name| Artist {
-                    id: String::new(),
+                .enumerate()
+                .filter(|(_, name)| !name.is_empty())
+                .map(|(index, name)| Artist {
+                    id: public(&song.artist_ids.get(index).cloned().unwrap_or_default()),
                     name: name.clone(),
-                    source: String::new(),
+                    source: source_name(song.source),
                 })
                 .collect(),
             youtube_id: song.video().map(str::to_owned),
@@ -273,20 +275,24 @@ impl From<WireSong> for Song {
             .filter(|id| !id.is_empty())
             .or_else(|| song.id.strip_prefix("youtube:track:").map(str::to_owned))
             .filter(|id| !id.is_empty());
+        let (artists, artist_ids) = song
+            .artists
+            .into_iter()
+            .filter(|artist| !artist.name.is_empty())
+            .map(|artist| {
+                let id = stored_artist(&artist);
+                (artist.name, id)
+            })
+            .unzip();
         Self {
             id: song.id,
             name: song.name,
-            artists: song
-                .artists
-                .into_iter()
-                .map(|artist| artist.name)
-                .filter(|name| !name.is_empty())
-                .collect(),
+            artists,
             album: song.album.title,
-            album_id: (!song.album.id.is_empty()).then_some(song.album.id),
+            album_id: (!song.album.id.is_empty()).then(|| stored(&song.album.id)),
             album_year: song.album.year,
             playlist_id: None,
-            artist_ids: Vec::new(),
+            artist_ids,
             cover: song.album.covers.into_iter().next(),
             duration: song.duration,
             source,
@@ -295,6 +301,71 @@ impl From<WireSong> for Song {
             broken: song.broken,
         }
     }
+}
+
+/// The wire carries the ids the other clients can open: a Spotify gid is 32 hex
+/// inside this app and base62 on the wire, which is the form Jota asks its API
+/// with, and a channel keeps the app's own `youtube:channel:` prefix, completed
+/// on the way out when the stored copy held only the bare id. A track id is
+/// base62 on both sides and is left alone.
+fn public(id: &str) -> String {
+    // A channel travels with the app's own prefix, which is the same in both
+    // clients; an id that arrived bare is completed, never stripped.
+    if is_channel(id) {
+        return id::channel(id);
+    }
+    let Some((prefix, bare)) = split_spotify(id) else {
+        return id.to_owned();
+    };
+    if bare.len() == 32 && bare.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return format!("{prefix}{}", hex_to_base62(bare));
+    }
+    id.to_owned()
+}
+
+/// The app keeps 32 hex gids, so the public id that arrives on the wire is
+/// turned back into one before it is stored.
+fn stored(id: &str) -> String {
+    let Some((prefix, bare)) = split_spotify(id) else {
+        return id.to_owned();
+    };
+    format!("{prefix}{}", id_to_hex(bare))
+}
+
+/// A channel is stored with the app's own prefix, whichever of the two forms
+/// the sender used: a bare channel id or the same one already prefixed.
+fn stored_artist(artist: &Artist) -> String {
+    let id = artist.id.trim();
+    if artist.source == "youtube" || id.starts_with("youtube:") || is_channel(id) {
+        return id::channel(id);
+    }
+    stored(id)
+}
+
+fn is_channel(id: &str) -> bool {
+    let Some(rest) = id.strip_prefix("UC") else {
+        return false;
+    };
+    rest.len() == 22
+        && rest
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+}
+
+fn source_name(source: Source) -> String {
+    match source {
+        Source::YouTube => "youtube".to_owned(),
+        _ => String::new(),
+    }
+}
+
+fn split_spotify(id: &str) -> Option<(&'static str, &str)> {
+    for prefix in ["spotify:album:", "spotify:artist:"] {
+        if let Some(bare) = id.strip_prefix(prefix) {
+            return Some((prefix, bare));
+        }
+    }
+    None
 }
 
 pub fn songs(items: &[Song]) -> Vec<WireSong> {

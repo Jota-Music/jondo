@@ -2,7 +2,7 @@ use super::{ServerMessage, WireSong};
 use crate::shared::music::domain::{Song, Source};
 
 #[test]
-fn jota_songs_convert_both_ways() {
+fn wire_songs_convert_both_ways() {
     let json = r#"{
         "id":"youtube:abc",
         "url":"",
@@ -13,7 +13,7 @@ fn jota_songs_convert_both_ways() {
         "artists":[{"id":"","name":"Artist","source":""}],
         "youtubeId":"abc"
     }"#;
-    let wire: WireSong = serde_json::from_str(json).expect("jota song");
+    let wire: WireSong = serde_json::from_str(json).expect("wire song");
     let song = Song::from(wire.clone());
     assert_eq!(song.name, "Track");
     assert_eq!(song.artists, ["Artist"]);
@@ -27,6 +27,59 @@ fn jota_songs_convert_both_ways() {
     assert_eq!(back["album"]["title"], "Album");
     assert_eq!(back["artists"][0]["name"], "Artist");
     assert!(back.get("video_id").is_none());
+}
+
+#[test]
+fn wire_songs_keep_the_artist_and_album_ids() {
+    // The app keeps 32 hex gids; the wire carries the public base62 form the
+    // other client asks its API with.
+    const ARTIST: &str = "6YZOLlgZ38qVDSxVv9xg0G";
+    const ALBUM: &str = "6DgEXDfT48iZWwhn2kcRM0";
+    let json = format!(
+        r#"{{
+        "id":"spotify:track:xyz",
+        "name":"Track",
+        "album":{{"id":"spotify:album:{ALBUM}","title":"Album"}},
+        "artists":[{{"id":"spotify:artist:{ARTIST}","name":"Artist"}}],
+        "youtubeId":null
+    }}"#
+    );
+    let wire: WireSong = serde_json::from_str(&json).expect("wire song");
+    let song = Song::from(wire.clone());
+    assert_eq!(
+        song.album_id.as_deref().map(str::len),
+        Some("spotify:album:".len() + 32)
+    );
+    assert_eq!(song.artist_ids[0].len(), "spotify:artist:".len() + 32);
+
+    let back = serde_json::to_value(WireSong::from(&song)).expect("jondo song");
+    assert_eq!(back["artists"][0]["id"], format!("spotify:artist:{ARTIST}"));
+    assert_eq!(back["album"]["id"], format!("spotify:album:{ALBUM}"));
+}
+
+#[test]
+fn wire_songs_keep_one_channel_id_form() {
+    // The channel id is the same in both clients; a bare one is completed with
+    // the prefix, never stripped.
+    let json = r#"{
+        "id":"youtube:abc",
+        "name":"Track",
+        "album":{"id":"","title":"YouTube"},
+        "artists":[{"id":"UCY4YovmJwl4_BivQ-LkzU2A","name":"Artist","source":"youtube"}]
+    }"#;
+    let wire: WireSong = serde_json::from_str(json).expect("wire song");
+    let song = Song::from(wire);
+    assert_eq!(
+        song.artist_ids,
+        ["youtube:channel:UCY4YovmJwl4_BivQ-LkzU2A"]
+    );
+
+    let back = serde_json::to_value(WireSong::from(&song)).expect("jondo song");
+    assert_eq!(
+        back["artists"][0]["id"],
+        "youtube:channel:UCY4YovmJwl4_BivQ-LkzU2A"
+    );
+    assert_eq!(back["artists"][0]["source"], "youtube");
 }
 
 #[test]
