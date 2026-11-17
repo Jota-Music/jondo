@@ -202,6 +202,21 @@ pub fn playlist(value: &str) -> String {
     make(Platform::Local, Kind::Playlist, value)
 }
 
+/// The spelling Spotify gives a liked-songs collection or a radio. The app
+/// names both by kind internally, and a shared file or a frame carries the
+/// provider's own URI, so these two are converted on the way out.
+pub fn public_playlist(value: &str) -> String {
+    if let Some(user) = value.strip_prefix("spotify:collection:") {
+        return format!("spotify:user:{user}:collection");
+    }
+
+    if let Some(track) = value.strip_prefix("spotify:radio:") {
+        return format!("spotify:radio:track:{track}");
+    }
+
+    value.to_owned()
+}
+
 /// An album.
 pub fn album(value: &str) -> String {
     let value = value.trim();

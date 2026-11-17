@@ -273,7 +273,11 @@ impl From<&Song> for WireSong {
                 })
                 .collect(),
             youtube_id: song.video().map(str::to_owned),
-            playlist_id: song.playlist_id.clone().filter(|id| !id.is_empty()),
+            playlist_id: song
+                .playlist_id
+                .clone()
+                .filter(|id| !id.is_empty())
+                .map(|id| id::public_playlist(&id)),
             broken: song.broken,
         }
     }

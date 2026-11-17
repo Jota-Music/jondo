@@ -101,6 +101,20 @@ fn control_messages_keep_camel_case() {
 
 /// The share names the track the way both clients write it: the whole id, not
 /// the last segment.
+/// A liked-songs collection is a provider URI, and the frame carries it that
+/// way even though the app names it by kind.
+#[test]
+fn a_playlist_id_keeps_the_provider_spelling() {
+    let song = Song {
+        id: "spotify:track:abc".to_owned(),
+        playlist_id: Some("spotify:collection:tifieme".to_owned()),
+        source: Source::Spotify,
+        ..Default::default()
+    };
+    let wire = serde_json::to_value(WireSong::from(&song)).expect("jondo song");
+    assert_eq!(wire["playlistId"], "spotify:user:tifieme:collection");
+}
+
 #[test]
 fn a_share_carries_the_whole_track_id() {
     let song = Song {

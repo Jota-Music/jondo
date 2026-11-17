@@ -244,8 +244,17 @@ pub(super) fn saved(document: &mut Document, store: &mut Store, mode: Mode, appl
     }
 
     let section = Saved {
-        items: items.into_values().collect(),
-        removed,
+        items: items
+            .into_values()
+            .map(|mut entry| {
+                entry.id = crate::shared::music::domain::id::public_playlist(&entry.id);
+                entry
+            })
+            .collect(),
+        removed: removed
+            .into_iter()
+            .map(|(id, at)| (crate::shared::music::domain::id::public_playlist(&id), at))
+            .collect(),
     };
 
     document.saved = (!section.empty()).then_some(section);
@@ -312,12 +321,19 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
         }
     };
 
+    // The library shelf holds playlists, and a liked-songs collection keeps the
+    // URI Spotify writes; the store names it by kind, so the file gets the
+    // public spelling here, the way rooms and follows do.
+    let library_ids: Vec<String> = store.order
+        .iter()
+        .map(|id| crate::shared::music::domain::id::public_playlist(id))
+        .collect();
     if store.order_at > 0 || !store.order.is_empty() {
         reconcile(
             &mut shelves,
             "library",
             &account,
-            &store.order,
+            &library_ids,
             store.order_at,
             &mut changed,
         );
@@ -343,7 +359,7 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
 
     if apply {
         if let Some(entry) = shelves.get(&("library".to_owned(), account.clone()))
-            && (entry.at != store.order_at || entry.ids != store.order)
+            && (entry.at != store.order_at || entry.ids != library_ids)
         {
             store.order = entry
                 .ids

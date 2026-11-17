@@ -128,7 +128,10 @@ pub(super) fn playlists(
 
     let mut section = Playlists {
         items,
-        deleted: graves.clone(),
+        deleted: graves
+            .iter()
+            .map(|(id, at)| (crate::shared::music::domain::id::public_playlist(id), *at))
+            .collect(),
         ..Default::default()
     };
 

@@ -187,6 +187,45 @@ fn a_follow_travels_by_the_app_id_rule() {
     );
 }
 
+/// A liked-songs collection is a Spotify URI with more than three segments: the
+/// store names it by kind and the shared file keeps the provider spelling.
+#[test]
+fn a_liked_songs_collection_keeps_the_provider_uri() {
+    let mut store = Store {
+        order: vec![
+            "spotify:playlist:abc".to_owned(),
+            "spotify:collection:tifieme".to_owned(),
+        ],
+        order_at: 9,
+        ..Default::default()
+    };
+
+    let mut document = Document::default();
+    order(&mut document, &mut store, Mode::Newer, false);
+
+    let value: Value = serde_json::to_value(&document).unwrap();
+    let ids: Vec<&str> = value["order"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["scope"] == "library")
+        .unwrap()["ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["spotify:playlist:abc", "spotify:user:tifieme:collection"]);
+
+    let mut restored = Store::default();
+    let mut document = Document::parse(&value.to_string()).unwrap();
+    order(&mut document, &mut restored, Mode::Newer, true);
+    assert_eq!(
+        restored.order,
+        ["spotify:playlist:abc", "spotify:collection:tifieme"]
+    );
+}
+
 #[test]
 fn the_newest_filter_choice_is_the_one_every_device_shows() {
     let mut store = Store::default();
