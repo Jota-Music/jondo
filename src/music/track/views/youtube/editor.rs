@@ -6,11 +6,11 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div,
 };
 
-use gpui_kit::component::tooltip::Tooltip;
+use crate::shared::ui::views::components::tip::tip;
 
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::{button, field, hover, text};
+use crate::shared::ui::views::components::{button, field, hover, scroll, text};
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::Jondo;
@@ -132,23 +132,29 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> im
     let body_scroll = app.pane("youtube-body");
     let top = body_scroll.clone();
     let body = div()
-        .id("youtube-body")
+        .relative()
         .flex_1()
         .min_h(theme::unit(0.0))
-        .overflow_y_scroll()
-        .track_scroll(&body_scroll)
         .child(
             div()
-                .p(theme::unit(20.0))
-                .flex()
-                .flex_col()
-                .gap(theme::unit(12.0))
-                .child(text::text(hint, 12.0, theme::FAINT))
-                .child(row)
-                .when(slide > 0.0, |this| {
-                    this.child(results(app, window, cx, &link_value, slide))
-                }),
-        );
+                .id("youtube-body")
+                .size_full()
+                .overflow_y_scroll()
+                .track_scroll(&body_scroll)
+                .child(
+                    div()
+                        .p(theme::unit(20.0))
+                        .flex()
+                        .flex_col()
+                        .gap(theme::unit(12.0))
+                        .child(text::text(hint, 12.0, theme::FAINT))
+                        .child(row)
+                        .when(slide > 0.0, |this| {
+                            this.child(results(app, window, cx, &link_value, slide))
+                        }),
+                ),
+        )
+        .child(scroll::bar(&body_scroll));
 
     let mut footer = div().flex_none().border_t_1().border_color(theme::BORDER);
     if app.preview.video.is_some() {
@@ -232,7 +238,7 @@ fn tab(cx: &mut Context<Jondo>, mode: Mode, glow: f32, icon: Icon) -> impl IntoE
             cx.notify();
         }),
     )
-    .tooltip(move |window, cx| Tooltip::new(label).build(window, cx))
+    .tooltip(tip(label))
 }
 
 fn clear(cx: &mut Context<Jondo>, assign: bool) -> impl IntoElement {
@@ -284,7 +290,7 @@ fn clear(cx: &mut Context<Jondo>, assign: bool) -> impl IntoElement {
             cx.notify();
         }),
     )
-    .tooltip(move |window, cx| Tooltip::new(label).build(window, cx))
+    .tooltip(tip(label))
 }
 
 fn save_button(app: &Jondo, cx: &mut Context<Jondo>, enabled: bool) -> impl IntoElement {
@@ -313,5 +319,5 @@ fn save_button(app: &Jondo, cx: &mut Context<Jondo>, enabled: bool) -> impl Into
             cx.notify();
         }),
     )
-    .tooltip(|window, cx| Tooltip::new(t("Save")).build(window, cx))
+    .tooltip(tip(t("Save")))
 }

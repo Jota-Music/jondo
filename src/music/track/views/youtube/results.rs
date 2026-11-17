@@ -90,7 +90,7 @@ fn video_row(
     video: &Video,
     active_id: &str,
 ) -> impl IntoElement {
-    let id = video.id.clone();
+    let id = crate::shared::music::domain::id::bare(&video.id).to_owned();
     let active = active_id == id;
     let current = app.preview.video.as_deref() == Some(id.as_str());
     let pending = current && app.preview.pending;
