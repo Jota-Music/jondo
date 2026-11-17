@@ -66,7 +66,7 @@ impl Jondo {
         let id = self.rooms.read(cx).ping_id;
         let at = rooms::now_ms();
         self.send(cx, serde_json::json!({ "t": "ping", "id": id, "at": at }));
-        // Jota probes the clock in a short burst on connect, so a round
+        // The clock is probed in a short burst on connect, so a round
         // released right after joining already has a fresh offset.
         let outbound = self.rooms.read(cx).outbound.clone();
         self.rooms.update(cx, |rooms, _| rooms.ping_id += 2);
@@ -104,6 +104,7 @@ impl Jondo {
         self.rooms
             .update(cx, |rooms, _| rooms.status = Status::Closed);
         self.rooms.update(cx, |rooms, _| rooms.status_at = None);
+        self.halt_round(cx);
         if required {
             self.rooms
                 .update(cx, |rooms, _| rooms.token_required = true);
@@ -251,6 +252,9 @@ impl Jondo {
                         current.video_id = song.video_id.clone();
                     }
                     player.prepare(stream, 0.0);
+                    // The stream is ready but the room has not released the
+                    // round: the loader keeps waiting for the shared start.
+                    player.awaiting();
                 });
 
                 if self.store.link(&song.id, &linked) {
@@ -317,7 +321,6 @@ impl Jondo {
                         current.video_id = song.video_id.clone();
                     }
                     player.prepare(stream, target);
-                    player.loading = false;
                 });
 
                 if self.store.link(&song.id, &linked) {
@@ -338,8 +341,8 @@ impl Jondo {
                         self.rooms.update(cx, |rooms, _| {
                             rooms.release = Some(rooms::Release {
                                 generation: String::new(),
-                                // Bounded like Jota's `delayUntil`: a relay
-                                // clock far ahead cannot stall the join.
+                                // Bounded: a relay clock far ahead cannot
+                                // stall the join.
                                 at,
                                 position_ms,
                             });
@@ -347,9 +350,10 @@ impl Jondo {
                         // Keep the frame clock at full rate until the
                         // release: an idle beat rounds the shared start
                         // up by up to 250ms.
-                        self.player.update(cx, |player, _| player.loading = true);
+                        self.player.update(cx, |player, _| player.awaiting());
                     } else {
                         self.player.update(cx, |player, _| {
+                            player.awaiting();
                             player.seek(target);
                             player.resume();
                         });
@@ -398,6 +402,7 @@ impl Jondo {
                 self.rooms.update(cx, |rooms, _| rooms.retrying = false);
                 self.rooms
                     .update(cx, |rooms, _| rooms.status = Status::Idle);
+                self.halt_round(cx);
             }
             wire::ServerMessage::Pong { at, echo, .. } => {
                 let now = rooms::now_ms();
@@ -475,7 +480,7 @@ impl Jondo {
 
         // The relay caches each room's playback, so a visible room shelf has to
         // keep asking: querying once on open would freeze every tile on whatever
-        // was playing when the page appeared. Jota polls every 15s while mounted.
+        // was playing when the page appeared. The shelf polls every 15s while mounted.
         if self.route == Route::Rooms || self.rooms.read(cx).show {
             self.ensure_room_statuses(cx);
         }

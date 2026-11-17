@@ -99,3 +99,45 @@ fn stop_drops_a_paused_load() {
     assert!(!player.loading);
     assert!(!player.busy());
 }
+
+#[test]
+fn a_round_takes_the_loader_back_from_a_paused_load() {
+    let mut player = queued();
+    player.loading = true;
+    player.toggle();
+    assert!(!player.busy(), "the user paused the load");
+
+    player.awaiting();
+    assert!(player.busy(), "a new round shows the loader again");
+    assert!(!player.paused);
+}
+
+#[test]
+fn a_round_stops_the_stream_before_it_waits() {
+    let mut player = queued();
+    player.playing = true;
+    player.loaded = true;
+
+    player.round();
+    assert!(
+        !player.playing,
+        "the old round is not heard under the loader"
+    );
+    assert!(player.stopped);
+    assert_eq!(
+        player.busy(),
+        player.engine.is_some(),
+        "the loader waits for the shared start"
+    );
+}
+
+#[test]
+fn a_round_without_an_output_does_not_spin() {
+    let mut player = Player::new(1.0, false);
+    if player.engine.is_some() {
+        return;
+    }
+
+    player.awaiting();
+    assert!(!player.busy(), "nothing will ever start, so no loader");
+}

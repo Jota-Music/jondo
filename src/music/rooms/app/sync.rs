@@ -17,9 +17,9 @@ impl Jondo {
         let relay = self.rooms.read(cx).relay.trim().to_owned();
         let token = self.rooms.read(cx).token.trim().to_owned();
         let password = self.rooms.read(cx).password.clone();
-        // Every dial starts from a clean session, the way Jota's `reset` does:
-        // a stale epoch, queue or half-open round from the previous room must
-        // never leak into the new connection.
+        // Every dial starts from a clean session: a stale epoch, queue or
+        // half-open round from the previous room must never leak into the new
+        // connection.
         self.rooms.update(cx, |rooms, _| rooms.reset_session());
         self.rooms.update(cx, |rooms, _| rooms.code = code.clone());
         self.rooms.update(cx, |rooms, _| rooms.error = None);
@@ -59,6 +59,11 @@ impl Jondo {
 
     pub(crate) fn send(&self, cx: &gpui::App, value: serde_json::Value) {
         rooms::relay::send(&self.rooms.read(cx).outbound, value.to_string());
+    }
+
+    /// A round that no socket will release must not leave the loader spinning.
+    pub(crate) fn halt_round(&mut self, cx: &mut gpui::Context<Self>) {
+        self.player.update(cx, |player, _| player.loading = false);
     }
 
     pub(crate) fn frame(&self, kind: &str, playback: wire::Playback) -> serde_json::Value {
@@ -140,7 +145,7 @@ impl Jondo {
 
         let songs = self.player.read(cx).queue.songs.clone();
 
-        // Jota sends one added song or one resolved video as a control op, so a
+        // One added song or one resolved video travels as a control op, so a
         // peer keeps its queue object instead of rebuilding the list; anything
         // structural still travels whole and refreshes the relay's join cache.
         match crate::music::player::domain::queue::delta(&self.rooms.read(cx).last_queue, &songs) {
@@ -185,7 +190,7 @@ impl Jondo {
             )
         };
         // A queue replacement that no longer holds the current track keeps the
-        // row instead of jumping to the top, the way Jota clamps its index.
+        // row instead of jumping to the top.
         let index = current
             .and_then(|id| songs.iter().position(|song| song.id == id))
             .unwrap_or_else(|| at.min(songs.len().saturating_sub(1)));
@@ -228,8 +233,8 @@ impl Jondo {
             rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
         });
         self.player.update(cx, |player, _| {
-            player.loading = true;
             player.error = None;
+            player.round();
         });
         self.broadcast_queue(cx);
         let (at, shuffle, repeat) = {
@@ -334,7 +339,7 @@ impl Jondo {
         self.rooms.update(cx, |rooms, _| {
             rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
         });
-        self.player.update(cx, |player, _| player.loading = true);
+        self.player.update(cx, |player, _| player.round());
         self.load_round(song, generation, cx);
     }
 
@@ -358,8 +363,8 @@ impl Jondo {
         self.rooms.update(cx, |rooms, _| {
             rooms.release = Some(rooms::Release {
                 generation,
-                // A relay clock far ahead must not hold the room open, so the wait
-                // is bounded the way Jota's `delayUntil` bounds it.
+                // A relay clock far ahead must not hold the room open, so the
+                // wait is bounded.
                 at,
                 position_ms,
             });
@@ -389,7 +394,6 @@ impl Jondo {
         self.player.update(cx, |player, _| {
             player.seek(target);
             player.resume();
-            player.loading = false;
         });
         self.rooms.update(cx, |rooms, _| rooms.pending_gen = None);
         self.rooms.update(cx, |rooms, _| rooms.prepared = None);
@@ -617,7 +621,7 @@ impl Jondo {
         self.rooms.update(cx, |rooms, _| {
             rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
         });
-        self.player.update(cx, |player, _| player.loading = true);
+        self.player.update(cx, |player, _| player.round());
         self.rooms.update(cx, |rooms, _| rooms.load_token += 1);
         let token = self.rooms.read(cx).load_token;
         let playing = state.playing;

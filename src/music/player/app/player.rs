@@ -217,6 +217,23 @@ impl Player {
         self.loading && !self.paused
     }
 
+    /// A room round owns the audio from the ask until the shared start, so the
+    /// loader outlives the resolve and stays until the engine really plays.
+    /// Without an output there is nothing to wait for, and it must not spin.
+    pub fn awaiting(&mut self) {
+        self.loading = self.engine.is_some();
+        self.paused = false;
+    }
+
+    /// A round takes the audio from the ask to the shared start. The stream
+    /// that was playing belongs to the round being left: it must not sound
+    /// under the new loader, and its played position must not let `settle`
+    /// drop that loader before the new stream is even loaded.
+    pub fn round(&mut self) {
+        self.stop();
+        self.awaiting();
+    }
+
     pub fn toggle(&mut self) -> bool {
         if self.queue.current().is_none() {
             return false;
