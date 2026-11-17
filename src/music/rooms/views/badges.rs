@@ -6,7 +6,7 @@ use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
 // The room status sits in the middle of a cover, so its size follows the card:
-// the icon is what a Jota tile shows when there is no artwork to paint.
+// the icon is what a room tile shows when there is no artwork to paint.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn status_badge(
     info: &crate::music::rooms::RoomStatus,

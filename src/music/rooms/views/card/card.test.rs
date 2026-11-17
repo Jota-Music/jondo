@@ -15,6 +15,7 @@ fn names(ephemeral: bool, connected: bool) -> Vec<&'static str> {
             Command::RoomLeave => "leave",
             Command::RoomSave => "save",
             Command::RoomRemove(_) => "remove",
+            Command::Copy(_) => "share",
             _ => "other",
         })
         .collect()
@@ -22,8 +23,8 @@ fn names(ephemeral: bool, connected: bool) -> Vec<&'static str> {
 
 #[test]
 fn the_room_menu_matches_the_shelf_actions() {
-    assert_eq!(names(true, false), ["connect", "save"]);
-    assert_eq!(names(true, true), ["leave", "save"]);
-    assert_eq!(names(false, false), ["connect", "remove"]);
-    assert_eq!(names(false, true), ["leave", "remove"]);
+    assert_eq!(names(true, false), ["connect", "save", "share"]);
+    assert_eq!(names(true, true), ["leave", "save", "share"]);
+    assert_eq!(names(false, false), ["connect", "remove", "share"]);
+    assert_eq!(names(false, true), ["leave", "remove", "share"]);
 }

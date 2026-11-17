@@ -1,7 +1,7 @@
 use super::RoomStatus;
 
 // A room tile paints the relay's cached playback, so the status payload has
-// to keep the song Jota put in it.
+// to keep the song the host put in it.
 #[test]
 fn room_status_keeps_the_cached_song() {
     let json = r##"{

@@ -105,8 +105,7 @@ pub(crate) fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>
                 .child(icons::icon(Icon::Wifi, 14.0, color))
                 .child(
                     text::truncated(
-                        t("You are in room {}. Edit the code to switch rooms.")
-                            .replace("{}", &room),
+                        t("You are in room {}.").replace("{}", &room),
                         12.0,
                         color,
                         theme::Weight::Regular,

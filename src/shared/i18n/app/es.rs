@@ -233,6 +233,7 @@ pub(super) fn spanish(key: &str) -> &str {
         }
         "Assign audio by ID or URL" => "Asignar audio por ID o URL",
         "Search YouTube" => "Buscar en YouTube",
+        "Search Spotify" => "Buscar en Spotify",
         "Stop preview" => "Detener previsualización",
         "Change audio" => "Cambiar audio",
         "Clear" => "Limpiar",
@@ -342,7 +343,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "Connecting..." => "Conectando...",
         "Joining..." => "Uniéndose...",
         "Generate" => "Generar",
-        "Optional" => "Opcional",
         "Relay token required" => "Token del relay requerido",
         "This relay requires an auth token, so rooms stay hidden until you add one." => {
             "Este relay requiere un token de autenticación, así que las salas permanecen ocultas hasta que lo añadas."
@@ -350,32 +350,36 @@ pub(super) fn spanish(key: &str) -> &str {
         "Enter the relay auth token." => "Introduce el token de autenticación del relay.",
         "Room code" => "Código de sala",
         "Room password" => "Contraseña de sala",
+        "New room" => "Nueva sala",
         "Save room" => "Guardar sala",
         "Stop session" => "Detener sesión",
-        "Switch room" => "Cambiar de sala",
         "Leave room" => "Salir de la sala",
         "Leave session" => "Salir de la sesión",
-        "Join or host a room" => "Únete o crea una sala",
-        "No relay server yet" => "Aún no hay servidor relay",
-        "No saved rooms. Connect to a room and save it from the Rooms panel." => {
-            "No hay salas guardadas. Conéctate a una sala y guárdala desde el panel de Salas."
+        "Join this room" => "Entrar en esta sala",
+        "Share room" => "Compartir sala",
+        "No rooms saved yet" => "Aún no hay salas guardadas",
+        "A room is a shared queue several phones play together. Register it here and join it whenever you want." => {
+            "Una sala es una cola compartida que varios teléfonos reproducen a la vez. Regístrala aquí y entra en ella cuando quieras."
         }
-        "Rooms are hosted by a relay, so you need one before you can join or host a room." => {
-            "Las salas se alojan en un relay, así que necesitas uno para unirte o crear una sala."
+        "Tap New room: a code is suggested, or type the one you were given." => {
+            "Pulsa Nueva sala: se propone un código, o escribe el de la sala que te pasaron."
+        }
+        "Add its password if it has one, then save: the room is registered." => {
+            "Añade su contraseña si la tiene y guarda: la sala queda registrada."
+        }
+        "Join it with the button on its card." => "Entra en ella con el botón de su tarjeta.",
+        "No relay server yet" => "Aún no hay servidor relay",
+        "Rooms live on a relay, so you need one before you can register your own." => {
+            "Las salas viven en un relay, así que necesitas uno antes de registrar la tuya."
         }
         "Set the relay server address." => "Indica la dirección del servidor relay.",
         "The host left" => "El anfitrión se fue",
-        "Come back here and join or host a room." => "Vuelve aquí y únete o crea una sala.",
+        "Come back here and register your first room." => "Vuelve aquí y registra tu primera sala.",
         "Open Settings and go to the Rooms section." => "Abre Ajustes y ve a la sección de Salas.",
         "Open settings" => "Abrir ajustes",
         "Relay: {url}" => "Relay: {url}",
-        "If nobody is hosting it yet, you become the host; otherwise you join and listen in sync." => {
-            "Si nadie la está alojando aún, te conviertes en el anfitrión; si no, te unes y escuchas en sincronía."
-        }
         "Waiting for the room to load..." => "Esperando a que cargue la sala...",
-        "You are in room {}. Edit the code to switch rooms." => {
-            "Estás en la sala {}. Edita el código para cambiar de sala."
-        }
+        "You are in room {}." => "Estás en la sala {}.",
         "{} connected" => "{} conectados",
         "Deselect all" => "Deseleccionar todo",
         "Select all" => "Seleccionar todo",
@@ -404,17 +408,20 @@ pub(super) fn spanish(key: &str) -> &str {
         "Cannot read the backup location" => "No se puede leer la ubicación de la copia",
         "Cannot write the backup file" => "No se puede escribir el archivo de copia",
         "Compact player" => "Reproductor compacto",
+        "Collapse player" => "Contraer reproductor",
         "Complete the sign-in in your browser" => "Completa el inicio de sesión en tu navegador",
         "Connect Spotify to search its catalog" => "Conecta Spotify para buscar en su catálogo",
         "Create in the cloud" => "Crear en la nube",
         "Discord" => "Discord",
         "Error" => "Error",
         "Expand" => "Expandir",
+        "Expand player" => "Expandir reproductor",
         "GitHub" => "GitHub",
         "Grid view" => "Vista de cuadrícula",
         "Info" => "Info",
         "List view" => "Vista de lista",
         "Loading playlist" => "Cargando playlist",
+        "Local playlists" => "Playlists locales",
         "Locked" => "Bloqueado",
         "Maximize" => "Maximizar",
         "Minimize" => "Minimizar",
@@ -450,6 +457,7 @@ pub(super) fn spanish(key: &str) -> &str {
         "The relay accepted this token." => "El relay aceptó este token.",
         "The relay rejected this token." => "El relay rechazó este token.",
         "The stream stopped" => "La reproducción se detuvo",
+        "Unsave" => "Quitar de guardados",
         "Volume" => "Volumen",
         "Warning" => "Aviso",
         "playlists" => "playlists",

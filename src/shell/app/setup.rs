@@ -433,7 +433,7 @@ impl Jondo {
         );
         self.field("relay-url", &relay, "relay.example.com", window, cx);
 
-        self.secret("room-password", &password, t("Optional"), window, cx);
+        self.secret("room-password", &password, t("Room password"), window, cx);
         self.secret("relay-token", &token, "", window, cx);
         self.secret(
             "session-pass",

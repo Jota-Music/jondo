@@ -66,7 +66,10 @@ pub(super) fn execute(
         Command::RoomConnect(room) => app.join_room(&room, cx),
         Command::RoomLeave => app.stop_room(cx),
         Command::RoomSave => app.save_current_room(cx),
-        Command::RoomRemove(id) => app.forget_room(&id, cx),
+        Command::RoomRemove(id) => {
+            app.open_modal();
+            app.rooms_ui.confirm = Some(id);
+        }
         Command::Open(route) => app.open(route, cx),
         Command::SearchType(kind) => {
             app.ui.search_type = kind;
