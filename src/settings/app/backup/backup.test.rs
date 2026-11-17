@@ -84,6 +84,45 @@ fn the_document_matches_the_wire_shape_jota_writes() {
 }
 
 #[test]
+fn a_room_order_carries_the_same_id_both_clients_name() {
+    let mut store = Store {
+        room_order: vec!["local:room:relay.example.com|party".to_owned()],
+        room_at: 11,
+        ..Default::default()
+    };
+
+    let mut document = Document::default();
+    order(&mut document, &mut store, Mode::Newer, false);
+
+    let value: Value = serde_json::to_value(&document).unwrap();
+    let entry = value["order"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["scope"] == "rooms")
+        .unwrap();
+    assert_eq!(entry["ids"][0], "local:room:relay.example.com|party");
+
+    let mut restored = Store::default();
+    let mut document = Document::parse(&value.to_string()).unwrap();
+    order(&mut document, &mut restored, Mode::Newer, true);
+    assert_eq!(
+        restored.room_order,
+        vec!["local:room:relay.example.com|party".to_owned()]
+    );
+
+    // A file written before this boundary carried the app's prefix; the pass
+    // heals it so the next write is the shape both clients read.
+    let legacy =
+        r#"{"version":1,"order":[{"scope":"rooms","ids":["local:room:old.example.com|jam"],"at":9}]}"#;
+    let mut document = Document::parse(legacy).unwrap();
+    let mut store = Store::default();
+    order(&mut document, &mut store, Mode::Newer, false);
+    let value: Value = serde_json::to_value(&document).unwrap();
+    assert_eq!(value["order"][0]["ids"][0], "local:room:old.example.com|jam");
+}
+
+#[test]
 fn the_newest_filter_choice_is_the_one_every_device_shows() {
     let mut store = Store::default();
     store.filters.library.source = Filter::Spotify;

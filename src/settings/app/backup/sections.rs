@@ -254,6 +254,23 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
         .unwrap_or_default();
 
     let mut changed = 0;
+    // Rooms are named by the same rule as every other id: the platform and
+    // kind, then the relay and code. A file written before that rule (Jota's
+    // `<relay>|<code>`) is completed here, so the document keeps the one shape
+    // both clients read.
+    for ((scope, _), entry) in shelves.iter_mut() {
+        if scope != "rooms" {
+            continue;
+        }
+
+        for id in entry.ids.iter_mut() {
+            let named = crate::shared::music::domain::id::room(id);
+            if *id != named {
+                *id = named;
+                changed += 1;
+            }
+        }
+    }
     let reconcile = |shelves: &mut BTreeMap<(String, String), OrderEntry>,
                      scope: &str,
                      account: &str,
