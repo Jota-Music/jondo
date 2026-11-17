@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::shared::music::domain::{Filter, Song, Source};
+use crate::shared::music::domain::{Filter, Follow, Song, Source};
 use crate::shared::storage::{LocalPlaylist, Store, links};
 
 use super::*;
@@ -120,6 +120,71 @@ fn a_room_order_carries_the_same_id_both_clients_name() {
     order(&mut document, &mut store, Mode::Newer, false);
     let value: Value = serde_json::to_value(&document).unwrap();
     assert_eq!(value["order"][0]["ids"][0], "local:room:old.example.com|jam");
+}
+
+/// Both clients name a follow by the app rule; only the artist's provider id
+/// travels base62, so the file carries what the API answers.
+#[test]
+fn a_follow_travels_by_the_app_id_rule() {
+    let artist = Follow::canonical("spotify:artist:e5776bf7294146eba3c5a112dd5b6cd2");
+    let channel = Follow::canonical("youtube:channel:UCY4YovmJwl4_BivQ-LkzU2A");
+    let user = Follow::canonical("spotify:user:aokihiro");
+    let mut store = Store::default();
+    for follow in [artist, channel, user] {
+        store.follows_at.insert(follow.id.clone(), 3);
+        store.follows.push(follow);
+    }
+    store
+        .follow_graves
+        .insert("spotify:artist:1db1bcffa97c417097b88187efabc2b9".to_owned(), 4);
+
+    let mut document = Document::default();
+    follows(&mut document, &mut store, Mode::Newer, false);
+
+    let value: Value = serde_json::to_value(&document).unwrap();
+    let mut ids: Vec<String> = value["follows"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap().to_owned())
+        .collect();
+    ids.sort();
+    assert_eq!(
+        ids,
+        [
+            "spotify:artist:6YZOLlgZ38qVDSxVv9xg0G",
+            "spotify:user:aokihiro",
+            "youtube:channel:UCY4YovmJwl4_BivQ-LkzU2A"
+        ]
+    );
+    assert_eq!(
+        value["follows"]["removed"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>(),
+        ["spotify:artist:0U20fLzKnrurHG5cPCwuA9"]
+    );
+
+    let mut restored = Store::default();
+    let mut document = Document::parse(&value.to_string()).unwrap();
+    follows(&mut document, &mut restored, Mode::Newer, true);
+    let mut restored_ids: Vec<&str> = restored.follows.iter().map(|follow| follow.id.as_str()).collect();
+    restored_ids.sort();
+    assert_eq!(
+        restored_ids,
+        [
+            "spotify:artist:e5776bf7294146eba3c5a112dd5b6cd2",
+            "spotify:user:aokihiro",
+            "youtube:channel:UCY4YovmJwl4_BivQ-LkzU2A"
+        ]
+    );
+    assert!(
+        restored
+            .follow_graves
+            .contains_key("spotify:artist:1db1bcffa97c417097b88187efabc2b9")
+    );
 }
 
 #[test]

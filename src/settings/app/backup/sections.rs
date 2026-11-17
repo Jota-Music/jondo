@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::shared::music::domain::Filters;
 use crate::shared::storage::Store;
 
-use super::{document::*, playlists::*, sync::*};
+use super::{document::*, format::public_id, playlists::*, sync::*};
 
 /// Merges every section of the document into the store and counts what moved.
 /// The sections are the document's shape, so a new one is added here and every
@@ -114,15 +114,29 @@ pub(super) fn follows(
         items: items
             .iter()
             .map(|(id, at)| FollowEntry {
-                id: id.clone(),
+                id: follow_key(id),
                 at: *at,
             })
             .collect(),
-        removed,
+        removed: removed
+            .into_iter()
+            .map(|(id, at)| (follow_key(&id), at))
+            .collect(),
     };
 
     document.follows = (!section.empty()).then_some(section);
     changed
+}
+
+/// The id the shared document carries for a follow. Both clients name one by
+/// the app rule, so only the artist's 32-hex gid is converted: the file holds
+/// the base62 id the API answers.
+fn follow_key(id: &str) -> String {
+    if let Some(artist) = id.strip_prefix("spotify:artist:") {
+        return format!("spotify:artist:{}", public_id(artist));
+    }
+
+    id.to_owned()
 }
 
 pub(super) fn saved(document: &mut Document, store: &mut Store, mode: Mode, apply: bool) -> usize {

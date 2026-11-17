@@ -18,7 +18,7 @@ fn follows_normalize_to_the_names_the_app_writes() {
     assert_eq!(Follow::canonical("bob").kind, FollowKind::User);
     assert_eq!(
         Follow::canonical("4uLU6hMCjMI75M1A2tKUQC").id,
-        "spotify:artist:4uLU6hMCjMI75M1A2tKUQC"
+        "spotify:artist:93bc414a606747b2b612491ef83d5a3e"
     );
     assert_eq!(
         Follow::key(FollowKind::Channel, "UC1"),

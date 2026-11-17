@@ -34,7 +34,19 @@ fn is_artist(kind: &FollowKind) -> bool {
 impl Follow {
     pub fn key(kind: FollowKind, id: &str) -> String {
         match kind {
-            FollowKind::Artist => super::id::artist(id),
+            // The app keeps Spotify provider ids as the 32-hex gids, so a
+            // follow read from Jota's base62 form lands on the same entry as
+            // the one this app adds from its own catalog.
+            FollowKind::Artist => {
+                let bare = super::id::bare(id);
+                let hex = if bare.len() == 22 && bare.bytes().all(|byte| byte.is_ascii_alphanumeric())
+                {
+                    crate::shared::spotify::id_to_hex(bare)
+                } else {
+                    bare.to_owned()
+                };
+                super::id::artist(&hex)
+            }
             FollowKind::Channel => super::id::channel(id),
             FollowKind::User => super::id::user(id),
         }
