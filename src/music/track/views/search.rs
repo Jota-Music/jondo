@@ -146,6 +146,7 @@ fn tab(app: &mut Jondo, cx: &mut Context<Jondo>, id: &str, icon: icons::Icon) ->
             },
             radius: 6.0,
             divider: false,
+            label: None,
         },
         cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
             app.search.tab = target.clone();
@@ -266,21 +267,15 @@ fn channel_tile(
             app.open(Route::Channel(id.clone()), cx);
             cx.notify();
         }))
+        .child(div().child(cover::art(
+            &mut app.covers,
+            channel.avatar.as_deref().unwrap_or_default(),
+            cell,
+            cell,
+            6.0,
+        )))
         .child(
             div()
-                .px(theme::unit(6.0))
-                .pt(theme::unit(6.0))
-                .child(cover::art(
-                    &mut app.covers,
-                    channel.avatar.as_deref().unwrap_or_default(),
-                    cell - 12.0,
-                    cell - 12.0,
-                    6.0,
-                )),
-        )
-        .child(
-            div()
-                .px(theme::unit(6.0))
                 .pt(theme::unit(8.0))
                 .pb(theme::unit(6.0))
                 .child(text::truncated(

@@ -16,10 +16,11 @@ use crate::shared::ui::views::design::theme;
 /// in design pixels.
 pub const LABEL: f32 = 8.0 + 14.0 * 1.2 + 2.0 + 12.0 * 1.2 + 6.0;
 
-/// The tile a cover with a two-line label occupies: the artwork (with its 6px
-/// top inset) plus that strip. Pinning it keeps uniform list rows aligned.
+/// The tile a cover with a two-line label occupies: the artwork plus that strip.
+/// The artwork fills the cell, so the shelf's own padding is the only inset the
+/// card carries. Pinning the height keeps uniform list rows aligned.
 pub fn tile_height(width: f32) -> f32 {
-    width - 6.0 + LABEL
+    width + LABEL
 }
 
 /// Artwork for a remote URL while it is still on its way. The image cache

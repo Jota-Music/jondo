@@ -23,6 +23,7 @@ pub(super) fn tab_button(
             height: side,
             radius: 6.0,
             divider: false,
+            label: None,
         },
         cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
             app.ui.channel_tab = target.to_owned();

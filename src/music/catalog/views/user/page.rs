@@ -53,7 +53,7 @@ fn skeleton(app: &mut Jondo, window: &Window, username: &str) -> AnyElement {
                 .child(icons::icon(icons::HEART, glyph, theme::ZINC_700)),
         );
     let cell = grid::cell(window);
-    let art = cell - 12.0;
+    let art = cell;
     let tiles = (0..6)
         .map(|_| {
             div()
@@ -61,15 +61,9 @@ fn skeleton(app: &mut Jondo, window: &Window, username: &str) -> AnyElement {
                 .flex_none()
                 .flex()
                 .flex_col()
+                .child(div().child(cover::shimmer(art, art, 6.0)))
                 .child(
                     div()
-                        .px(theme::unit(6.0))
-                        .pt(theme::unit(6.0))
-                        .child(cover::shimmer(art, art, 6.0)),
-                )
-                .child(
-                    div()
-                        .px(theme::unit(6.0))
                         .pt(theme::unit(8.0))
                         .pb(theme::unit(6.0))
                         .flex()
@@ -121,6 +115,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
             height: side,
             radius: 6.0,
             divider: false,
+            label: None,
         },
         cx.listener({
             let name = user_name.clone();

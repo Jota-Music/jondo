@@ -8,6 +8,7 @@ use crate::shared::music::domain::Source;
 use crate::shared::music::views::cover::brand_mono;
 use crate::shared::ui::views::components::hover;
 use crate::shared::ui::views::components::paint::Scope;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 
@@ -22,6 +23,8 @@ pub struct Tab {
     pub height: f32,
     pub radius: f32,
     pub divider: bool,
+    /// Overrides the glyph's own name for a tab the icon alone cannot name.
+    pub label: Option<&'static str>,
 }
 
 pub fn icon(
@@ -36,6 +39,7 @@ pub fn icon(
         height,
         radius,
         divider,
+        label,
     } = tab;
     let brand = match icon {
         Icon::YouTube => Some(Source::YouTube),
@@ -43,7 +47,7 @@ pub fn icon(
         _ => None,
     };
 
-    let label = icon.label();
+    let label = label.unwrap_or_else(|| icon.label());
     hover::hover_in(
         Scope::Page,
         id,
@@ -83,4 +87,5 @@ pub fn icon(
     )
     .role(gpui::Role::Button)
     .aria_label(label)
+    .tooltip(tip(label))
 }

@@ -4,6 +4,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div,
 };
 
+use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::paint::Scope;
@@ -127,6 +128,7 @@ pub(crate) fn show(
                     reveal::button(
                         format!("list-save-{}", item.id),
                         icons::HEART_FILL,
+                        t("Unsave"),
                         14.0,
                         accent,
                         None,
@@ -143,6 +145,7 @@ pub(crate) fn show(
                 reveal::button(
                     format!("list-play-{}", item.id),
                     icons::PLAY,
+                    t("Play"),
                     14.0,
                     app.binary,
                     Some(app.accent),

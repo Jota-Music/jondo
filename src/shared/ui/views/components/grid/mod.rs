@@ -36,7 +36,14 @@ pub fn narrow(window: &Window) -> bool {
 }
 
 pub fn gap(window: &Window) -> f32 {
-    if narrow(window) { 2.0 } else { 16.0 }
+    gap_for(window.viewport_size().width.as_f32())
+}
+
+/// The space a grid leaves between cards: 12 on the phone, 16 above it. The
+/// cell math and the layout read the same number, so a card cannot spill into
+/// the gap it did not account for.
+pub fn gap_for(width: f32) -> f32 {
+    if width < 768.0 { 12.0 } else { 16.0 }
 }
 
 /// The square a card occupies in the 672px column, once the panel border and
@@ -141,6 +148,7 @@ pub fn toggle(
             height,
             radius: 0.0,
             divider: false,
+            label: None,
         },
         on_grid,
     ));
@@ -153,6 +161,7 @@ pub fn toggle(
             height,
             radius: 0.0,
             divider: true,
+            label: None,
         },
         on_list,
     ))

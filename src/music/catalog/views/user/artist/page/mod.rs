@@ -419,12 +419,12 @@ fn tile(
         cover::art(
             &mut app.covers,
             album.cover.as_deref().unwrap_or_default(),
-            cell - 12.0,
-            cell - 12.0,
+            cell,
+            cell,
             6.0,
         )
     } else {
-        cover::placeholder(cell - 12.0, cell - 12.0, 6.0)
+        cover::placeholder(cell, cell, 6.0)
     };
 
     let album_id = album.id.clone();
@@ -435,13 +435,14 @@ fn tile(
     let entity = cx.entity();
     let play = div()
         .absolute()
-        .right(theme::unit(10.0))
-        .top(theme::unit(10.0))
+        .right(theme::unit(4.0))
+        .top(theme::unit(4.0))
         .child(reveal::show(
             &group,
             reveal::button(
                 format!("artist-album-play-{}", album.id),
                 icons::PLAY,
+                t("Play"),
                 16.0,
                 theme::rgb(0xffffff),
                 Some(theme::black(0.8)),
@@ -477,17 +478,9 @@ fn tile(
                 open_menu(app, cx, position, &hold_album);
             });
         }))
+        .child(div().relative().child(art).child(play))
         .child(
             div()
-                .relative()
-                .px(theme::unit(6.0))
-                .pt(theme::unit(6.0))
-                .child(art)
-                .child(play),
-        )
-        .child(
-            div()
-                .px(theme::unit(6.0))
                 .pt(theme::unit(8.0))
                 .pb(theme::unit(6.0))
                 .flex()
@@ -535,6 +528,7 @@ fn list_row(app: &mut Jondo, cx: &mut Context<Jondo>, album: &Album, shown: bool
         reveal::button(
             format!("artist-row-play-{}", album.id),
             icons::PLAY,
+            t("Play"),
             16.0,
             theme::rgb(0xffffff),
             Some(theme::black(0.8)),

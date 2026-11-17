@@ -5,6 +5,7 @@ use gpui::{
     Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div,
 };
 
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons::{self, Icon};
 
 /// A control that stays hidden until the pointer enters its group.
@@ -16,9 +17,11 @@ pub fn show(hover: &str, inner: impl IntoElement) -> Div {
 }
 
 /// The 32px overlay button a revealed control paints over artwork.
+#[allow(clippy::too_many_arguments)]
 pub fn button(
     id: impl Into<ElementId>,
     icon: Icon,
+    label: &'static str,
     size: f32,
     tint: Rgba,
     background: Option<Rgba>,
@@ -35,7 +38,8 @@ pub fn button(
         .rounded(theme::unit(radius))
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(on_click);
+        .on_click(on_click)
+        .tooltip(tip(label));
     if let Some(background) = background {
         button = button.bg(background);
     }
