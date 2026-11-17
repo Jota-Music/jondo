@@ -282,6 +282,18 @@ impl Queue {
     }
 }
 
+/// Whether `next` reaches the room exactly as `prev` already did: the ids, the
+/// order and the video of every row, which is all the wire carries. A revision
+/// can move for reasons the wire never sees (a room video applied again, an
+/// index jump), and re-sending the whole queue for one of those is pure noise.
+pub fn shared(prev: &[Song], next: &[Song]) -> bool {
+    prev.len() == next.len()
+        && prev
+            .iter()
+            .zip(next)
+            .all(|(before, after)| before.id == after.id && before.video() == after.video())
+}
+
 /// An incremental queue change a room can carry as a control message, so one
 /// added song or one resolved video does not rewrite every member's queue.
 pub enum Edit {
@@ -321,7 +333,9 @@ pub fn delta(prev: &[Song], next: &[Song]) -> Option<Edit> {
             return None;
         }
 
-        if prev[index].video_id != next[index].video_id {
+        // The app stores the video id composed, the wire carries the bare one,
+        // so the two forms are the same video and not a change.
+        if prev[index].video() != next[index].video() {
             if changed.is_some() {
                 return None;
             }
@@ -333,7 +347,7 @@ pub fn delta(prev: &[Song], next: &[Song]) -> Option<Edit> {
     let index = changed?;
     Some(Edit::Video {
         id: next[index].id.clone(),
-        video: next[index].video_id.clone()?,
+        video: next[index].video()?.to_owned(),
     })
 }
 

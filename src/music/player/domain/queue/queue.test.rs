@@ -119,6 +119,22 @@ fn queue_edits_travel_incrementally() {
         _ => panic!("a resolved video is a youtube edit"),
     }
 
+    // The app holds the composed id, the wire the bare one: same video.
+    let bare = vec![song("a"), Song {
+        video_id: Some("video".to_owned()),
+        ..song("b")
+    }];
+    let composed = vec![song("a"), Song {
+        video_id: Some("youtube:track:video".to_owned()),
+        ..song("b")
+    }];
+    assert!(delta(&bare, &composed).is_none());
+    assert!(delta(&composed, &bare).is_none());
+    match delta(&prev, &composed) {
+        Some(Edit::Video { video, .. }) => assert_eq!(video, "video"),
+        _ => panic!("the wire carries the bare video id"),
+    }
+
     assert!(delta(&prev, &[song("b"), song("a")]).is_none());
     assert!(delta(&prev, &[song("a")]).is_none());
 }
@@ -182,6 +198,31 @@ fn seeded_shuffle_draws_the_same_order_as_the_web_client() {
             "song-6", "song-9", "song-11", "song-0"
         ]
     );
+}
+
+/// A revision can move without the wire seeing anything: re-applying a video the
+/// room already has must not send the whole queue.
+#[test]
+fn a_queue_the_wire_already_has_is_not_resent() {
+    let bare = vec![
+        song("a"),
+        Song {
+            video_id: Some("video".to_owned()),
+            ..song("b")
+        },
+    ];
+    let composed = vec![
+        song("a"),
+        Song {
+            video_id: Some("youtube:track:video".to_owned()),
+            ..song("b")
+        },
+    ];
+    assert!(shared(&bare, &composed));
+    assert!(shared(&composed, &bare));
+    assert!(shared(&[], &[]));
+    assert!(!shared(&bare, &[song("b"), song("a")]));
+    assert!(!shared(&bare, &[song("a")]));
 }
 
 #[test]
