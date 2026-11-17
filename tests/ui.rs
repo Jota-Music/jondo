@@ -705,6 +705,65 @@ fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     );
 }
 
+/// A finger on the thumb drags it, the way a scrollbar works on a phone.
+#[gpui::test]
+fn a_touch_drag_on_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
+    home();
+    let store = queue_store(40);
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        jondo::shared::ui::views::design::theme::install(cx);
+    });
+
+    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    cx.run_until_parked();
+    frame(cx);
+
+    let handle = cx.update(|window, _| window.window_handle());
+    cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+    frame(cx);
+
+    app.update(cx, |app, cx| app.open_queue(cx));
+    frame(cx);
+
+    let content = bounds(cx, "queue-sheet");
+    let body = bounds(cx, "queue-body");
+    let gutter = content.origin.x + content.size.width - gpui::px(7.0);
+    let start = gpui::point(gutter, body.origin.y + gpui::px(20.0));
+
+    let touch = |phase, at: gpui::Point<gpui::Pixels>| gpui::TouchEvent {
+        id: gpui::TouchId(1),
+        phase,
+        position: at,
+        predicted_position: None,
+        force: None,
+    };
+
+    cx.simulate_event(touch(gpui::TouchPhase::Started, start));
+    for step in 1..=8 {
+        cx.simulate_event(touch(
+            gpui::TouchPhase::Moved,
+            gpui::point(gutter, start.y + gpui::px(20.0 * step as f32)),
+        ));
+    }
+    frame(cx);
+
+    let offset = app.update(cx, |app, _| {
+        app.scroll("queue").0.borrow().base_handle.offset().y
+    });
+    assert!(
+        offset < -gpui::px(100.0),
+        "a finger on the thumb must drag it, got {offset:?}"
+    );
+
+    cx.simulate_event(touch(
+        gpui::TouchPhase::Ended,
+        gpui::point(gutter, start.y + gpui::px(160.0)),
+    ));
+    frame(cx);
+}
+
 /// The bar follows the layer it is painted in: a press on the sheet's bar is
 /// not the page's, even when both sit on the same pixels.
 #[gpui::test]

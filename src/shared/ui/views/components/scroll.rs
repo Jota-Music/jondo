@@ -6,7 +6,7 @@ use crate::shared::ui::views::design::theme;
 use gpui::{
     App, Bounds, CursorStyle, Element, ElementId, GlobalElementId, Hitbox, HitboxBehavior,
     InspectorElementId, IntoElement, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels,
+    MouseUpEvent, Pixels, TouchDragEvent, TouchPhase,
     Point, Position, Style, Window, fill, point, relative, size,
 };
 use gpui_kit::base::ScrollbarHandle;
@@ -271,6 +271,63 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
                 });
                 if changed {
                     cx.notify(view);
+                }
+            }
+        });
+
+        // A finger takes the thumb when it starts on it. The touch hit test is
+        // taken at the start position, so a bar under a sheet is not hovered
+        // and leaves the drag to the bar on top; claiming it is what keeps the
+        // pan from scrolling the content instead.
+        window.on_mouse_event({
+            let handle = handle.clone();
+            let hitbox = hitbox.clone();
+            move |event: &TouchDragEvent, phase, window, cx| {
+                if !phase.bubble() {
+                    return;
+                }
+
+                if event.phase == TouchPhase::Started {
+                    if !hitbox.is_hovered(window) {
+                        return;
+                    }
+
+                    let local = event.start_position.y - hitbox.bounds.origin.y;
+                    if local < start || local > start + length {
+                        return;
+                    }
+
+                    GRAB.with(|grab| grab.borrow_mut().insert(id, local - start));
+                    handle.start_drag();
+                    window.prevent_default();
+                    cx.notify(view);
+                    return;
+                }
+
+                let Some(grab) = GRAB.with(|grab| grab.borrow().get(id).copied()) else {
+                    return;
+                };
+
+                match event.phase {
+                    TouchPhase::Moved => {
+                        let local = event.position.y - hitbox.bounds.origin.y;
+                        handle.set_offset(offset(
+                            handle.offset(),
+                            local,
+                            grab,
+                            inset,
+                            travel,
+                            extent,
+                        ));
+                        window.prevent_default();
+                        cx.notify(view);
+                    }
+                    TouchPhase::Ended | TouchPhase::Cancelled => {
+                        GRAB.with(|grab| grab.borrow_mut().remove(id));
+                        handle.end_drag();
+                        cx.notify(view);
+                    }
+                    TouchPhase::Started => {}
                 }
             }
         });
