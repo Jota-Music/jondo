@@ -248,8 +248,10 @@ impl Jondo {
             Ok(stream) => {
                 let linked = song.video().unwrap_or_default().to_owned();
                 self.player.update(cx, |player, _| {
-                    if let Some(current) = player.queue.current_mut() {
-                        current.video_id = song.video_id.clone();
+                    // The queue keeps the link the round resolved, so a member
+                    // that had not found it learns it from this frame.
+                    if !linked.is_empty() {
+                        player.queue.update_video(&song.id, &linked);
                     }
                     player.prepare(stream, 0.0);
                     // The stream is ready but the room has not released the
@@ -317,8 +319,8 @@ impl Jondo {
                 let target =
                     rooms::project(position_ms, at, playing, self.rooms.read(cx).server_now());
                 self.player.update(cx, |player, _| {
-                    if let Some(current) = player.queue.current_mut() {
-                        current.video_id = song.video_id.clone();
+                    if !linked.is_empty() {
+                        player.queue.update_video(&song.id, &linked);
                     }
                     player.prepare(stream, target);
                 });
