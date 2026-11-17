@@ -6,8 +6,32 @@ use crate::shared::music::domain::Song;
 use crate::shared::storage::links;
 use crate::shared::ui::views::design::color::hex;
 
-use crate::music::player::{parse_repeat, repeat_name, resolve};
+use crate::music::player::{Player, parse_repeat, repeat_name, resolve};
 use crate::shell::app::{Event, Jondo};
+
+/// Every frame names its kind in `t`: the relay dispatches on it and the web
+/// client drops a frame without one, so a control that lost its tag never
+/// reaches the other members.
+fn tagged(mut value: serde_json::Value, kind: &str) -> serde_json::Value {
+    if let Some(object) = value.as_object_mut() {
+        object.insert("t".to_owned(), serde_json::Value::String(kind.to_owned()));
+    }
+
+    value
+}
+
+/// Applies the mode a playback frame carries. Shuffle only moves the flag: a
+/// shuffled queue travels already permuted, so permuting again would give this
+/// member an order nobody else plays.
+fn apply_mode(player: &mut Player, playback: &wire::Playback) {
+    if let Some(on) = playback.shuffle {
+        player.queue.flag_shuffle(on);
+    }
+
+    if let Some(repeat) = playback.repeat.as_deref().and_then(parse_repeat) {
+        player.repeat = repeat;
+    }
+}
 
 impl Jondo {
     pub(crate) fn dial(&mut self, role: Role, code: String, cx: &mut gpui::Context<Self>) {
@@ -67,20 +91,19 @@ impl Jondo {
     }
 
     pub(crate) fn frame(&self, kind: &str, playback: wire::Playback) -> serde_json::Value {
-        let mut value = serde_json::to_value(playback).unwrap_or_default();
-        if let Some(object) = value.as_object_mut() {
-            object.insert("t".to_owned(), serde_json::Value::String(kind.to_owned()));
-        }
-
-        value
+        tagged(serde_json::to_value(playback).unwrap_or_default(), kind)
     }
 
-    pub(crate) fn control(&self, cx: &gpui::App, value: serde_json::Value) {
+    pub(crate) fn control(&self, cx: &mut gpui::App, value: serde_json::Value) {
         if !self.rooms.read(cx).live() {
             return;
         }
 
-        self.send(cx, value);
+        // A control just applied locally must not be undone by the seat
+        // holder's next sync sample: the room waits out the settle window.
+        self.rooms
+            .update(cx, |rooms, _| rooms.last_control = Instant::now());
+        self.send(cx, tagged(value, "control"));
     }
 
     pub(crate) fn request_join(&mut self, cx: &mut gpui::Context<Self>) {
@@ -296,15 +319,7 @@ impl Jondo {
             player.queue.at = playback
                 .index
                 .min(player.queue.songs.len().saturating_sub(1));
-            if let Some(on) = playback.shuffle {
-                player.queue.flag_shuffle(on);
-            }
-
-            if let Some(mode) = playback.repeat.as_deref()
-                && let Some(repeat) = parse_repeat(mode)
-            {
-                player.repeat = repeat;
-            }
+            apply_mode(player, &playback);
 
             match player
                 .queue
@@ -430,6 +445,13 @@ impl Jondo {
         if self.rooms.read(cx).last_control.elapsed() < Duration::from_secs(3) {
             return;
         }
+
+        // The mode rides in every playback feed, so a member that missed the
+        // control still shows the shuffle and repeat the host is playing. It
+        // lands after the settle window: a sample already in flight carries the
+        // mode from before the control and would undo it here.
+        self.player
+            .update(cx, |player, _| apply_mode(player, &playback));
 
         if current != playback.song_id {
             if rooms::now_ms() - self.rooms.read(cx).join_at > 3000 {
@@ -642,3 +664,7 @@ impl Jondo {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "sync.test.rs"]
+mod tests;
