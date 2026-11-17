@@ -661,6 +661,26 @@ fn an_unknown_version_is_refused() {
 }
 
 #[test]
+fn a_null_sequence_reads_as_an_empty_list() {
+    let text = r#"{
+        "version": 1,
+        "playlists": {"items": [{"id": "local:playlist:abc", "songs": null}]},
+        "follows": {"items": null},
+        "saved": {"items": null},
+        "order": [{"scope": "playlists", "ids": null}]
+    }"#;
+
+    let document = Document::parse(text).unwrap();
+    assert!(
+        document.playlists.unwrap().items[0].songs.is_empty(),
+        "a playlist whose songs Jota never filled still reads"
+    );
+    assert!(document.follows.unwrap().items.is_empty());
+    assert!(document.saved.unwrap().items.is_empty());
+    assert!(document.order.unwrap()[0].ids.is_empty());
+}
+
+#[test]
 fn ids_from_another_instance_map_to_one_local_record() {
     assert_eq!(stored_id("local:playlist:abc"), "local:playlist:abc");
     assert_eq!(stored_id("abc"), stored_id("abc"));

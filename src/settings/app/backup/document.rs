@@ -73,9 +73,20 @@ pub(crate) fn version() -> u32 {
     VERSION
 }
 
+/// Jota writes `null` for a sequence it never filled (a playlist whose songs
+/// were not loaded yet), so the document reads it as the empty list instead of
+/// failing the whole file.
+fn list<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    Ok(Option::<Vec<T>>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 #[derive(Serialize, Deserialize, Default)]
 pub(crate) struct Playlists {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     pub(crate) items: Vec<WirePlaylist>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) songs: BTreeMap<String, WireSong>,
@@ -104,7 +115,7 @@ pub(crate) struct WirePlaylist {
     pub(crate) owner: Option<String>,
     #[serde(default, rename = "modifiedAt", skip_serializing_if = "zero")]
     pub(crate) modified_at: i64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     pub(crate) songs: Vec<SongRef>,
 }
 
@@ -130,7 +141,11 @@ pub(crate) struct WireSong {
     pub(crate) broken: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) album: Option<AlbumRef>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "list",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub(crate) artists: Vec<ArtistRef>,
 }
 
@@ -138,7 +153,11 @@ pub(crate) struct WireSong {
 pub(crate) struct WireAlbum {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub(crate) title: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "list",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub(crate) covers: Vec<String>,
     #[serde(default, skip_serializing_if = "zero")]
     pub(crate) year: i64,
@@ -170,7 +189,11 @@ pub(crate) struct ArtistRef {
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub(crate) struct Follows {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "list",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub(crate) items: Vec<FollowEntry>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) removed: BTreeMap<String, i64>,
@@ -192,7 +215,7 @@ pub(crate) struct FollowEntry {
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub(crate) struct Saved {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     pub(crate) items: Vec<SavedEntry>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) removed: BTreeMap<String, i64>,
@@ -228,7 +251,7 @@ pub(crate) struct OrderEntry {
     pub(crate) scope: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub(crate) account: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     pub(crate) ids: Vec<String>,
     #[serde(default)]
     pub(crate) at: i64,
