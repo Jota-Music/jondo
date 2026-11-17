@@ -18,6 +18,7 @@ mod surface;
 mod switch;
 pub mod tab;
 pub mod text;
+pub mod tip;
 
 pub use layout::{ambient, column, narrow, page, panel, set_ambient, set_narrow};
 pub use surface::surface;

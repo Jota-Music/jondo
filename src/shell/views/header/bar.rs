@@ -1,6 +1,7 @@
 #[cfg(not(target_os = "android"))]
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
@@ -347,7 +348,7 @@ fn window_control(
         },
         on_click,
     )
-    .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(label).build(window, cx))
+    .tooltip(tip(label))
 }
 
 #[cfg(not(target_os = "android"))]
@@ -390,12 +391,9 @@ fn pin_control(
         },
         on_click,
     )
-    .tooltip(move |window, cx| {
-        gpui_kit::component::tooltip::Tooltip::new(if on {
-            t("Unpin window")
-        } else {
-            t("Pin window")
-        })
-        .build(window, cx)
-    })
+    .tooltip(tip(if on {
+        t("Unpin window")
+    } else {
+        t("Pin window")
+    }))
 }

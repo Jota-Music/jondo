@@ -4,6 +4,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div,
 };
 
+use crate::shared::ui::views::components::tip::tip;
 use gpui_kit::component::input::InputState;
 
 use crate::shared::i18n::t;
@@ -119,7 +120,8 @@ fn source_toggle(
                     brand(Source::YouTube, icon)
                 } else {
                     brand_mono(Source::YouTube, icon, theme::FAINT)
-                }),
+                })
+                .tooltip(tip(t("Search YouTube"))),
         )
         .when(spotify, |this| {
             this.child(
@@ -141,7 +143,8 @@ fn source_toggle(
                         brand(Source::Spotify, icon)
                     } else {
                         brand_mono(Source::Spotify, icon, theme::FAINT)
-                    }),
+                    })
+                    .tooltip(tip(t("Search Spotify"))),
             )
         })
         .child(divider);
@@ -246,13 +249,14 @@ fn pill(
                 .child(field::input(field)),
         );
     if !query.is_empty() {
-        pill = pill.child(div().mr(theme::unit(8.0)).child(button::icon_flat(
+        pill = pill.child(div().mr(theme::unit(8.0)).child(button::icon_named(
             "search-clear",
             icons::X,
             14.0,
             theme::FAINT,
             24.0,
             true,
+            t("Clear"),
             cx.listener(|app, _: &gpui::ClickEvent, window, cx| {
                 app.ui.query.clear();
                 if let Some(field) = app.fields.get("search").cloned() {

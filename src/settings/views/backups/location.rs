@@ -5,7 +5,7 @@ use gpui::{
     div,
 };
 
-use gpui_kit::component::tooltip::Tooltip;
+use crate::shared::ui::views::components::tip::tip;
 
 use crate::settings::domain::SyncStatus;
 use crate::shared::i18n::t;
@@ -59,7 +59,7 @@ pub(super) fn location(folder: &str, name: &str, status: &SyncStatus, syncing: b
     }
 
     let full = folder.to_owned();
-    body = body.tooltip(move |window, cx| Tooltip::new(full.clone()).build(window, cx));
+    body = body.tooltip(tip(full.clone()));
 
     let ran = status.at > 0;
     let saved = if status.read_at > 0 {

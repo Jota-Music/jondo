@@ -7,10 +7,10 @@ use crate::shared::i18n::t;
 use crate::shared::music::domain::Song;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::text;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::Jondo;
-use gpui_kit::component::tooltip::Tooltip;
 
 /// The pill sits this far from the bottom of the list and keeps this much
 /// height. The list reserves that plus a little air, so the last row never
@@ -130,7 +130,7 @@ pub fn pill(
         .block_mouse_except_scroll()
         .hover(|this| this.bg(theme::ZINC_800))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .tooltip(|window, cx| Tooltip::new(t("Jump to current song")).build(window, cx))
+        .tooltip(tip(t("Jump to current song")))
         .child(art)
         .child(
             text::truncated(

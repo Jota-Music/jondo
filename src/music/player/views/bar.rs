@@ -289,7 +289,7 @@ fn controls(
     }
 
     let expanded = narrow && app.ui.player_open;
-    extras = extras.child(button::icon_flat_in(
+    extras = extras.child(button::icon_named_in(
         Scope::Shell,
         "bar-expand",
         if expanded {
@@ -301,6 +301,11 @@ fn controls(
         theme::white(0.6),
         if narrow { 44.0 } else { 40.0 },
         true,
+        if expanded {
+            t("Collapse player")
+        } else {
+            t("Expand player")
+        },
         cx.listener(|app, _: &gpui::ClickEvent, window, cx| {
             if window.viewport_size().width < theme::unit(768.0) {
                 if app.ui.player_open {

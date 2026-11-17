@@ -2,7 +2,7 @@ use gpui::{
     Context, IntoElement, ParentElement, Rgba, StatefulInteractiveElement, Styled, Window, div,
 };
 
-use gpui_kit::component::tooltip::Tooltip;
+use crate::shared::ui::views::components::tip::tip;
 
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
@@ -144,5 +144,5 @@ fn soft_button(
         },
         on_click,
     )
-    .tooltip(move |window, cx| Tooltip::new(label).build(window, cx))
+    .tooltip(tip(label))
 }

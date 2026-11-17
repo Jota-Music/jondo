@@ -5,9 +5,9 @@ use gpui::{
 
 use crate::shared::ui::views::components::hover;
 use crate::shared::ui::views::components::paint::Scope;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
-use gpui_kit::component::tooltip::Tooltip;
 
 use crate::shared::i18n::t;
 
@@ -63,6 +63,7 @@ pub fn reload(
         t("Reload").to_owned().into(),
         true,
     )
+    .tooltip(tip(t("Reload")))
 }
 
 /// The X that dismisses a top banner. Every banner carries the same one, so the
@@ -100,7 +101,7 @@ pub fn dismiss_in(
         },
         on_click,
     )
-    .tooltip(|window, cx| Tooltip::new(t("Dismiss")).build(window, cx))
+    .tooltip(tip(t("Dismiss")))
 }
 
 /// An icon button that carries its hover in the glyph, not a wash behind it.
@@ -163,8 +164,33 @@ pub fn icon_named(
     label: &'static str,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    flat(
+    icon_named_in(
         Scope::Both,
+        id,
+        icon,
+        size,
+        color,
+        button,
+        enabled,
+        label,
+        on_click,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn icon_named_in(
+    scope: Scope,
+    id: impl Into<ElementId>,
+    icon: Icon,
+    size: f32,
+    color: Rgba,
+    button: f32,
+    enabled: bool,
+    label: &'static str,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    flat(
+        scope,
         id,
         icon,
         size,
@@ -219,7 +245,7 @@ pub fn tile(
         named,
         enabled,
     )
-    .tooltip(move |window, cx| Tooltip::new(label.to_owned()).build(window, cx))
+    .tooltip(tip(label.to_owned()))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -260,7 +286,7 @@ fn flat(
         named,
         enabled,
     )
-    .tooltip(move |window, cx| Tooltip::new(label.clone()).build(window, cx))
+    .tooltip(tip(label.clone()))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -324,7 +350,7 @@ pub fn circle_in(
         named,
         enabled,
     )
-    .tooltip(move |window, cx| Tooltip::new(label).build(window, cx))
+    .tooltip(tip(label))
 }
 
 pub fn circle_spinner(diameter: f32, icon_size: f32, fill: Rgba, color: Rgba) -> Div {
@@ -347,6 +373,8 @@ pub fn heart(
     id: impl Into<ElementId>,
     on: bool,
     accent: Rgba,
+    label: &'static str,
+    toggled: &'static str,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> gpui::Stateful<Div> {
     // A finger needs the larger target the phone gives every toolbar button.
@@ -380,9 +408,10 @@ pub fn heart(
             },
             on_click,
         ),
-        if on { t("Unsave") } else { t("Save") }.to_owned().into(),
+        if on { toggled } else { label }.to_owned().into(),
         true,
     )
+    .tooltip(tip(if on { toggled } else { label }))
 }
 
 pub fn spinner(size: f32, color: Rgba) -> impl IntoElement {

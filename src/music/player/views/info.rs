@@ -8,6 +8,7 @@ use crate::music::track::views::credits;
 use crate::shared::i18n::t;
 use crate::shared::kernel::app::format::time;
 use crate::shared::ui::views::components::text;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Drag, Jondo};
@@ -147,5 +148,6 @@ fn youtube_row(app: &mut Jondo, cx: &mut Context<Jondo>) -> AnyElement {
                     .child(icons::icon(icons::EDIT_2, 16.0, theme::white(0.5))),
             )
         })
+        .tooltip(tip(t("Change audio")))
         .into_any_element()
 }

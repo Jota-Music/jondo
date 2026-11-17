@@ -72,13 +72,14 @@ pub fn show(
                 .child(div().w(theme::unit(8.0)))
                 .child(field::input(&state))
                 .when(!query.is_empty(), |this| {
-                    this.child(button::icon_flat(
+                    this.child(button::icon_named(
                         format!("{id}-clear"),
                         icons::X,
                         14.0,
                         theme::FAINT,
                         24.0,
                         true,
+                        t("Clear"),
                         clear,
                     ))
                 }),

@@ -1,3 +1,4 @@
+use crate::shared::ui::views::components::tip::tip;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, ClickEvent, Div, ElementId, Entity, InteractiveElement, MouseButton, ParentElement,
@@ -7,6 +8,8 @@ use gpui_kit::component::input::{Input, InputState};
 
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::button;
+use crate::shared::ui::views::components::hover;
+use crate::shared::ui::views::components::paint::Scope;
 use crate::shared::ui::views::design::{icons, theme};
 
 /// The text input the application draws inside its own box.
@@ -169,45 +172,47 @@ fn boxed(state: &Entity<InputState>, disabled: bool, masked: bool, cx: Option<&A
         .children(eye)
 }
 
-/// The eye that flips a secret field. The 16px glyph sits on a 32px surface so
-/// a thumb finds it, and a tap keeps the caret where it was instead of dropping
-/// the keyboard.
+/// The eye that flips a secret field. It shares the flat glyph a trailing
+/// action uses, so a password and a field with one sit the same distance from
+/// the edge, and a tap keeps the caret where it was instead of dropping the
+/// keyboard.
 pub fn reveal(state: &Entity<InputState>, cx: &App) -> Stateful<Div> {
     let masked = state.read(cx).presentation().is_masked();
     let target = state.clone();
-    div()
-        .id(ElementId::NamedInteger(
-            "secret-reveal".into(),
-            state.entity_id().as_u64(),
-        ))
-        .w(theme::unit(32.0))
-        .h(theme::unit(32.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::unit(6.0))
-        .cursor_pointer()
-        .hover(|style| style.bg(theme::ZINC_800))
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(move |_, window, cx| {
+    let label = if masked {
+        t("Show password")
+    } else {
+        t("Hide password")
+    };
+    hover::hover_in(
+        Scope::Both,
+        ElementId::NamedInteger("secret-reveal".into(), state.entity_id().as_u64()),
+        true,
+        move |fade| {
+            div()
+                .w(theme::unit(28.0))
+                .h(theme::unit(28.0))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(icons::icon(
+                    if masked { icons::EYE } else { icons::EYE_OFF },
+                    16.0,
+                    theme::mix(theme::FAINT, theme::TEXT, fade),
+                ))
+        },
+        move |_, window, cx| {
             target.update(cx, |state, cx| {
                 state.toggle_masked(window, cx);
                 state.focus(window, cx);
             });
-        })
-        .role(gpui::Role::Button)
-        .debug_selector(|| "secret-reveal".to_owned())
-        .aria_label(if masked {
-            t("Show password")
-        } else {
-            t("Hide password")
-        })
-        .child(icons::icon(
-            if masked { icons::EYE } else { icons::EYE_OFF },
-            16.0,
-            theme::FAINT,
-        ))
+        },
+    )
+    .role(gpui::Role::Button)
+    .debug_selector(|| "secret-reveal".to_owned())
+    .aria_label(label)
+    .tooltip(tip(label))
 }
 
 #[cfg(test)]

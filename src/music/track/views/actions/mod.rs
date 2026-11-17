@@ -3,7 +3,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div,
 };
 
-use gpui_kit::component::tooltip::Tooltip;
+use crate::shared::ui::views::components::tip::tip;
 
 use crate::shared::i18n::t;
 use crate::shared::music::domain::{Follow, Playlist, Song, Source};
@@ -502,7 +502,7 @@ where
             16.0,
             theme::mix(theme::MUTED, theme::rgb(0xffffff), fade),
         ))
-        .tooltip(move |window, cx| Tooltip::new(t("More actions")).build(window, cx))
+        .tooltip(tip(t("More actions")))
 }
 
 pub fn page_link(page: &str, id: &str) -> Option<String> {

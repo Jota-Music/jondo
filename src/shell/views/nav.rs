@@ -4,6 +4,8 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div,
 };
 
+use crate::shared::i18n::t;
+use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::{Jondo, Route};
@@ -31,6 +33,7 @@ pub fn nav(app: &mut Jondo, cx: &mut Context<Jondo>, narrow: bool) -> AnyElement
         .child(nav_item(
             "nav-following",
             icons::USERS,
+            t("Following"),
             app.route == Route::Following,
             accent,
             theme::MUTED,
@@ -42,6 +45,7 @@ pub fn nav(app: &mut Jondo, cx: &mut Context<Jondo>, narrow: bool) -> AnyElement
         .child(nav_item(
             "nav-playlists",
             icons::LIST_MUSIC,
+            t("Playlists"),
             matches!(app.route, Route::Home | Route::Playlist(_)),
             accent,
             theme::MUTED,
@@ -53,6 +57,7 @@ pub fn nav(app: &mut Jondo, cx: &mut Context<Jondo>, narrow: bool) -> AnyElement
         .child(nav_item(
             "nav-rooms",
             icons::TURNTABLE,
+            t("Rooms"),
             app.route == Route::Rooms,
             accent,
             room_color,
@@ -67,6 +72,7 @@ pub fn nav(app: &mut Jondo, cx: &mut Context<Jondo>, narrow: bool) -> AnyElement
 fn nav_item(
     id: &'static str,
     icon: icons::Icon,
+    label: &'static str,
     active: bool,
     accent: Rgba,
     idle: Rgba,
@@ -81,7 +87,10 @@ fn nav_item(
         .items_center()
         .justify_center()
         .cursor_pointer()
+        .role(gpui::Role::Button)
+        .aria_label(label)
         .on_click(on_click)
+        .tooltip(tip(label))
         .child(icons::icon(icon, 22.0, if active { accent } else { idle }))
         .when(active, |this| {
             this.child(
