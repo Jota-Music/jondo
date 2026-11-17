@@ -362,7 +362,7 @@ fn content(
         .h_full()
         .min_h(theme::unit(0.0))
         .child(rows)
-        .child(scroll::bar(&scroll))
+        .child(scroll::bar("artist-albums", &scroll))
         .into_any_element();
 
     let toggle = div()

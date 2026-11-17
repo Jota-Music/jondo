@@ -150,6 +150,7 @@ pub fn queue(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
             ))
             .min_h(theme::unit(0.0))
             .id("queue-rows")
+            .debug_selector(|| "queue-body".to_owned())
             .on_click(cx.listener(|app, _: &gpui::ClickEvent, _, cx| {
                 if !app.selection.is_empty() {
                     app.clear_selection();
@@ -163,7 +164,7 @@ pub fn queue(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
                     .pb(theme::unit(gap))
                     .pt(theme::unit(4.0)),
             )
-            .child(scroll::bar(&scroll))
+            .child(scroll::bar("queue", &scroll))
             .children(pill)
             .into_any_element()
     };

@@ -119,7 +119,7 @@ pub fn results(
         .h_full()
         .min_h(theme::unit(0.0))
         .child(rows)
-        .child(scroll::bar(&scroll))
+        .child(scroll::bar("playlist", &scroll))
         .into_any_element()
 }
 

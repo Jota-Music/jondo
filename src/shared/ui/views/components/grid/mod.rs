@@ -184,7 +184,7 @@ fn pane(id: &'static str, scroll: &ScrollHandle, body: AnyElement) -> AnyElement
                 .pb(theme::unit(if super::narrow() { 16.0 } else { 12.0 }))
                 .child(body),
         )
-        .child(scroll::bar(scroll))
+        .child(scroll::bar(id, scroll))
         .into_any_element()
 }
 

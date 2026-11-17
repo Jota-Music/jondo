@@ -70,7 +70,7 @@ pub fn overlay(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) ->
                                 ))),
                         ),
                 )
-                .child(scroll::bar(&scroll)),
+                .child(scroll::bar("player", &scroll)),
         );
 
     sheet::Sheet::new(

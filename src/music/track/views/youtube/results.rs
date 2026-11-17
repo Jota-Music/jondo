@@ -64,7 +64,7 @@ pub(super) fn results(
             .size_full()
             .child(list)
             .child(ScrollableMask::new(Axis::Vertical, &scroll))
-            .child(scroll::bar(&scroll))
+            .child(scroll::bar("youtube-results", &scroll))
             .into_any_element()
     };
 

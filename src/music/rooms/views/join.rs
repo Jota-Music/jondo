@@ -164,7 +164,7 @@ pub(super) fn join_panel(app: &mut Jondo, window: &mut Window, cx: &mut Context<
         .flex_1()
         .min_h(theme::unit(0.0))
         .child(content)
-        .child(scroll::bar(&body_scroll));
+        .child(scroll::bar("rooms-join", &body_scroll));
 
     div()
         .flex()

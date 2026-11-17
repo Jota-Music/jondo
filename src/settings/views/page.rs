@@ -103,7 +103,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> An
                 })
                 .child(page),
         )
-        .child(scroll::bar(&state))
+        .child(scroll::bar("settings", &state))
         .into_any_element()
 }
 

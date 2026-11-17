@@ -154,7 +154,7 @@ pub fn show(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> im
                         }),
                 ),
         )
-        .child(scroll::bar(&body_scroll));
+        .child(scroll::bar("youtube-body", &body_scroll));
 
     let mut footer = div().flex_none().border_t_1().border_color(theme::BORDER);
     if app.preview.video.is_some() {

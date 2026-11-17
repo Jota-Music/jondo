@@ -628,3 +628,130 @@ fn assert_at(actual: gpui::Pixels, design: f32, what: &str) {
         "{what}: expected {expected:?}, got {actual:?}"
     );
 }
+
+
+fn queue_store(count: usize) -> jondo::shared::storage::Store {
+    let mut store = jondo::shared::storage::Store::load();
+    store.queue = (0..count)
+        .map(|index| jondo::shared::music::domain::Song {
+            id: format!("local:track:{index}"),
+            name: format!("Song {index}"),
+            duration: 200,
+            ..Default::default()
+        })
+        .collect();
+    store.queue_index = 0;
+    store
+}
+
+/// A grab takes the thumb where the pointer is, the way a scrollbar is dragged.
+#[gpui::test]
+fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
+    home();
+    let store = queue_store(40);
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        jondo::shared::ui::views::design::theme::install(cx);
+    });
+
+    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    cx.run_until_parked();
+    frame(cx);
+
+    let handle = cx.update(|window, _| window.window_handle());
+    cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+    frame(cx);
+
+    app.update(cx, |app, cx| app.open_queue(cx));
+    frame(cx);
+
+    let content = bounds(cx, "queue-sheet");
+    let body = bounds(cx, "queue-body");
+    let gutter = content.origin.x + content.size.width - gpui::px(7.0);
+    let from = gpui::point(gutter, body.origin.y + gpui::px(20.0));
+    let to = gpui::point(gutter, body.origin.y + gpui::px(200.0));
+
+    cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+    frame(cx);
+
+    let offset = app.update(cx, |app, _| {
+        app.scroll("queue").0.borrow().base_handle.offset().y
+    });
+    assert!(
+        offset < -gpui::px(600.0) && offset > -gpui::px(1200.0),
+        "the drag must follow the pointer, not jump to the end: {offset:?}"
+    );
+
+    // The bar is an overlay on the gutter, so a wheel over it still has to
+    // reach the list under it.
+    cx.simulate_event(gpui::ScrollEvent {
+        position: gpui::point(gutter, body.origin.y + gpui::px(300.0)),
+        delta: gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.0), gpui::px(-400.0))),
+        ..Default::default()
+    });
+    frame(cx);
+
+    let wheeled = app.update(cx, |app, _| {
+        app.scroll("queue").0.borrow().base_handle.offset().y
+    });
+    assert!(
+        wheeled < offset,
+        "the wheel over the bar must still scroll the list: {offset:?} -> {wheeled:?}"
+    );
+}
+
+/// The bar follows the layer it is painted in: a press on the sheet's bar is
+/// not the page's, even when both sit on the same pixels.
+#[gpui::test]
+fn a_sheet_bar_does_not_move_the_page_under_it(cx: &mut TestAppContext) {
+    home();
+    let store = queue_store(40);
+
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        jondo::shared::ui::views::design::theme::install(cx);
+    });
+
+    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    cx.run_until_parked();
+    frame(cx);
+    cx.executor().allow_parking();
+
+    let handle = cx.update(|window, _| window.window_handle());
+    cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+    frame(cx);
+
+    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    cx.run_until_parked();
+    frame(cx);
+
+    app.update(cx, |app, cx| app.open_queue(cx));
+    frame(cx);
+
+    let page = app.update(cx, |app, _| {
+        app.list("settings", 0).scroll_px_offset_for_scrollbar().y
+    });
+
+    let content = bounds(cx, "queue-sheet");
+    let body = bounds(cx, "queue-body");
+    let gutter = content.origin.x + content.size.width - gpui::px(7.0);
+    let from = gpui::point(gutter, body.origin.y + gpui::px(20.0));
+    let to = gpui::point(gutter, body.origin.y + gpui::px(200.0));
+
+    cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+    frame(cx);
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+    frame(cx);
+
+    let after = app.update(cx, |app, _| {
+        app.list("settings", 0).scroll_px_offset_for_scrollbar().y
+    });
+    assert_eq!(page, after, "the page under the sheet must not scroll");
+}

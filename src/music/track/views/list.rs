@@ -130,7 +130,7 @@ pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>, list: List) -> AnyElement 
             .pb(theme::unit(gap))
             .h_full(),
         )
-        .child(scroll::bar(&scroll))
+        .child(scroll::bar("track-list", &scroll))
         .children(pill)
         .into_any_element()
 }

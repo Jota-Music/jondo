@@ -136,7 +136,7 @@ pub fn show(app: &mut Jondo, window: &Window, cx: &mut Context<Jondo>, shelf: Sh
             .min_h(theme::unit(0.0))
             .mr(theme::unit(-REACH))
             .child(rows)
-            .child(scroll::bar(&handle))
+            .child(scroll::bar(key, &handle))
             .into_any_element()
     };
 
