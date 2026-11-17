@@ -3,6 +3,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div,
 };
 
+use crate::shared::ui::views::components::scroll;
 use crate::shared::ui::views::design::theme;
 use crate::shell::app::Jondo;
 use crate::shell::views::sheet;
@@ -38,33 +39,38 @@ pub fn overlay(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) ->
         .min_h(theme::unit(0.0))
         .child(
             div()
-                .id("player-scroll")
-                .w_full()
+                .relative()
                 .flex_1()
                 .min_h(theme::unit(0.0))
-                .overflow_y_scroll()
-                .track_scroll(&scroll)
                 .child(
                     div()
-                        .w_full()
-                        .flex()
-                        .flex_col()
-                        .px(theme::unit(24.0))
-                        .pt(theme::unit(16.0))
-                        .pb(theme::unit(16.0))
-                        .child(div().flex().justify_center().child(disc(
-                            app,
-                            cx,
-                            theme::PLAYER_DISC,
-                            has_song,
-                        )))
-                        .child(div().pt(theme::unit(16.0)).child(info(
-                            app,
-                            cx,
-                            has_song,
-                            viewport.width.as_f32(),
-                        ))),
-                ),
+                        .id("player-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(&scroll)
+                        .child(
+                            div()
+                                .w_full()
+                                .flex()
+                                .flex_col()
+                                .px(theme::unit(24.0))
+                                .pt(theme::unit(16.0))
+                                .pb(theme::unit(16.0))
+                                .child(div().flex().justify_center().child(disc(
+                                    app,
+                                    cx,
+                                    theme::PLAYER_DISC,
+                                    has_song,
+                                )))
+                                .child(div().pt(theme::unit(16.0)).child(info(
+                                    app,
+                                    cx,
+                                    has_song,
+                                    viewport.width.as_f32(),
+                                ))),
+                        ),
+                )
+                .child(scroll::bar(&scroll)),
         );
 
     sheet::Sheet::new(

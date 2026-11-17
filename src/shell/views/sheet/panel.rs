@@ -34,6 +34,7 @@ pub struct Sheet {
     max_height: Option<f32>,
     close: Close,
     at_top: Option<Rc<dyn Fn() -> bool>>,
+    autofocus: bool,
     body: AnyElement,
 }
 
@@ -54,6 +55,7 @@ impl Sheet {
             max_height: None,
             close: Rc::new(close),
             at_top: None,
+            autofocus: true,
             body: body.into_any_element(),
         }
     }
@@ -86,6 +88,14 @@ impl Sheet {
         self
     }
 
+    /// Whether the sheet takes the focus on its first frame. A form whose own
+    /// field opens ready to type turns it off: the trap still cycles Tab, but
+    /// the field keeps the caret it asked for.
+    pub fn autofocus(mut self, on: bool) -> Self {
+        self.autofocus = on;
+        self
+    }
+
     pub fn show(self, window: &mut Window, cx: &mut Context<Jondo>) -> AnyElement {
         let viewport = window.viewport_size();
         let screen_width = viewport.width.as_f32();
@@ -99,14 +109,14 @@ impl Sheet {
             0.0
         };
 
-        let max_height = self.max_height.unwrap_or_else(|| {
-            if mobile {
-                (screen_height * 0.7)
-                    .min(screen_height - clearance - 16.0)
-                    .max(160.0)
-            } else {
-                screen_height * 0.85
-            }
+        let stage = crate::shell::views::layouts::stage(window);
+        let max_height = self.max_height.map(theme::unit).unwrap_or_else(|| {
+            gpui::px(fit(
+                screen_height,
+                stage,
+                theme::unit(clearance).as_f32(),
+                mobile,
+            ))
         });
         let width = (screen_width - 32.0).min(self.width);
 
@@ -140,7 +150,9 @@ impl Sheet {
             .clone();
         if !state.focused {
             state.focused = true;
-            focus.focus(window, cx);
+            if self.autofocus {
+                focus.focus(window, cx);
+            }
         }
 
         let pulled = state.active && state.offset > 0.0;
@@ -369,13 +381,14 @@ impl Sheet {
         let mut panel = div()
             .relative()
             .w_full()
+            .debug_selector(|| "sheet-panel".to_owned())
             .cursor(cursor)
             .when(!mobile, move |this| this.top(gpui::px(top)))
             .when(mobile, |this| {
                 this.max_w(theme::unit(self.width.min(theme::CONTENT_WIDTH)))
             })
             .when(!mobile, |this| this.w(theme::unit(width)))
-            .max_h(theme::unit(max_height))
+            .max_h(max_height)
             .flex()
             .flex_col()
             .overflow_hidden()
@@ -622,4 +635,38 @@ impl Sheet {
 
         (top, scrim, fade, animating)
     }
+}
+
+/// The tallest a sheet may be: a phone keeps a slice of the page visible, a
+/// desktop dialog a smaller one, and neither may pass the strip the shell
+/// leaves for it, which the keyboard shrinks without resizing the window.
+/// Every length here is a window pixel: the viewport and the strip are already
+/// measured, so they must not ride the theme scale once more.
+pub(super) fn fit(screen: f32, stage: f32, clearance: f32, mobile: bool) -> f32 {
+    let margin = theme::unit(16.0).as_f32();
+    let floor = theme::unit(160.0).as_f32();
+    let available = (stage - clearance - margin).max(0.0);
+    if mobile {
+        (screen * 0.7).min(available).max(floor.min(available))
+    } else {
+        (screen * 0.85).min(available)
+    }
+}
+
+/// The height a sheet's body can use. A caller that sizes a list to fill the
+/// sheet (the queue) asks for this instead of guessing from the window.
+pub(crate) fn space(window: &Window, mobile: bool, bar: bool) -> f32 {
+    let viewport = window.viewport_size();
+    let clearance = if mobile && bar {
+        theme::unit(BAR).as_f32()
+    } else {
+        0.0
+    };
+    let stage = crate::shell::views::layouts::stage(window);
+    let handle = if mobile {
+        theme::unit(CLOSE_TOP + CLOSE_SIZE).as_f32()
+    } else {
+        0.0
+    };
+    (fit(viewport.height.as_f32(), stage, clearance, mobile) - handle).max(0.0)
 }

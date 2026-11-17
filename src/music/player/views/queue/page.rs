@@ -119,7 +119,8 @@ pub fn queue(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
             )
             .into_any_element()
     } else {
-        let limit = window.viewport_size().height.as_f32() * 0.7 - HEADER;
+        let limit =
+            (sheet::space(window, narrow, has_song) - theme::unit(HEADER).as_f32()).max(0.0);
         let pill = away.and_then(|above| {
             let song = app.player.read(cx).queue.songs.get(current)?.clone();
             Some(
@@ -142,7 +143,11 @@ pub fn queue(app: &mut Jondo, window: &mut Window, cx: &mut Context<Jondo>) -> A
 
         div()
             .relative()
-            .h(theme::unit((count as f32 * ROW).max(FLOOR).min(limit)))
+            .h(gpui::px(
+                (count as f32 * theme::unit(ROW).as_f32())
+                    .max(theme::unit(FLOOR).as_f32())
+                    .min(limit),
+            ))
             .min_h(theme::unit(0.0))
             .id("queue-rows")
             .on_click(cx.listener(|app, _: &gpui::ClickEvent, _, cx| {

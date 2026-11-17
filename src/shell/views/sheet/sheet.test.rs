@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use gpui::ElementId;
 
 use super::drag::*;
+use super::panel::fit;
 use super::state::*;
 use super::{CLOSE, MIN_SETTLE};
 
@@ -11,6 +12,19 @@ fn drawer_curve_starts_and_ends_where_it_should() {
     assert!(bezier(0.0, 0.32, 0.72, 0.0, 1.0).abs() < 0.01);
     assert!(bezier(1.0, 0.32, 0.72, 0.0, 1.0) > 0.99);
     assert!(bezier(0.5, 0.32, 0.72, 0.0, 1.0) > 0.5);
+}
+
+#[test]
+fn a_sheet_never_grows_past_the_strip_it_is_drawn_on() {
+    // A tall phone keeps the 70% that leaves the page visible behind it.
+    assert_eq!(fit(844.0, 700.0, 0.0, true), 844.0 * 0.7);
+    // The keyboard shrinks the strip without the window changing: the sheet
+    // takes what is left above it instead of overflowing the top.
+    assert_eq!(fit(844.0, 360.0, 80.0, true), 360.0 - 80.0 - 16.0);
+    // Even under the 160px floor the sheet stays inside the strip.
+    assert_eq!(fit(844.0, 120.0, 0.0, true), 104.0);
+    // A desktop dialog never passes the strip either.
+    assert_eq!(fit(1000.0, 300.0, 0.0, false), 284.0);
 }
 
 #[test]

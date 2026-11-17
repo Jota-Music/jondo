@@ -5,5 +5,6 @@ pub mod menu;
 pub mod nav;
 pub mod page;
 pub mod sheet;
+pub mod shelf;
 pub mod toolbar;
 pub mod update;

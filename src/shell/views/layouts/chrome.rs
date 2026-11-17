@@ -56,6 +56,20 @@ pub fn keyboard(window: &Window) -> f32 {
     (bottom - system_bottom(f32::from(viewport.width), bottom)).max(0.0)
 }
 
+/// The strip sheets are laid over: the shell between the header and the phone
+/// navigation, inside the safe area. The keyboard shrinks that strip, so a
+/// sheet sized against the window instead overflows it.
+pub fn stage(window: &Window) -> f32 {
+    let (top, bottom, _, _) = safe_area();
+    let viewport = window.viewport_size();
+    let narrow = viewport.width < theme::unit(768.0);
+    let nav = if narrow { theme::NAV_HEIGHT } else { 0.0 };
+
+    (viewport.height - theme::unit(top + theme::HEADER_HEIGHT) - theme::unit(bottom + nav))
+        .as_f32()
+        .max(0.0)
+}
+
 pub(super) fn safe_area() -> (f32, f32, f32, f32) {
     #[cfg(target_os = "android")]
     {

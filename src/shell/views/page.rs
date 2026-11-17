@@ -5,6 +5,7 @@ use gpui::{
 };
 
 use crate::music::track::views::actions as track_actions;
+use crate::shared::i18n::t;
 use crate::shared::music::domain::Playlist;
 use crate::shared::music::views::cover;
 use crate::shared::ui::views::components::{self, button, text};
@@ -90,6 +91,8 @@ pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>, header: Header<'_>) -> Any
             "page-save",
             on,
             app.accent,
+            t("Save"),
+            t("Unsave"),
             cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
                 app.toggle_saved(&save, cx);
                 cx.notify();
@@ -103,6 +106,8 @@ pub fn show(app: &mut Jondo, cx: &mut Context<Jondo>, header: Header<'_>) -> Any
             "page-follow",
             on,
             app.accent,
+            t("Follow"),
+            t("Unfollow"),
             cx.listener(move |app, _: &gpui::ClickEvent, _, cx| {
                 app.toggle_follow(&follow, cx);
                 cx.notify();
@@ -222,15 +227,46 @@ pub fn grid(
     count: usize,
     build: impl Fn(&mut Jondo, &mut Context<Jondo>, usize) -> Option<AnyElement> + 'static,
 ) -> AnyElement {
+    let height = if grid { cover::tile_height(cell) } else { 52.0 };
+    let bottom = if components::grid::narrow(window) {
+        16.0
+    } else {
+        12.0
+    };
+    grid_at(
+        cx,
+        window,
+        id,
+        scroll,
+        grid,
+        height,
+        count,
+        (components::grid::left(), components::grid::gutter(), bottom),
+        build,
+    )
+}
+
+/// The same rows for a card that names its own height: a shelf whose labels run
+/// to another line keeps that line's box instead of borrowing the artwork's.
+/// The insets are the caller's, because a padded shelf already carries the ones
+/// its bar and its cards share.
+#[allow(clippy::too_many_arguments)]
+pub fn grid_at(
+    cx: &mut Context<Jondo>,
+    window: &Window,
+    id: impl Into<gpui::ElementId>,
+    scroll: &gpui::UniformListScrollHandle,
+    grid: bool,
+    height: f32,
+    count: usize,
+    insets: (f32, f32, f32),
+    build: impl Fn(&mut Jondo, &mut Context<Jondo>, usize) -> Option<AnyElement> + 'static,
+) -> AnyElement {
+    let (left, right, bottom) = insets;
     let gap = components::grid::gap(window);
     let columns = if grid { 3 } else { 1 };
-    let row_height = if grid {
-        cover::tile_height(cell) + gap
-    } else {
-        52.0
-    };
+    let row_height = if grid { height + gap } else { height };
     let total_rows = count.div_ceil(columns);
-    let narrow = components::grid::narrow(window);
     let entity = cx.entity();
 
     uniform_list(id, total_rows, move |range, _window, cx| {
@@ -252,9 +288,9 @@ pub fn grid(
             .collect()
     })
     .track_scroll(scroll)
-    .pl(theme::unit(components::grid::left()))
-    .pr(theme::unit(components::grid::gutter()))
-    .pb(theme::unit(if narrow { 16.0 } else { 12.0 }))
+    .pl(theme::unit(left))
+    .pr(theme::unit(right))
+    .pb(theme::unit(bottom))
     .h_full()
     .into_any_element()
 }

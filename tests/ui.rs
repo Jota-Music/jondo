@@ -523,9 +523,9 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
     );
 }
 
-/// The phone frame is Jota's: the page heads carry 12, the shelf hangs its
-/// cards on 8, and settings uses its own 16. The shell must not add an inset of
-/// its own on top of any of them.
+/// The phone frame is Jota's: the page heads carry 12, the shelf pads its bar
+/// and its cards together on that same 12, and settings uses its own 16. The
+/// shell must not add an inset of its own on top of any of them.
 #[gpui::test]
 fn the_phone_page_keeps_jotas_insets(cx: &mut TestAppContext) {
     home();
@@ -563,7 +563,7 @@ fn the_phone_page_keeps_jotas_insets(cx: &mut TestAppContext) {
     let card = cx
         .debug_bounds(&*Box::leak(format!("playlist-card-{id}").into_boxed_str()))
         .expect("the shelf must paint the playlist it holds");
-    assert_at(card.origin.x, 8.0, "the shelf's pl-2");
+    assert_at(card.origin.x, 12.0, "the shelf's own padding");
 
     cx.executor().allow_parking();
     app.update(cx, |app, cx| app.open(Route::Settings, cx));

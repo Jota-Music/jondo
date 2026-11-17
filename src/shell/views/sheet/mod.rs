@@ -13,6 +13,7 @@ use crate::shared::ui::views::design::theme;
 pub use drag::leftover;
 pub use header::{Header, header};
 pub use panel::Sheet;
+pub(crate) use panel::space;
 
 pub const DURATION: Duration = Duration::from_millis(300);
 const EXIT: Duration = Duration::from_millis(250);
