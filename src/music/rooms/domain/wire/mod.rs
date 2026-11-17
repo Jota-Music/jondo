@@ -26,9 +26,15 @@ pub struct WireSong {
     pub album: Album,
     #[serde(default, deserialize_with = "artists")]
     pub artists: Vec<Artist>,
-    #[serde(default, rename = "youtubeId")]
+    #[serde(default, rename = "youtubeId", skip_serializing_if = "Option::is_none")]
     pub youtube_id: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        rename = "playlistId",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub playlist_id: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub broken: bool,
 }
 
@@ -50,18 +56,26 @@ pub struct Album {
     pub url: String,
     #[serde(default, deserialize_with = "strings")]
     pub covers: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub year: u32,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Artist {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source: String,
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 fn album<'de, D>(deserializer: D) -> Result<Album, D::Error>
@@ -231,7 +245,7 @@ impl From<&Song> for WireSong {
             id: song.id.clone(),
             name: song.name.clone(),
             duration: song.duration,
-            url: String::new(),
+            url: song_url(song),
             share: Share {
                 id: share_id(song),
                 url: share_url(song),
@@ -239,9 +253,13 @@ impl From<&Song> for WireSong {
             album: Album {
                 id: public(&album_id),
                 title: song.album.clone(),
-                url: String::new(),
+                url: if song.source == Source::Spotify {
+                    public(&album_id)
+                } else {
+                    String::new()
+                },
                 covers: cover.into_iter().collect(),
-                year: 0,
+                year: song.album_year,
             },
             artists: song
                 .artists
@@ -255,6 +273,7 @@ impl From<&Song> for WireSong {
                 })
                 .collect(),
             youtube_id: song.video().map(str::to_owned),
+            playlist_id: song.playlist_id.clone().filter(|id| !id.is_empty()),
             broken: song.broken,
         }
     }
@@ -291,13 +310,16 @@ impl From<WireSong> for Song {
             album: song.album.title,
             album_id: (!song.album.id.is_empty()).then(|| stored(&song.album.id)),
             album_year: song.album.year,
-            playlist_id: None,
+            playlist_id: song
+                .playlist_id
+                .filter(|id| !id.is_empty())
+                .map(|id| id::playlist(&id)),
             artist_ids,
             cover: song.album.covers.into_iter().next(),
             duration: song.duration,
             source,
             video_id: youtube_id,
-            uri: None,
+            uri: (!song.url.is_empty()).then_some(song.url),
             broken: song.broken,
         }
     }
@@ -376,16 +398,20 @@ pub fn unwrap_songs(items: Vec<WireSong>) -> Vec<Song> {
     items.into_iter().map(Song::from).collect()
 }
 
-fn share_id(song: &Song) -> String {
+fn song_url(song: &Song) -> String {
     if let Some(video) = song.video() {
-        return video.to_owned();
+        return format!("https://www.youtube.com/watch?v={video}");
     }
 
-    song.id
-        .split(':')
-        .next_back()
-        .unwrap_or(song.id.as_str())
-        .to_owned()
+    song.uri.clone().unwrap_or_else(|| song.id.clone())
+}
+
+fn share_id(song: &Song) -> String {
+    if let Some(video) = song.video() {
+        return format!("youtube:track:{video}");
+    }
+
+    song.id.clone()
 }
 
 fn share_url(song: &Song) -> String {
