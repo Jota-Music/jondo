@@ -289,7 +289,10 @@ pub(super) fn record(store: &mut Store, stats: &Stats, fresh: bool, written: boo
 }
 
 pub(super) fn problem(store: &mut Store, error: &str) {
-    log::warn!("backup: {error}");
+    if store.sync_status.problem != error {
+        log::warn!("backup: {error}");
+    }
+
     store.sync_status.at = crate::shared::kernel::app::clock::now_ms();
     store.sync_status.problem = error.to_owned();
 }
