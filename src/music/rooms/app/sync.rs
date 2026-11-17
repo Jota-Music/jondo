@@ -168,6 +168,23 @@ impl Jondo {
 
         let songs = self.player.read(cx).queue.songs.clone();
 
+        // A room that never received a queue has no base for an incremental
+        // edit: the first local change has to travel whole.
+        if self.rooms.read(cx).last_queue.is_empty() {
+            self.broadcast_queue(cx);
+            return;
+        }
+
+        // A revision can move for something the wire never carries (a video the
+        // room already knows, an index jump). Re-sending the queue for one of
+        // those is noise, so only a real difference travels.
+        if crate::music::player::domain::queue::shared(&self.rooms.read(cx).last_queue, &songs) {
+            self.rooms
+                .update(cx, |rooms, _| rooms.queue_revision = revision);
+            self.rooms.update(cx, |rooms, _| rooms.last_queue = songs);
+            return;
+        }
+
         // One added song or one resolved video travels as a control op, so a
         // peer keeps its queue object instead of rebuilding the list; anything
         // structural still travels whole and refreshes the relay's join cache.
@@ -217,6 +234,13 @@ impl Jondo {
         let index = current
             .and_then(|id| songs.iter().position(|song| song.id == id))
             .unwrap_or_else(|| at.min(songs.len().saturating_sub(1)));
+        // The relay echoes the queue a member already holds: replacing it for a
+        // list the room already is would only rewrite the cache and repaint.
+        if crate::music::player::domain::queue::shared(&self.player.read(cx).queue.songs, &songs) {
+            self.sync_room_queue(cx);
+            return;
+        }
+
         self.player.update(cx, |player, _| {
             player.queue.replace(songs, index);
             player.duration = player
@@ -259,7 +283,6 @@ impl Jondo {
             player.error = None;
             player.round();
         });
-        self.broadcast_queue(cx);
         let (at, shuffle, repeat) = {
             let player = self.player.read(cx);
             (
@@ -340,6 +363,9 @@ impl Jondo {
             }
         });
 
+        // The round announced this queue; echoing it back would duplicate the
+        // rows on every other member, so it counts as already shared.
+        self.sync_room_queue(cx);
         self.library_changed(cx);
         let generation = playback
             .generation
@@ -563,10 +589,13 @@ impl Jondo {
         } else if let Some(queue) = queue.clone() {
             self.apply_queue(queue, cx);
         } else {
-            // A room with no cached queue does not inherit ours by accident:
-            // remember the local queue as already sent so the first tick does
-            // not push a whole snapshot into the room.
-            self.sync_room_queue(cx);
+            // The room has no queue to adopt, so ours is not its base either:
+            // the first local edit travels whole, the way the web client sends
+            // it, instead of as an increment over a list nobody else has.
+            self.rooms.update(cx, |rooms, _| rooms.last_queue.clear());
+            let revision = self.player.read(cx).queue.revision;
+            self.rooms
+                .update(cx, |rooms, _| rooms.queue_revision = revision);
         }
 
         if self.rooms.read(cx).role == Role::Host && self.player.read(cx).current().is_some() {
@@ -604,23 +633,6 @@ impl Jondo {
             return;
         }
 
-        self.player.update(cx, |player, _| {
-            if let Some(on) = state.shuffle {
-                player.queue.flag_shuffle(on);
-            }
-
-            if let Some(mode) = state.repeat.as_deref()
-                && let Some(repeat) = parse_repeat(mode)
-            {
-                player.repeat = repeat;
-            }
-
-            player.queue.at = state.index.min(player.queue.songs.len().saturating_sub(1));
-            if let (id, Some(video)) = (state.song_id.as_str(), state.youtube_id.as_deref()) {
-                player.queue.update_video(id, video);
-            }
-        });
-
         let song = state.song.clone().map(Song::from).or_else(|| {
             let id = state.song_id.clone();
             self.player
@@ -638,6 +650,38 @@ impl Jondo {
                 .update(cx, |rooms, _| rooms.round_deadline = None);
             return;
         };
+
+        self.player.update(cx, |player, _| {
+            apply_mode(player, &state);
+
+            // The room is playing this song, so its row is the one under the
+            // playhead. A cached queue can be older than the track on air, and
+            // then the announced index points at another song: the position is
+            // taken from the id, and a song the list lacks is adopted.
+            match player
+                .queue
+                .songs
+                .iter()
+                .position(|item| item.id == song.id)
+            {
+                Some(index) => player.queue.at = index,
+                None => {
+                    let index = state.index.min(player.queue.songs.len());
+                    player.queue.insert(vec![song.clone()], index);
+                    player.queue.at = index.min(player.queue.songs.len().saturating_sub(1));
+                }
+            }
+
+            if let Some(video) = state.youtube_id.as_deref()
+                && !video.is_empty()
+            {
+                player.queue.update_video(&song.id, video);
+            }
+        });
+        // The snapshot is the room's own queue: echoing the adopted row back
+        // would add it again on the member that announced it.
+        self.sync_room_queue(cx);
+        self.library_changed(cx);
 
         self.rooms.update(cx, |rooms, _| rooms.pending_start = true);
         self.rooms.update(cx, |rooms, _| {
