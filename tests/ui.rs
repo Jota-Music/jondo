@@ -9,7 +9,8 @@ use std::path::PathBuf;
 
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::shell::app::{Jondo, Route};
+use jondo::app::Route;
+use jondo::app::views::App;
 
 /// A home under the temporary folder, pinned once for the whole binary.
 fn home() -> PathBuf {
@@ -49,7 +50,7 @@ fn the_shell_paints_on_a_fresh_home(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -67,7 +68,7 @@ fn the_player_bar_shows_without_a_song(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -87,7 +88,7 @@ fn the_search_panel_opens_from_the_header(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -113,7 +114,7 @@ fn the_create_sheet_opens_from_the_local_shelf(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -135,7 +136,7 @@ fn the_queue_opens_from_the_keyboard(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -159,12 +160,12 @@ fn opening_the_queue_queues_its_scroll(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
-    let scroll = app.update(cx, |app, _| app.scroll("queue"));
+    app.update(cx, |this, cx| this.open_queue(cx));
+    let scroll = app.update(cx, |this, _| this.scroll("queue"));
 
     assert!(
         scroll.0.borrow().deferred_scroll_to_item.is_some(),
@@ -177,7 +178,7 @@ fn the_queue_numbers_stay_on_one_line(cx: &mut TestAppContext) {
     home();
     let mut store = jondo::shared::storage::Store::load();
     store.queue = (0..1200)
-        .map(|index| jondo::shared::music::domain::Song {
+        .map(|index| jondo::music::domain::Song {
             id: format!("spotify:track:{index}"),
             ..Default::default()
         })
@@ -189,11 +190,11 @@ fn the_queue_numbers_stay_on_one_line(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -218,7 +219,7 @@ fn the_shell_keeps_its_layout(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -262,16 +263,16 @@ fn a_long_local_shelf_virtualizes_its_rows(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
-    app.update(cx, |app, cx| {
+    app.update(cx, |this, cx| {
         for index in 0..30 {
-            app.create_playlist(&format!("Mix {index}"), cx);
+            this.create_playlist(&format!("Mix {index}"), cx);
         }
 
-        app.open(Route::Home, cx);
+        this.open(Route::Home, cx);
         cx.notify();
     });
     cx.run_until_parked();
@@ -282,7 +283,7 @@ fn a_long_local_shelf_virtualizes_its_rows(cx: &mut TestAppContext) {
         "the shelf must paint its virtualized rows"
     );
 
-    let scroll = app.update(cx, |app, _| app.scroll("shelf"));
+    let scroll = app.update(cx, |this, _| this.scroll("shelf"));
     assert!(
         scroll.0.borrow().base_handle.max_offset().y > gpui::px(0.0),
         "thirty playlists must overflow the shelf viewport"
@@ -302,7 +303,7 @@ fn a_long_settings_page_virtualizes_its_sections(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
 
     // Opening Settings scans the browsers on the blocking pool, and a worker
@@ -313,7 +314,7 @@ fn a_long_settings_page_virtualizes_its_sections(cx: &mut TestAppContext) {
     cx.simulate_window_resize(handle, gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    app.update(cx, |this, cx| this.open(Route::Settings, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -353,7 +354,7 @@ fn a_long_settings_page_virtualizes_its_sections(cx: &mut TestAppContext) {
 fn the_glow_reaches_the_player(cx: &mut TestAppContext) {
     home();
     let mut store = jondo::shared::storage::Store::load();
-    store.queue = vec![jondo::shared::music::domain::Song {
+    store.queue = vec![jondo::music::domain::Song {
         id: "spotify:track:one".to_owned(),
         ..Default::default()
     }];
@@ -364,7 +365,7 @@ fn the_glow_reaches_the_player(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (_app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -390,7 +391,7 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
 
     let handle = cx.update(|window, _| window.window_handle());
@@ -409,7 +410,7 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
     // Settings scans the browsers on the blocking pool when it opens, so the
     // frame needs the parking mode the other settings test uses.
     cx.executor().allow_parking();
-    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    app.update(cx, |this, cx| this.open(Route::Settings, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -462,7 +463,9 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
     // store, and the number on screen is left untouched.
     click(cx, "visuals-glow-input");
     let field = cx.update(|window, cx| {
-        app.update(cx, |app, cx| app.field("visuals-glow", "", "", window, cx))
+        app.update(cx, |this, cx| {
+            this.field("visuals-glow", "", "", window, cx)
+        })
     });
     assert_eq!(
         field.read_with(cx, |state, _| state.selected_text().to_string()),
@@ -472,13 +475,13 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("a");
     cx.run_until_parked();
     assert_eq!(
-        app.read_with(cx, |app, cx| app.value("visuals-glow", cx)),
+        app.read_with(cx, |this, cx| this.value("visuals-glow", cx)),
         before.to_string(),
         "a letter must not reach the field"
     );
 
-    app.update(cx, |app, cx| {
-        app.set_backdrop(false, cx);
+    app.update(cx, |this, cx| {
+        this.set_backdrop(false, cx);
         cx.notify();
     });
     frame(cx);
@@ -508,9 +511,9 @@ fn the_ambient_background_switch_persists(cx: &mut TestAppContext) {
 
     // The two knobs are percentages over the same store: each one holds the
     // range its field reads well in, so no keystroke can paint a glow away.
-    app.update(cx, |app, cx| {
-        app.set_glow(90, cx);
-        app.set_mote(1, cx);
+    app.update(cx, |this, cx| {
+        this.set_glow(90, cx);
+        this.set_mote(1, cx);
         cx.notify();
     });
     frame(cx);
@@ -536,17 +539,17 @@ fn the_phone_page_keeps_jotas_insets(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
 
     let handle = cx.update(|window, _| window.window_handle());
     cx.simulate_window_resize(handle, gpui::size(gpui::px(390.0), gpui::px(844.0)));
 
-    let id = app.update(cx, |app, cx| {
-        app.create_playlist("Mix", cx);
-        app.open(Route::Home, cx);
+    let id = app.update(cx, |this, cx| {
+        this.create_playlist("Mix", cx);
+        this.open(Route::Home, cx);
         cx.notify();
-        app.local_playlists()
+        this.local_playlists()
             .first()
             .expect("the playlist must be in the store")
             .id
@@ -566,7 +569,7 @@ fn the_phone_page_keeps_jotas_insets(cx: &mut TestAppContext) {
     assert_at(card.origin.x, 12.0, "the shelf's own padding");
 
     cx.executor().allow_parking();
-    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    app.update(cx, |this, cx| this.open(Route::Settings, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -584,7 +587,7 @@ fn a_phone_track_list_runs_edge_to_edge(cx: &mut TestAppContext) {
     store.playlists.push(jondo::shared::storage::LocalPlaylist {
         id: "local:one".to_owned(),
         name: "Mix".to_owned(),
-        songs: vec![jondo::shared::music::domain::Song {
+        songs: vec![jondo::music::domain::Song {
             id: "spotify:track:one".to_owned(),
             name: "One".to_owned(),
             ..Default::default()
@@ -598,13 +601,13 @@ fn a_phone_track_list_runs_edge_to_edge(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
 
     let handle = cx.update(|window, _| window.window_handle());
     cx.simulate_window_resize(handle, gpui::size(gpui::px(390.0), gpui::px(844.0)));
-    app.update(cx, |app, cx| {
-        app.open(Route::Playlist("local:one".to_owned()), cx)
+    app.update(cx, |this, cx| {
+        this.open(Route::Playlist("local:one".to_owned()), cx)
     });
     cx.run_until_parked();
     frame(cx);
@@ -612,7 +615,7 @@ fn a_phone_track_list_runs_edge_to_edge(cx: &mut TestAppContext) {
     let row = bounds(cx, "song-row-0");
     assert_at(row.origin.x, 0.0, "the track row's page edge");
     let right = row.origin.x + row.size.width;
-    let gutter = gpui::px(390.0) - jondo::shared::ui::views::design::theme::unit(16.0);
+    let gutter = gpui::px(390.0) - gpui::px(16.0);
     assert!(
         (right.as_f32() - gutter.as_f32()).abs() < 0.5,
         "the track row ends on the panel's pr-4 gutter: expected {gutter:?}, got {right:?}"
@@ -620,20 +623,19 @@ fn a_phone_track_list_runs_edge_to_edge(cx: &mut TestAppContext) {
 }
 
 /// Layout snaps to device pixels, so a design offset lands within half of one
-/// of `theme::unit`'s value.
+/// of a design pixel.
 fn assert_at(actual: gpui::Pixels, design: f32, what: &str) {
-    let expected = jondo::shared::ui::views::design::theme::unit(design);
+    let expected = gpui::px(design);
     assert!(
         (actual.as_f32() - expected.as_f32()).abs() < 0.5,
         "{what}: expected {expected:?}, got {actual:?}"
     );
 }
 
-
 fn queue_store(count: usize) -> jondo::shared::storage::Store {
     let mut store = jondo::shared::storage::Store::load();
     store.queue = (0..count)
-        .map(|index| jondo::shared::music::domain::Song {
+        .map(|index| jondo::music::domain::Song {
             id: format!("local:track:{index}"),
             name: format!("Song {index}"),
             duration: 200,
@@ -655,7 +657,7 @@ fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -663,7 +665,7 @@ fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
 
     let content = bounds(cx, "queue-sheet");
@@ -679,8 +681,8 @@ fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
     frame(cx);
 
-    let offset = app.update(cx, |app, _| {
-        app.scroll("queue").0.borrow().base_handle.offset().y
+    let offset = app.update(cx, |this, _| {
+        this.scroll("queue").0.borrow().base_handle.offset().y
     });
     assert!(
         offset < -gpui::px(600.0) && offset > -gpui::px(1200.0),
@@ -696,8 +698,8 @@ fn dragging_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     });
     frame(cx);
 
-    let wheeled = app.update(cx, |app, _| {
-        app.scroll("queue").0.borrow().base_handle.offset().y
+    let wheeled = app.update(cx, |this, _| {
+        this.scroll("queue").0.borrow().base_handle.offset().y
     });
     assert!(
         wheeled < offset,
@@ -716,7 +718,7 @@ fn a_touch_drag_on_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -724,7 +726,7 @@ fn a_touch_drag_on_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
 
     let content = bounds(cx, "queue-sheet");
@@ -749,8 +751,8 @@ fn a_touch_drag_on_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
     }
     frame(cx);
 
-    let offset = app.update(cx, |app, _| {
-        app.scroll("queue").0.borrow().base_handle.offset().y
+    let offset = app.update(cx, |this, _| {
+        this.scroll("queue").0.borrow().base_handle.offset().y
     });
     assert!(
         offset < -gpui::px(100.0),
@@ -776,7 +778,7 @@ fn a_sheet_bar_does_not_move_the_page_under_it(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
     cx.executor().allow_parking();
@@ -785,15 +787,15 @@ fn a_sheet_bar_does_not_move_the_page_under_it(cx: &mut TestAppContext) {
     cx.simulate_window_resize(handle, gpui::size(gpui::px(1200.0), gpui::px(800.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    app.update(cx, |this, cx| this.open(Route::Settings, cx));
     cx.run_until_parked();
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
 
-    let page = app.update(cx, |app, _| {
-        app.list("settings", 0).scroll_px_offset_for_scrollbar().y
+    let page = app.update(cx, |this, _| {
+        this.list("settings", 0).scroll_px_offset_for_scrollbar().y
     });
 
     let content = bounds(cx, "queue-sheet");
@@ -809,8 +811,8 @@ fn a_sheet_bar_does_not_move_the_page_under_it(cx: &mut TestAppContext) {
     cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
     frame(cx);
 
-    let after = app.update(cx, |app, _| {
-        app.list("settings", 0).scroll_px_offset_for_scrollbar().y
+    let after = app.update(cx, |this, _| {
+        this.list("settings", 0).scroll_px_offset_for_scrollbar().y
     });
     assert_eq!(page, after, "the page under the sheet must not scroll");
 }

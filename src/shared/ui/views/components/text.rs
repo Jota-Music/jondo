@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{Div, FontFeatures, ParentElement, Rgba, SharedString, Styled, div, relative};
+use gpui::{Div, FontFeatures, ParentElement, Rgba, SharedString, Styled, div, px, relative};
 
 use crate::shared::ui::views::design::theme;
 
@@ -18,8 +18,8 @@ pub fn line(size: f32) -> f32 {
 /// instead of pushing past the container on a narrow screen.
 pub fn text(value: impl Into<SharedString>, size: f32, color: Rgba) -> Div {
     div()
-        .min_w(theme::unit(0.0))
-        .text_size(theme::unit(size))
+        .min_w(px(0.0))
+        .text_size(px(size))
         .text_color(color)
         .font_family(theme::FAMILY)
         .line_height(relative(LINE))
@@ -58,6 +58,6 @@ pub fn truncated(
     weight: theme::Weight,
 ) -> Div {
     weighted(value, size, color, weight)
-        .min_w(theme::unit(0.0))
+        .min_w(px(0.0))
         .truncate()
 }

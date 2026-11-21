@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::shared::music::domain::{Song, Source};
+use crate::music::domain::{Song, Source};
 use crate::shared::storage::{LocalPlaylist, Store, links};
 
 use super::{document::*, format::*, sync::*};
@@ -130,7 +130,7 @@ pub(super) fn playlists(
         items,
         deleted: graves
             .iter()
-            .map(|(id, at)| (crate::shared::music::domain::id::public_playlist(id), *at))
+            .map(|(id, at)| (crate::music::domain::id::public_playlist(id), *at))
             .collect(),
         ..Default::default()
     };
@@ -175,7 +175,7 @@ pub(super) fn playlists(
         };
 
         section.songs.entry(id.clone()).or_default().youtube_id =
-            crate::shared::music::domain::id::bare(&video).to_owned();
+            crate::music::domain::id::bare(&video).to_owned();
     }
 
     let mut changed = 0;
@@ -233,7 +233,7 @@ pub(super) fn local_playlist(item: &WirePlaylist, section: &Playlists) -> LocalP
         })
         .collect();
     LocalPlaylist {
-        id: crate::shared::music::domain::id::playlist(&item.id),
+        id: crate::music::domain::id::playlist(&item.id),
         name: if item.name.trim().is_empty() {
             DEFAULT_NAME.to_owned()
         } else {
@@ -246,7 +246,7 @@ pub(super) fn local_playlist(item: &WirePlaylist, section: &Playlists) -> LocalP
 
 pub(super) fn song_from_wire(id: &str, entry: Option<&WireSong>, section: &Playlists) -> Song {
     let source = source_of(id);
-    let id = crate::shared::music::domain::id::track(id);
+    let id = crate::music::domain::id::track(id);
     let Some(entry) = entry else {
         return Song {
             id: id.clone(),
@@ -301,7 +301,7 @@ pub(super) fn song_from_wire(id: &str, entry: Option<&WireSong>, section: &Playl
     } else {
         Some(entry.youtube_id.clone())
     };
-    let video_id = video_id.map(|id| crate::shared::music::domain::id::video(&id));
+    let video_id = video_id.map(|id| crate::music::domain::id::video(&id));
 
     Song {
         id: id.clone(),

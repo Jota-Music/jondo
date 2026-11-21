@@ -1,8 +1,6 @@
-use crate::shared::ui::views::design::theme;
-
 use gpui::{
     App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div,
+    Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::shared::ui::views::components::tip::tip;
@@ -30,12 +28,12 @@ pub fn button(
 ) -> Stateful<Div> {
     let mut button = div()
         .id(id)
-        .w(theme::unit(32.0))
-        .h(theme::unit(32.0))
+        .w(px(32.0))
+        .h(px(32.0))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(theme::unit(radius))
+        .rounded(px(radius))
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(on_click)

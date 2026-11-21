@@ -7,6 +7,10 @@ pub fn time(seconds: f64) -> String {
     format!("{:02}:{:02}", total / 60, total % 60)
 }
 
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 #[cfg(test)]
 #[path = "format.test.rs"]
 mod tests;

@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use gpui::{Div, IntoElement, ParentElement, Styled, div};
+use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
 
 use crate::shared::ui::views::design::theme;
 
@@ -8,7 +8,7 @@ use super::surface;
 
 // Thread-local so a test's frames never see another test's window state: the
 // shell publishes these on every paint, and layout reads them in the same
-// thread. `theme::SCALE` already keeps the same assumption.
+// thread.
 thread_local! {
     /// The phone breakpoint, written by the shell on every paint. A panel or a
     /// head deep in a page bleeds its frame there, and this keeps the window
@@ -42,10 +42,10 @@ pub fn ambient() -> bool {
 pub fn page(inner: impl IntoElement) -> Div {
     div().size_full().flex().justify_center().child(
         div()
-            .w(theme::unit(theme::CONTENT_WIDTH))
+            .w(px(theme::CONTENT_WIDTH))
             .h_full()
             .max_w_full()
-            .min_w(theme::unit(0.0))
+            .min_w(px(0.0))
             .child(inner),
     )
 }
@@ -54,9 +54,9 @@ pub fn page(inner: impl IntoElement) -> Div {
 pub fn column(inner: impl IntoElement) -> Div {
     div().w_full().flex().justify_center().child(
         div()
-            .w(theme::unit(theme::CONTENT_WIDTH))
+            .w(px(theme::CONTENT_WIDTH))
             .max_w_full()
-            .min_w(theme::unit(0.0))
+            .min_w(px(0.0))
             .child(inner),
     )
 }
@@ -68,7 +68,7 @@ pub fn panel(inner: impl IntoElement) -> Div {
     if narrow() {
         return div()
             .flex_1()
-            .min_h(theme::unit(0.0))
+            .min_h(px(0.0))
             .w_full()
             .overflow_hidden()
             .border_t_1()
@@ -78,7 +78,7 @@ pub fn panel(inner: impl IntoElement) -> Div {
 
     surface(8.0, gpui::transparent_black().into(), theme::BORDER)
         .flex_1()
-        .min_h(theme::unit(0.0))
+        .min_h(px(0.0))
         .w_full()
         .overflow_hidden()
         .child(inner)

@@ -1,4 +1,4 @@
-//! Reads the YouTube session a desktop browser already holds.
+//! Reads the cookie header a browser jar holds.
 //!
 //! Chromium keeps its cookie values AES-128-CBC encrypted under a password the
 //! desktop keyring holds; Firefox keeps them in the clear. Both jars are copied
@@ -10,7 +10,7 @@ use std::path::Path;
 
 use super::{jars::*, secrets::*};
 
-pub(super) fn header(jar: &Jar) -> Result<String, String> {
+pub fn header(jar: &Jar) -> Result<String, String> {
     let (rows, version) = read(jar)?;
     let decryptor = Decryptor::new(jar);
 

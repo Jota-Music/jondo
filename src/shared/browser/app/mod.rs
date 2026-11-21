@@ -2,10 +2,10 @@
 mod desktop;
 
 #[cfg(all(any(unix, windows), not(target_os = "android")))]
-pub use desktop::{available, cookies};
+pub use desktop::{Jar, header, jars};
 
 #[cfg(not(all(any(unix, windows), not(target_os = "android"))))]
 mod unsupported;
 
 #[cfg(not(all(any(unix, windows), not(target_os = "android"))))]
-pub use unsupported::{available, cookies};
+pub use unsupported::{Jar, header, jars};

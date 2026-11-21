@@ -7,7 +7,7 @@
 
 use std::fs;
 
-use crate::shared::music::domain::id;
+use crate::music::domain::id;
 use crate::shared::storage::cache;
 
 fn name(song: &str) -> String {

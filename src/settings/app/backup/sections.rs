@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::shared::music::domain::Filters;
+use crate::music::domain::Filters;
 use crate::shared::storage::Store;
 
 use super::{document::*, format::public_id, playlists::*, sync::*};
@@ -54,7 +54,7 @@ pub(super) fn follows(
         })
         .collect();
     for entry in remote.items {
-        let id = crate::shared::music::domain::Follow::canonical(entry.id.trim()).id;
+        let id = crate::music::domain::Follow::canonical(entry.id.trim()).id;
         if id.is_empty() {
             continue;
         }
@@ -67,7 +67,7 @@ pub(super) fn follows(
 
     let mut removed = store.follow_graves.clone();
     for (id, at) in remote.removed {
-        let id = crate::shared::music::domain::Follow::canonical(&id).id;
+        let id = crate::music::domain::Follow::canonical(&id).id;
         if at > *removed.get(&id).unwrap_or(&0) {
             removed.insert(id, at);
         }
@@ -96,7 +96,7 @@ pub(super) fn follows(
         for id in items.keys() {
             match store.follows.iter().find(|follow| &follow.id == id) {
                 Some(known) => next.push(known.clone()),
-                None => next.push(crate::shared::music::domain::Follow::canonical(id)),
+                None => next.push(crate::music::domain::Follow::canonical(id)),
             }
         }
 
@@ -166,7 +166,7 @@ pub(super) fn saved(document: &mut Document, store: &mut Store, mode: Mode, appl
         .collect();
 
     for mut entry in remote.items {
-        let id = crate::shared::music::domain::id::playlist(entry.id.trim());
+        let id = crate::music::domain::id::playlist(entry.id.trim());
         if id.is_empty() {
             continue;
         }
@@ -183,7 +183,7 @@ pub(super) fn saved(document: &mut Document, store: &mut Store, mode: Mode, appl
 
     let mut removed = store.saved_graves.clone();
     for (id, at) in remote.removed {
-        let id = crate::shared::music::domain::id::playlist(&id);
+        let id = crate::music::domain::id::playlist(&id);
         if at > *removed.get(&id).unwrap_or(&0) {
             removed.insert(id, at);
         }
@@ -247,13 +247,13 @@ pub(super) fn saved(document: &mut Document, store: &mut Store, mode: Mode, appl
         items: items
             .into_values()
             .map(|mut entry| {
-                entry.id = crate::shared::music::domain::id::public_playlist(&entry.id);
+                entry.id = crate::music::domain::id::public_playlist(&entry.id);
                 entry
             })
             .collect(),
         removed: removed
             .into_iter()
-            .map(|(id, at)| (crate::shared::music::domain::id::public_playlist(&id), at))
+            .map(|(id, at)| (crate::music::domain::id::public_playlist(&id), at))
             .collect(),
     };
 
@@ -287,7 +287,7 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
         }
 
         for id in entry.ids.iter_mut() {
-            let named = crate::shared::music::domain::id::room(id);
+            let named = crate::music::domain::id::room(id);
             if *id != named {
                 *id = named;
                 changed += 1;
@@ -324,9 +324,10 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
     // The library shelf holds playlists, and a liked-songs collection keeps the
     // URI Spotify writes; the store names it by kind, so the file gets the
     // public spelling here, the way rooms and follows do.
-    let library_ids: Vec<String> = store.order
+    let library_ids: Vec<String> = store
+        .order
         .iter()
-        .map(|id| crate::shared::music::domain::id::public_playlist(id))
+        .map(|id| crate::music::domain::id::public_playlist(id))
         .collect();
     if store.order_at > 0 || !store.order.is_empty() {
         reconcile(
@@ -364,7 +365,7 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
             store.order = entry
                 .ids
                 .iter()
-                .map(|id| crate::shared::music::domain::id::playlist(id))
+                .map(|id| crate::music::domain::id::playlist(id))
                 .collect();
             store.order_at = entry.at;
         }
@@ -375,7 +376,7 @@ pub(super) fn order(document: &mut Document, store: &mut Store, mode: Mode, appl
             store.room_order = entry
                 .ids
                 .iter()
-                .map(|id| crate::shared::music::domain::id::room(id))
+                .map(|id| crate::music::domain::id::room(id))
                 .collect();
             store.room_at = entry.at;
         }
@@ -508,7 +509,7 @@ pub(super) fn sessions(
             && let Ok(plain) = crate::shared::crypto::session::decrypt(&pass, blob)
             && (entry.at > store.youtube_at || plain != store.youtube_cookies)
         {
-            let incoming = crate::shared::youtube::full(&plain);
+            let incoming = crate::music::youtube::full(&plain);
             if !(store.youtube_full && !incoming) {
                 store.youtube_cookies = plain;
                 store.youtube_full = incoming;

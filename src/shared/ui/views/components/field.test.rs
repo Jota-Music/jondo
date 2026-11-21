@@ -100,7 +100,7 @@ fn a_thumb_sized_eye_flips_the_mask_and_keeps_the_caret(cx: &mut TestAppContext)
         .debug_bounds("secret-reveal")
         .expect("the eye must paint on a secret field");
     assert!(
-        eye.size.width >= theme::unit(28.0) - theme::unit(0.5),
+        eye.size.width >= px(28.0) - px(0.5),
         "the eye shares the trailing glyph's target, not a 20px one: {:?}",
         eye.size
     );

@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 
 use crate::shared::storage::Store;
 
-use super::*;
 use super::{document::*, sections::*};
 
 pub(super) const VERSION: u32 = 1;
@@ -69,6 +68,8 @@ impl Stats {
 }
 
 pub use crate::settings::domain::SyncStatus;
+
+pub const FILE: &str = "jota.backup.json";
 
 /// The automatic pass: it settles with a stat when the folder still holds the
 /// copy this device reconciled and nothing is waiting to be written.

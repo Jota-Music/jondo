@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::music::discord::Presence;
+use crate::music::spotify;
 use crate::settings::app::update;
 use crate::settings::domain::SpotifyState;
-use crate::shared::discord::Presence;
-use crate::shared::spotify;
 
 /// Everything the settings panel drives: the two accounts, Discord presence,
 /// the cookie browser list and the release check.
@@ -30,6 +30,11 @@ pub struct Settings {
     pub update_checked: bool,
 }
 
+/// How long the app waits before it retries a Spotify login after it drops,
+/// and the ceiling those waits back off to.
+pub const SPOTIFY_RETRY: Duration = Duration::from_secs(15);
+pub const SPOTIFY_RETRY_MAX: Duration = Duration::from_secs(5 * 60);
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -38,7 +43,7 @@ impl Default for Settings {
             error: None,
             auth: None,
             retry: None,
-            backoff: crate::shell::app::SPOTIFY_RETRY,
+            backoff: SPOTIFY_RETRY,
             applied: String::new(),
             youtube_applied: String::new(),
             youtube_expired: false,

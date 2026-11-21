@@ -1,4 +1,4 @@
-//! Reads the YouTube session a desktop browser already holds.
+//! Reads a cookie jar a desktop browser keeps.
 //!
 //! Chromium keeps its cookie values AES-128-CBC encrypted under a password the
 //! desktop keyring holds; Firefox keeps them in the clear. Both jars are copied

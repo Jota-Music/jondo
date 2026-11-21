@@ -6,9 +6,9 @@ use std::path::PathBuf;
 
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::shared::music::domain::Song;
+use jondo::app::views::App;
+use jondo::music::domain::Song;
 use jondo::shared::storage::{LocalPlaylist, Store};
-use jondo::shell::app::Jondo;
 
 fn home() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jondo-reorder-{}", std::process::id()));
@@ -31,9 +31,9 @@ fn center(cx: &mut VisualTestContext, selector: String) -> gpui::Point<gpui::Pix
         .center()
 }
 
-fn names(app: &gpui::Entity<Jondo>, cx: &mut VisualTestContext) -> Vec<String> {
-    app.update(cx, |app, cx| {
-        app.shelf(cx)
+fn names(app: &gpui::Entity<App>, cx: &mut VisualTestContext) -> Vec<String> {
+    app.update(cx, |this, cx| {
+        this.shelf(cx)
             .iter()
             .map(|playlist| playlist.name.clone())
             .collect()
@@ -58,7 +58,7 @@ fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
@@ -69,7 +69,7 @@ fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
     cx.simulate_mouse_move(two, MouseButton::Left, Modifiers::default());
     frame(cx);
     assert!(
-        app.read_with(cx, |app, _| app.dragging()),
+        app.read_with(cx, |this, _| this.dragging()),
         "moving over another card must start the drag"
     );
 
@@ -79,7 +79,7 @@ fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
     frame(cx);
 
     assert!(
-        !app.read_with(cx, |app, _| app.dragging()),
+        !app.read_with(cx, |this, _| this.dragging()),
         "releasing must end the drag"
     );
     assert!(
@@ -111,9 +111,9 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     for _ in 0..3 {
         frame(cx);
         std::thread::sleep(std::time::Duration::from_millis(120));
@@ -127,7 +127,7 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
     cx.simulate_mouse_move(two, MouseButton::Left, Modifiers::default());
     frame(cx);
     assert!(
-        app.read_with(cx, |app, _| app.dragging()),
+        app.read_with(cx, |this, _| this.dragging()),
         "moving over another row must start the drag"
     );
 
@@ -137,7 +137,7 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
     frame(cx);
 
     assert!(
-        !app.read_with(cx, |app, _| app.dragging()),
+        !app.read_with(cx, |this, _| this.dragging()),
         "dropping a row back where it started must end the drag"
     );
 }
@@ -160,9 +160,9 @@ fn a_selected_queue_row_still_drags(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     for _ in 0..3 {
         frame(cx);
         std::thread::sleep(std::time::Duration::from_millis(120));
@@ -180,14 +180,14 @@ fn a_selected_queue_row_still_drags(cx: &mut TestAppContext) {
     cx.simulate_mouse_move(three, MouseButton::Left, Modifiers::default());
     frame(cx);
     assert!(
-        app.read_with(cx, |app, _| app.dragging()),
+        app.read_with(cx, |this, _| this.dragging()),
         "a row the click already selected must still start a drag"
     );
 
     cx.simulate_mouse_up(three, MouseButton::Left, Modifiers::default());
     frame(cx);
     assert!(
-        !app.read_with(cx, |app, _| app.dragging()),
+        !app.read_with(cx, |this, _| this.dragging()),
         "dropping a selected row must end the drag"
     );
 }

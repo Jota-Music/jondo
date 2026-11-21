@@ -8,7 +8,6 @@ pub mod hold;
 pub mod hover;
 mod layout;
 pub mod loading;
-pub mod overlay;
 pub mod paint;
 pub mod progress;
 pub mod reveal;

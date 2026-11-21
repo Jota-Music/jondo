@@ -1,13 +1,11 @@
-use crate::shared::ui::views::design::theme;
-
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
     App, Background, Bounds, Corners, CursorStyle, Element, ElementId, GlobalElementId,
     HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Rgba, ScrollEvent, Style, Window, point, quad, relative,
-    size,
+    MouseMoveEvent, MouseUpEvent, Pixels, Rgba, ScrollEvent, Style, Window, point, px, quad,
+    relative, size,
 };
 
 type Change = Rc<dyn Fn(f32, bool, &mut Window, &mut App) + 'static>;
@@ -114,10 +112,10 @@ impl Element for Bar {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         let length = match self.width {
-            Some(width) => gpui::Length::Definite(theme::unit(width).into()),
+            Some(width) => gpui::Length::Definite(px(width).into()),
             None => gpui::Length::Definite(relative(1.0)),
         };
-        let thickness = gpui::Length::Definite(theme::unit(self.height).into());
+        let thickness = gpui::Length::Definite(px(self.height).into());
         let (width, height) = if self.vertical {
             (thickness, length)
         } else {
@@ -151,13 +149,13 @@ impl Element for Bar {
         let reach = self.height.max(self.thumb * 2.0).max(TOUCH);
         let target = if self.vertical {
             Bounds {
-                origin: point(bounds.center().x - theme::unit(reach * 0.5), bounds.top()),
-                size: size(theme::unit(reach), bounds.size.height),
+                origin: point(bounds.center().x - px(reach * 0.5), bounds.top()),
+                size: size(px(reach), bounds.size.height),
             }
         } else {
             Bounds {
-                origin: point(bounds.left(), bounds.center().y - theme::unit(reach * 0.5)),
-                size: size(bounds.size.width, theme::unit(reach)),
+                origin: point(bounds.left(), bounds.center().y - px(reach * 0.5)),
+                size: size(bounds.size.width, px(reach)),
             }
         };
 
@@ -174,7 +172,7 @@ impl Element for Bar {
         window: &mut Window,
         _cx: &mut App,
     ) {
-        let thickness = theme::unit(self.height);
+        let thickness = px(self.height);
         let track = if self.vertical {
             Bounds {
                 origin: point(bounds.center().x - thickness * 0.5, bounds.top()),
@@ -187,7 +185,7 @@ impl Element for Bar {
             }
         };
 
-        let radius = theme::unit(self.height * 0.5);
+        let radius = px(self.height * 0.5);
         let corners = if self.flat {
             Corners::default()
         } else {
@@ -214,13 +212,13 @@ impl Element for Bar {
         if fill_width > 0.0 && fill_height > 0.0 {
             let fill = if self.vertical {
                 Bounds {
-                    origin: point(track.left(), track.bottom() - theme::unit(fill_height)),
-                    size: size(track.size.width, theme::unit(fill_height)),
+                    origin: point(track.left(), track.bottom() - px(fill_height)),
+                    size: size(track.size.width, px(fill_height)),
                 }
             } else {
                 Bounds {
                     origin: track.origin,
-                    size: size(theme::unit(fill_width), track.size.height),
+                    size: size(px(fill_width), track.size.height),
                 }
             };
 
@@ -242,18 +240,18 @@ impl Element for Bar {
         };
 
         let (thumb_x, thumb_y) = if self.vertical {
-            (track.center().x, track.bottom() - theme::unit(fill_height))
+            (track.center().x, track.bottom() - px(fill_height))
         } else {
-            (track.left() + theme::unit(fill_width), track.center().y)
+            (track.left() + px(fill_width), track.center().y)
         };
         let thumb = Bounds {
-            origin: point(thumb_x - theme::unit(radius), thumb_y - theme::unit(radius)),
-            size: size(theme::unit(radius * 2.0), theme::unit(radius * 2.0)),
+            origin: point(thumb_x - px(radius), thumb_y - px(radius)),
+            size: size(px(radius * 2.0), px(radius * 2.0)),
         };
 
         window.paint_quad(quad(
             thumb,
-            Corners::from(theme::unit(radius)),
+            Corners::from(px(radius)),
             Background::from(filled),
             gpui::Edges::default(),
             Hsla::transparent_black(),
@@ -284,7 +282,7 @@ impl Element for Bar {
         };
         let cursor = if dragging {
             CursorStyle::ClosedHand
-        } else if hitbox.contains(&pointer) && gap <= theme::unit(10.0) {
+        } else if hitbox.contains(&pointer) && gap <= px(10.0) {
             CursorStyle::OpenHand
         } else {
             CursorStyle::PointingHand

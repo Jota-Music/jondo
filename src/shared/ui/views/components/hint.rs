@@ -1,6 +1,6 @@
 use gpui::{
     App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Rgba, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, relative,
+    StatefulInteractiveElement, Styled, Window, div, px, relative,
 };
 
 use crate::shared::ui::views::components::glow;
@@ -24,18 +24,18 @@ pub fn hint(hint: Hint<'_>, action: Option<Stateful<Div>>) -> Div {
         .flex_col()
         .items_center()
         .justify_center()
-        .p(theme::unit(32.0))
+        .p(px(32.0))
         .child(
             div()
                 .relative()
-                .w(theme::unit(384.0))
+                .w(px(384.0))
                 .max_w_full()
                 .flex()
                 .flex_col()
                 .items_center()
-                .gap(theme::unit(20.0))
-                .px(theme::unit(24.0))
-                .py(theme::unit(32.0))
+                .gap(px(20.0))
+                .px(px(24.0))
+                .py(px(32.0))
                 .child(halo(tint))
                 .child(badge(hint.icon, tint))
                 .child(
@@ -43,7 +43,7 @@ pub fn hint(hint: Hint<'_>, action: Option<Stateful<Div>>) -> Div {
                         .flex()
                         .flex_col()
                         .items_center()
-                        .gap(theme::unit(4.0))
+                        .gap(px(4.0))
                         .child(
                             text::weighted(
                                 hint.title,
@@ -67,7 +67,7 @@ pub fn plain(message: &str) -> Div {
         .flex_col()
         .items_center()
         .justify_center()
-        .p(theme::unit(32.0))
+        .p(px(32.0))
         .child(text::text(message.to_owned(), 14.0, theme::FAINT).text_center())
 }
 
@@ -75,12 +75,12 @@ pub fn plain(message: &str) -> Div {
 pub fn muted(message: &str) -> Div {
     div()
         .size_full()
-        .min_h(theme::unit(160.0))
+        .min_h(px(160.0))
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
-        .p(theme::unit(32.0))
+        .p(px(32.0))
         .child(text::text(message.to_owned(), 14.0, theme::MUTED))
 }
 
@@ -88,30 +88,30 @@ pub fn muted(message: &str) -> Div {
 pub fn message(content: impl IntoElement) -> Div {
     div()
         .flex_1()
-        .min_h(theme::unit(0.0))
+        .min_h(px(0.0))
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
-        .p(theme::unit(16.0))
+        .p(px(16.0))
         .child(content)
 }
 
 fn halo(tint: Rgba) -> Div {
     div()
         .absolute()
-        .top(theme::unit(0.0))
-        .left(theme::unit(0.0))
-        .right(theme::unit(0.0))
+        .top(px(0.0))
+        .left(px(0.0))
+        .right(px(0.0))
         .flex()
         .justify_center()
-        .child(glow::show(tint, 0.2, 1.0, theme::unit(160.0)))
+        .child(glow::show(tint, 0.2, 1.0, px(160.0)))
 }
 
 fn badge(icon: Icon, tint: Rgba) -> Div {
     div()
-        .w(theme::unit(48.0))
-        .h(theme::unit(48.0))
+        .w(px(48.0))
+        .h(px(48.0))
         .flex_none()
         .flex()
         .items_center()
@@ -131,25 +131,25 @@ fn steps(steps: &[&str]) -> Div {
             .relative()
             .w_full()
             .flex()
-            .gap(theme::unit(12.0))
+            .gap(px(12.0))
             .child(number(index))
             .child(
                 text::text(*step, 12.0, theme::MUTED)
                     .line_height(relative(1.375))
-                    .pt(theme::unit(2.0))
+                    .pt(px(2.0))
                     .flex_1()
-                    .min_w(theme::unit(0.0)),
+                    .min_w(px(0.0)),
             );
         if last {
-            row = row.pb(theme::unit(0.0));
+            row = row.pb(px(0.0));
         } else {
-            row = row.pb(theme::unit(16.0)).child(
+            row = row.pb(px(16.0)).child(
                 div()
                     .absolute()
-                    .left(theme::unit(12.0))
-                    .top(theme::unit(28.0))
-                    .bottom(theme::unit(0.0))
-                    .w(theme::unit(1.0))
+                    .left(px(12.0))
+                    .top(px(28.0))
+                    .bottom(px(0.0))
+                    .w(px(1.0))
                     .bg(theme::ZINC_800),
             );
         }
@@ -162,8 +162,8 @@ fn steps(steps: &[&str]) -> Div {
 
 fn number(index: usize) -> Div {
     div()
-        .w(theme::unit(24.0))
-        .h(theme::unit(24.0))
+        .w(px(24.0))
+        .h(px(24.0))
         .flex_none()
         .flex()
         .items_center()
@@ -188,13 +188,13 @@ pub fn action(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .h(theme::unit(40.0))
-        .px(theme::unit(16.0))
+        .h(px(40.0))
+        .px(px(16.0))
         .flex()
         .items_center()
         .justify_center()
-        .gap(theme::unit(8.0))
-        .rounded(theme::unit(8.0))
+        .gap(px(8.0))
+        .rounded(px(8.0))
         .bg(theme::ZINC_800)
         .cursor_pointer()
         .hover(|style| style.bg(theme::ZINC_700))

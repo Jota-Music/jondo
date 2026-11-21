@@ -1,4 +1,4 @@
-use gpui::{FontWeight, Pixels, Rgba, px, transparent_black};
+use gpui::{FontWeight, Rgba, px, transparent_black};
 use gpui_kit::component::{Theme, ThemeMode};
 
 pub const BG: Rgba = rgb(0x0c0a09);
@@ -7,7 +7,6 @@ pub const BORDER: Rgba = rgb(0x27272a);
 pub const ZINC_100: Rgba = rgb(0xf4f4f5);
 pub const ZINC_200: Rgba = rgb(0xe4e4e7);
 pub const ZINC_300: Rgba = rgb(0xd4d4d8);
-pub const NEUTRAL_300: Rgba = rgb(0xd4d4d4);
 pub const ZINC_900: Rgba = rgb(0x18181b);
 pub const ZINC_800: Rgba = rgb(0x27272a);
 pub const NEUTRAL_800: Rgba = rgb(0x262626);
@@ -45,27 +44,6 @@ pub const FAMILY: &str = "Inter Variable";
 pub const MONO: &str = "Droid Sans Mono";
 #[cfg(not(target_os = "android"))]
 pub const MONO: &str = "DejaVu Sans Mono";
-
-/// The base font the design scale is drawn against. The theme installs it as
-/// the window rem, so every design unit under `follow` scales with it.
-const BASE_FONT: f32 = 14.0;
-
-thread_local! {
-    static SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
-}
-
-/// Keeps the design scale in step with the window's base font. Root applies
-/// `theme.font_size` to the window rem before the tree is measured.
-pub fn follow(window: &gpui::Window) {
-    let scale = window.rem_size().as_f32() / BASE_FONT;
-    SCALE.with(|value| value.set(scale.clamp(0.5, 4.0)));
-}
-
-/// A design pixel: the value the layout was drawn with at the base font,
-/// scaled by the window's current rem size.
-pub fn unit(value: f32) -> Pixels {
-    px(value * SCALE.with(|scale| scale.get()))
-}
 
 pub const fn rgb(hex: u32) -> Rgba {
     Rgba {

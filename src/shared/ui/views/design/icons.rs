@@ -1,8 +1,6 @@
-use crate::shared::ui::views::design::theme;
-
 use std::time::Duration;
 
-use gpui::{Animation, AnimationExt, ElementId, IntoElement, Radians, Rgba, SharedString};
+use gpui::{Animation, AnimationExt, ElementId, IntoElement, Radians, Rgba, SharedString, px};
 
 use crate::shared::i18n::t;
 
@@ -11,7 +9,6 @@ pub enum Icon {
     ArrowLeft,
     ArrowRight,
     ArrowUpDown,
-    GripVertical,
     Library,
     ListMusic,
     Settings,
@@ -74,7 +71,6 @@ pub enum Icon {
     LogOut,
     PowerOff,
     BookmarkPlus,
-    BookmarkCheck,
     Unplug,
     Spotify,
     YouTube,
@@ -105,7 +101,6 @@ pub enum Icon {
 pub const ARROW_LEFT: Icon = Icon::ArrowLeft;
 pub const ARROW_RIGHT: Icon = Icon::ArrowRight;
 pub const ARROW_UP_DOWN: Icon = Icon::ArrowUpDown;
-pub const GRIP_VERTICAL: Icon = Icon::GripVertical;
 pub const LIBRARY: Icon = Icon::Library;
 pub const LIST_MUSIC: Icon = Icon::ListMusic;
 pub const SETTINGS: Icon = Icon::Settings;
@@ -167,7 +162,6 @@ pub const LOG_IN: Icon = Icon::LogIn;
 pub const LOG_OUT: Icon = Icon::LogOut;
 pub const POWER_OFF: Icon = Icon::PowerOff;
 pub const BOOKMARK_PLUS: Icon = Icon::BookmarkPlus;
-pub const BOOKMARK_CHECK: Icon = Icon::BookmarkCheck;
 pub const UNPLUG: Icon = Icon::Unplug;
 pub const USER_ROUND: Icon = Icon::UserRound;
 pub const TV: Icon = Icon::Tv;
@@ -180,7 +174,6 @@ impl Icon {
             Self::ArrowLeft => "arrow-left",
             Self::ArrowRight => "arrow-right",
             Self::ArrowUpDown => "arrow-up-down",
-            Self::GripVertical => "grip-vertical",
             Self::Library => "library",
             Self::ListMusic => "list-music",
             Self::Settings => "settings",
@@ -243,7 +236,6 @@ impl Icon {
             Self::LogOut => "log-out",
             Self::PowerOff => "power-off",
             Self::BookmarkPlus => "bookmark-plus",
-            Self::BookmarkCheck => "bookmark-check",
             Self::Unplug => "unplug",
             Self::Spotify => "spotify",
             Self::YouTube => "youtube",
@@ -277,7 +269,6 @@ impl Icon {
             Self::ArrowLeft => t("Back"),
             Self::ArrowRight => t("Forward"),
             Self::ArrowUpDown => t("Sort"),
-            Self::GripVertical => t("Reorder"),
             Self::Library => t("Playlists"),
             Self::ListMusic => t("Queue"),
             Self::Settings => t("Settings"),
@@ -334,7 +325,6 @@ impl Icon {
             Self::LogOut => t("Leave room"),
             Self::PowerOff => t("Offline"),
             Self::BookmarkPlus => t("Save room"),
-            Self::BookmarkCheck => t("Saved"),
             Self::Unplug => t("Stop session"),
             Self::Spotify => "Spotify",
             Self::YouTube => "YouTube",
@@ -368,7 +358,6 @@ impl Icon {
             Self::ArrowLeft => include_str!("../../../../../assets/icons/arrow-left.svg"),
             Self::ArrowRight => include_str!("../../../../../assets/icons/arrow-right.svg"),
             Self::ArrowUpDown => include_str!("../../../../../assets/icons/arrow-up-down.svg"),
-            Self::GripVertical => include_str!("../../../../../assets/icons/grip-vertical.svg"),
             Self::Library => include_str!("../../../../../assets/icons/library.svg"),
             Self::ListMusic => include_str!("../../../../../assets/icons/list-music.svg"),
             Self::Settings => include_str!("../../../../../assets/icons/settings.svg"),
@@ -435,7 +424,6 @@ impl Icon {
             Self::LogOut => include_str!("../../../../../assets/icons/log-out.svg"),
             Self::PowerOff => include_str!("../../../../../assets/icons/power-off.svg"),
             Self::BookmarkPlus => include_str!("../../../../../assets/icons/bookmark-plus.svg"),
-            Self::BookmarkCheck => include_str!("../../../../../assets/icons/bookmark-check.svg"),
             Self::Unplug => include_str!("../../../../../assets/icons/unplug.svg"),
             Self::Spotify => include_str!("../../../../../assets/icons/spotify.svg"),
             Self::YouTube => include_str!("../../../../../assets/icons/youtube.svg"),
@@ -471,8 +459,8 @@ pub fn icon(icon: Icon, size: f32, color: Rgba) -> gpui::Svg {
         .path(SharedString::new_static(icon.name()))
         .data(icon.svg().as_bytes())
         .text_color(color)
-        .w(theme::unit(size))
-        .h(theme::unit(size))
+        .w(px(size))
+        .h(px(size))
         .flex_none()
 }
 

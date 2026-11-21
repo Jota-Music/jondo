@@ -1,7 +1,5 @@
 use gpui::{BorderStyle, Corners, Div, Edges, ParentElement, Rgba, Styled, canvas, div, px, quad};
 
-use crate::shared::ui::views::design::theme;
-
 /// A box whose fill and 1px border are painted as a single quad.
 ///
 /// `Style::paint` paints a background and a border as two quads over the same
@@ -10,7 +8,7 @@ use crate::shared::ui::views::design::theme;
 /// when only the border is visible. Drawing both in one quad removes that pass
 /// and paints the same pixels, because a child never covers the border here.
 pub fn surface(radius: f32, fill: Rgba, border: Rgba) -> Div {
-    let corner = theme::unit(radius);
+    let corner = px(radius);
     div().relative().rounded(corner).child(
         canvas(
             |_, _, _| (),

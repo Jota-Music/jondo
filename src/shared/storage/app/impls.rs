@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
-use crate::shared::music::domain::Room;
-use crate::shared::music::domain::Song;
+use crate::music::domain::Room;
+use crate::music::domain::Song;
 
 use crate::shared::kernel::app::clock::{now, now_ms};
 use crate::shared::storage::domain::*;
@@ -111,7 +111,7 @@ impl Store {
         }
 
         for playlist in self.playlists.iter_mut() {
-            playlist.id = crate::shared::music::domain::id::playlist(&playlist.id);
+            playlist.id = crate::music::domain::id::playlist(&playlist.id);
             // Modified used to be whole seconds, and a build in between scaled
             // it again: bring either shape to millis so a merge compares real
             // clocks.
@@ -131,25 +131,25 @@ impl Store {
         }
 
         for id in self.order.iter_mut() {
-            *id = crate::shared::music::domain::id::playlist(id);
+            *id = crate::music::domain::id::playlist(id);
         }
 
         for id in self.room_order.iter_mut() {
-            *id = crate::shared::music::domain::id::room(id);
+            *id = crate::music::domain::id::room(id);
         }
 
         for room in self.rooms.iter_mut() {
-            room.id = crate::shared::music::domain::id::room(&room.id);
+            room.id = crate::music::domain::id::room(&room.id);
         }
 
         for (id, at) in std::mem::take(&mut self.playlist_graves) {
             self.playlist_graves
-                .insert(crate::shared::music::domain::id::playlist(&id), at);
+                .insert(crate::music::domain::id::playlist(&id), at);
         }
 
         for (id, at) in std::mem::take(&mut self.saved_graves) {
             self.saved_graves
-                .insert(crate::shared::music::domain::id::playlist(&id), at);
+                .insert(crate::music::domain::id::playlist(&id), at);
         }
 
         if self.follows.is_empty() {
@@ -165,17 +165,17 @@ impl Store {
                 continue;
             }
 
-            follow.id = crate::shared::music::domain::Follow::key(follow.kind, &target);
+            follow.id = crate::music::domain::Follow::key(follow.kind, &target);
             if follow.name.is_empty() || follow.name == old {
                 follow.name = target;
             }
 
             if follow.source.is_none() {
                 follow.source = Some(match follow.kind {
-                    crate::shared::music::domain::FollowKind::Channel => {
-                        crate::shared::music::domain::Source::YouTube
+                    crate::music::domain::FollowKind::Channel => {
+                        crate::music::domain::Source::YouTube
                     }
-                    _ => crate::shared::music::domain::Source::Spotify,
+                    _ => crate::music::domain::Source::Spotify,
                 });
             }
 
@@ -190,7 +190,7 @@ impl Store {
         self.follows_at.extend(times);
         let graves = std::mem::take(&mut self.follow_graves);
         for (id, at) in graves {
-            let key = crate::shared::music::domain::Follow::canonical(&id).id;
+            let key = crate::music::domain::Follow::canonical(&id).id;
             let entry = self.follow_graves.entry(key).or_default();
             if at > *entry {
                 *entry = at;
@@ -211,7 +211,7 @@ impl Store {
             return false;
         }
 
-        let video = crate::shared::music::domain::id::video(video);
+        let video = crate::music::domain::id::video(video);
 
         if video.is_empty() {
             let pinned = self.youtube_picks.remove(id);
@@ -220,7 +220,7 @@ impl Store {
             return pinned || picked;
         }
 
-        if crate::shared::music::domain::id::video(id) == video {
+        if crate::music::domain::id::video(id) == video {
             return false;
         }
 
@@ -313,7 +313,7 @@ impl Store {
     }
 
     pub fn create_playlist(&mut self, name: &str) -> String {
-        let id = crate::shared::music::domain::local_playlist_id();
+        let id = crate::music::domain::local_playlist_id();
         self.playlists.insert(
             0,
             LocalPlaylist {
@@ -361,7 +361,7 @@ impl Store {
             room.saved_at = now();
         }
 
-        room.id = crate::shared::music::domain::room_id(&room.relay_url, &room.code);
+        room.id = crate::music::domain::room_id(&room.relay_url, &room.code);
         if let Some(existing) = self.rooms.iter_mut().find(|item| item.id == room.id) {
             *existing = room;
         } else {

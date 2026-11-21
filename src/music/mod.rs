@@ -1,5 +1,5 @@
-pub mod catalog;
-pub mod library;
-pub mod player;
-pub mod rooms;
-pub mod track;
+pub mod app;
+pub mod domain;
+pub mod views;
+
+pub use app::{cover, discord, spotify, youtube};

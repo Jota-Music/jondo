@@ -8,7 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::music::domain as music;
+use crate::music::domain as music;
+use crate::shared::storage::domain::covers;
 
 fn is_zero(value: &u32) -> bool {
     *value == 0
@@ -267,23 +268,6 @@ impl From<Follow> for music::Follow {
     }
 }
 
-/// The four covers a playlist row paints, taken from its first songs.
-fn mosaic(songs: &[music::Song]) -> Vec<String> {
-    let mut covers = Vec::with_capacity(4);
-    for cover in songs.iter().filter_map(|song| song.cover.as_deref()) {
-        if covers.iter().any(|seen| seen == cover) {
-            continue;
-        }
-
-        covers.push(cover.to_owned());
-        if covers.len() == 4 {
-            break;
-        }
-    }
-
-    covers
-}
-
 impl From<&music::Song> for Song {
     fn from(song: &music::Song) -> Self {
         let spotify = song.source == music::Source::Spotify;
@@ -406,7 +390,7 @@ impl Playlist {
             name: self.name,
             subtitle: (!self.owner.is_empty()).then(|| self.owner.clone()),
             cover: (!self.cover.is_empty()).then_some(self.cover),
-            covers: mosaic(&songs),
+            covers: covers(&songs),
             source,
             owner: (!self.owner.is_empty()).then_some(self.owner),
             owner_id: (!self.owner_id.is_empty()).then_some(self.owner_id),

@@ -2,6 +2,8 @@ use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use crate::shared::kernel::app::refresh::stale;
+
 /// A remote resource: absent, in flight, failed, or ready.
 ///
 /// One shape for every fetch keeps the page code from inventing a new trio of
@@ -158,6 +160,20 @@ impl<K: Eq + Hash + Clone, V> Pending<K, V> {
         self.entries.insert(key, Load::ready(value));
     }
 
+    /// Paints the disk copy of a key, if one exists, and answers whether the
+    /// source must still be asked: nothing was cached, or the copy is past the
+    /// window given. The one contract every cached entity receives.
+    pub fn paint(&mut self, key: K, disk: Option<(V, i64)>, fresh_for: i64) -> bool {
+        if let Some((value, saved)) = disk {
+            self.ready(key, value);
+            if !stale(saved, fresh_for) {
+                return false;
+            }
+        }
+
+        true
+    }
+
     pub fn fail(&mut self, key: K, error: impl Into<String>) {
         let entry = self.entries.entry(key).or_default();
         entry.loading = false;
@@ -215,6 +231,32 @@ impl<K: Eq + Hash + Clone, V> Pending<K, V> {
 #[cfg(test)]
 mod tests {
     use super::Pending;
+    use crate::shared::kernel::app::clock::now_ms;
+
+    #[test]
+    fn paint_answers_whether_the_source_must_be_asked() {
+        let mut pending = Pending::<String, u8>::default();
+        let now = now_ms();
+
+        assert!(
+            pending.paint("miss".to_owned(), None, 60_000),
+            "a miss asks"
+        );
+        assert!(
+            !pending.paint("fresh".to_owned(), Some((1, now)), 60_000),
+            "a fresh copy keeps the page"
+        );
+        assert_eq!(pending.value("fresh"), Some(&1));
+        assert!(
+            pending.paint("old".to_owned(), Some((2, now - 120_000)), 60_000),
+            "an old copy asks again"
+        );
+        assert_eq!(
+            pending.value("old"),
+            Some(&2),
+            "the old copy still paints while the new one lands"
+        );
+    }
 
     #[test]
     fn a_fetch_over_a_ready_value_keeps_it_on_screen() {

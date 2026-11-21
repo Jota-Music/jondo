@@ -11,10 +11,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::shared::music::domain::{Filter, Follow, Song, Source};
+use crate::music::domain::{Filter, Follow, Song, Source};
 use crate::shared::storage::{LocalPlaylist, Store, links};
 
-use super::*;
 use super::{document::*, format::*, playlists::*, sections::*, stage::*, sync::*};
 
 fn playlist(id: &str, name: &str, modified: u64) -> LocalPlaylist {
@@ -45,9 +44,7 @@ fn the_document_matches_the_wire_shape_jota_writes() {
         .push(playlist("local:playlist:abc", "Mix", 1000));
     store
         .follows
-        .push(crate::shared::music::domain::Follow::canonical(
-            "spotify:artist:1",
-        ));
+        .push(crate::music::domain::Follow::canonical("spotify:artist:1"));
     store.follows_at.insert("spotify:artist:1".to_owned(), 5);
     store.order = vec!["local:playlist:abc".to_owned()];
     store.order_at = 7;
@@ -113,13 +110,15 @@ fn a_room_order_carries_the_same_id_both_clients_name() {
 
     // A file written before this boundary carried the app's prefix; the pass
     // heals it so the next write is the shape both clients read.
-    let legacy =
-        r#"{"version":1,"order":[{"scope":"rooms","ids":["local:room:old.example.com|jam"],"at":9}]}"#;
+    let legacy = r#"{"version":1,"order":[{"scope":"rooms","ids":["local:room:old.example.com|jam"],"at":9}]}"#;
     let mut document = Document::parse(legacy).unwrap();
     let mut store = Store::default();
     order(&mut document, &mut store, Mode::Newer, false);
     let value: Value = serde_json::to_value(&document).unwrap();
-    assert_eq!(value["order"][0]["ids"][0], "local:room:old.example.com|jam");
+    assert_eq!(
+        value["order"][0]["ids"][0],
+        "local:room:old.example.com|jam"
+    );
 }
 
 /// Both clients name a follow by the app rule; only the artist's provider id
@@ -134,9 +133,10 @@ fn a_follow_travels_by_the_app_id_rule() {
         store.follows_at.insert(follow.id.clone(), 3);
         store.follows.push(follow);
     }
-    store
-        .follow_graves
-        .insert("spotify:artist:1db1bcffa97c417097b88187efabc2b9".to_owned(), 4);
+    store.follow_graves.insert(
+        "spotify:artist:1db1bcffa97c417097b88187efabc2b9".to_owned(),
+        4,
+    );
 
     let mut document = Document::default();
     follows(&mut document, &mut store, Mode::Newer, false);
@@ -170,7 +170,11 @@ fn a_follow_travels_by_the_app_id_rule() {
     let mut restored = Store::default();
     let mut document = Document::parse(&value.to_string()).unwrap();
     follows(&mut document, &mut restored, Mode::Newer, true);
-    let mut restored_ids: Vec<&str> = restored.follows.iter().map(|follow| follow.id.as_str()).collect();
+    let mut restored_ids: Vec<&str> = restored
+        .follows
+        .iter()
+        .map(|follow| follow.id.as_str())
+        .collect();
     restored_ids.sort();
     assert_eq!(
         restored_ids,
@@ -215,7 +219,10 @@ fn a_liked_songs_collection_keeps_the_provider_uri() {
         .iter()
         .map(|id| id.as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["spotify:playlist:abc", "spotify:user:tifieme:collection"]);
+    assert_eq!(
+        ids,
+        ["spotify:playlist:abc", "spotify:user:tifieme:collection"]
+    );
 
     let mut restored = Store::default();
     let mut document = Document::parse(&value.to_string()).unwrap();

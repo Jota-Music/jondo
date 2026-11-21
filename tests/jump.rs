@@ -7,10 +7,10 @@ use std::time::Instant;
 
 use gpui::{ElementId, Modifiers, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::shared::music::domain::Song;
+use jondo::app::views::App;
+use jondo::music::domain::Song;
 use jondo::shared::storage::Store;
 use jondo::shared::ui::views::components::hover;
-use jondo::shell::app::Jondo;
 
 fn home() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jondo-jump-{}", std::process::id()));
@@ -47,14 +47,14 @@ fn the_pill_owns_the_pointer_instead_of_the_row_beneath_it(cx: &mut TestAppConte
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
-    app.update(cx, |app, cx| {
-        app.scroll("queue")
+    app.update(cx, |this, cx| {
+        this.scroll("queue")
             .scroll_to_item(59, gpui::ScrollStrategy::Top);
         cx.notify();
     });

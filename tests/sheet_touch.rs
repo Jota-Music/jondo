@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use gpui::{TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::shell::app::Jondo;
+use jondo::app::views::App;
 
 fn home() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jondo-sheet-touch-{}", std::process::id()));
@@ -38,12 +38,12 @@ fn a_touch_drag_on_the_grip_dismisses_the_queue(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     // The first frame measures the panel, the next starts the entrance, which
     // runs on the real clock.
     frame(cx);
@@ -106,12 +106,12 @@ fn an_upward_touch_pan_does_not_pull_the_sheet(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));
@@ -153,12 +153,12 @@ fn a_scrolled_body_keeps_its_downward_pan(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));
@@ -170,8 +170,8 @@ fn a_scrolled_body_keeps_its_downward_pan(cx: &mut TestAppContext) {
         .expect("the queue sheet must paint its content");
     // An empty queue has no scroll range, so force one to prove the body keeps
     // its pan once it is away from the top.
-    app.update(cx, |app, _| {
-        let scroll = app.scroll("queue");
+    app.update(cx, |this, _| {
+        let scroll = this.scroll("queue");
         scroll
             .0
             .borrow()
@@ -183,8 +183,8 @@ fn a_scrolled_body_keeps_its_downward_pan(cx: &mut TestAppContext) {
     let start = content.top() + gpui::px(24.0);
 
     cx.simulate_event(touch(gpui::TouchPhase::Started, x, start));
-    let offset = app.update(cx, |app, _| {
-        app.scroll("queue").0.borrow().base_handle.offset().y
+    let offset = app.update(cx, |this, _| {
+        this.scroll("queue").0.borrow().base_handle.offset().y
     });
     assert!(
         offset < gpui::px(0.0),
@@ -219,12 +219,12 @@ fn a_touch_drag_on_the_sheet_body_dismisses_the_queue(cx: &mut TestAppContext) {
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));
@@ -266,7 +266,7 @@ fn a_touch_drag_on_the_sheet_body_dismisses_the_queue(cx: &mut TestAppContext) {
 /// nobody, and the page under the modal takes it.
 #[gpui::test]
 fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppContext) {
-    use jondo::shell::app::Route;
+    use jondo::app::Route;
 
     home();
     let store = jondo::shared::storage::Store::load();
@@ -276,28 +276,28 @@ fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppConte
         jondo::shared::ui::views::design::theme::install(cx);
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
     cx.executor().allow_parking();
-    app.update(cx, |app, cx| app.open(Route::Settings, cx));
+    app.update(cx, |this, cx| this.open(Route::Settings, cx));
     cx.run_until_parked();
     frame(cx);
 
     // Scrolled away from the top, so a downward fling has somewhere to go.
-    app.update(cx, |app, _| {
-        app.list("settings", 10).scroll_by(gpui::px(160.0));
+    app.update(cx, |this, _| {
+        this.list("settings", 10).scroll_by(gpui::px(160.0));
     });
     frame(cx);
     frame(cx);
 
-    let before = app.update(cx, |app, _| {
-        app.list("settings", 10).scroll_px_offset_for_scrollbar().y
+    let before = app.update(cx, |this, _| {
+        this.list("settings", 10).scroll_px_offset_for_scrollbar().y
     });
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));
@@ -344,8 +344,8 @@ fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppConte
     }
     frame(cx);
 
-    let after = app.update(cx, |app, _| {
-        app.list("settings", 10).scroll_px_offset_for_scrollbar().y
+    let after = app.update(cx, |this, _| {
+        this.list("settings", 10).scroll_px_offset_for_scrollbar().y
     });
     assert_eq!(
         before, after,
@@ -361,8 +361,8 @@ fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppConte
         ..Default::default()
     });
     frame(cx);
-    let moved = app.update(cx, |app, _| {
-        app.list("settings", 10).scroll_px_offset_for_scrollbar().y
+    let moved = app.update(cx, |this, _| {
+        this.list("settings", 10).scroll_px_offset_for_scrollbar().y
     });
     assert!(
         moved > after,
@@ -383,12 +383,12 @@ fn a_mouse_drag_closes_the_phone_sheet(cx: &mut TestAppContext) {
         gpui_kit::init(cx);
         jondo::shared::ui::views::design::theme::install(cx);
     });
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(900.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));
@@ -436,12 +436,12 @@ fn a_tap_on_the_phone_sheet_keeps_it_open(cx: &mut TestAppContext) {
         gpui_kit::init(cx);
         jondo::shared::ui::views::design::theme::install(cx);
     });
-    let (app, cx) = cx.add_window_view(|window, cx| Jondo::boot(store, window, cx));
+    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
     cx.run_until_parked();
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(900.0)));
     frame(cx);
 
-    app.update(cx, |app, cx| app.open_queue(cx));
+    app.update(cx, |this, cx| this.open_queue(cx));
     frame(cx);
     frame(cx);
     std::thread::sleep(std::time::Duration::from_millis(350));

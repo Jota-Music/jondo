@@ -1,6 +1,6 @@
 use gpui::{
     App, ClickEvent, Div, InteractiveElement, ParentElement, Rgba, Stateful,
-    StatefulInteractiveElement, Styled, Window, div,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::shared::ui::views::components::text;
@@ -26,10 +26,10 @@ pub fn show(
 ) -> Stateful<Div> {
     let mut row = div()
         .id(select.id)
-        .h(theme::unit(40.0))
+        .h(px(40.0))
         .flex()
         .items_center()
-        .rounded(theme::unit(select.radius))
+        .rounded(px(select.radius))
         .border_1()
         .border_color(select.border)
         .bg(theme::SURFACE)
@@ -40,11 +40,9 @@ pub fn show(
         .aria_label(format!("{}: {}", select.title, select.label))
         .on_click(on_click);
     row = if select.chevron {
-        row.pl(theme::unit(12.0))
-            .pr(theme::unit(8.0))
-            .justify_between()
+        row.pl(px(12.0)).pr(px(8.0)).justify_between()
     } else {
-        row.px(theme::unit(12.0)).gap(theme::unit(8.0))
+        row.px(px(12.0)).gap(px(8.0))
     };
 
     if select.full {

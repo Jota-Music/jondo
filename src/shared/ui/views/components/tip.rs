@@ -33,26 +33,21 @@ struct Tip {
 
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .w(px(0.0))
-            .pt(theme::unit(GAP))
-            .flex()
-            .justify_center()
-            .child(
-                div()
-                    .id("tip-label")
-                    .debug_selector(|| "tip-label".to_owned())
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .px(theme::unit(8.0))
-                    .py(theme::unit(4.0))
-                    .rounded(theme::unit(6.0))
-                    .border_1()
-                    .border_color(theme::BORDER)
-                    .bg(theme::ZINC_900)
-                    .shadow_lg()
-                    .child(text::text(self.label.clone(), 12.0, theme::ZINC_100)),
-            )
+        div().w(px(0.0)).pt(px(GAP)).flex().justify_center().child(
+            div()
+                .id("tip-label")
+                .debug_selector(|| "tip-label".to_owned())
+                .flex_none()
+                .whitespace_nowrap()
+                .px(px(8.0))
+                .py(px(4.0))
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(theme::BORDER)
+                .bg(theme::ZINC_900)
+                .shadow_lg()
+                .child(text::text(self.label.clone(), 12.0, theme::ZINC_100)),
+        )
     }
 }
 

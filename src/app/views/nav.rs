@@ -1,0 +1,107 @@
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Rgba, Stateful,
+    StatefulInteractiveElement, Styled, Window, div, px,
+};
+
+use crate::app::Route;
+use crate::app::views::App;
+use crate::shared::i18n::t;
+use crate::shared::ui::views::components::tip::tip;
+use crate::shared::ui::views::design::icons;
+use crate::shared::ui::views::design::theme;
+
+pub fn nav(app: &mut App, cx: &mut Context<App>, narrow: bool) -> AnyElement {
+    if !narrow {
+        return div().into_any_element();
+    }
+
+    let accent = app.accent;
+    let room_color = if app.rooms.read(cx).live() {
+        theme::GREEN
+    } else if app.rooms.read(cx).active() {
+        theme::AMBER
+    } else {
+        theme::MUTED
+    };
+
+    div()
+        .w_full()
+        .h(px(theme::NAV_HEIGHT))
+        .flex_none()
+        .flex()
+        .bg(theme::BG)
+        .child(nav_item(
+            "nav-following",
+            icons::USERS,
+            t("Following"),
+            app.route == Route::Following,
+            accent,
+            theme::MUTED,
+            cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
+                this.open(Route::Following, cx);
+                cx.notify();
+            }),
+        ))
+        .child(nav_item(
+            "nav-playlists",
+            icons::LIST_MUSIC,
+            t("Playlists"),
+            matches!(app.route, Route::Home | Route::Playlist(_)),
+            accent,
+            theme::MUTED,
+            cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
+                this.open(Route::Home, cx);
+                cx.notify();
+            }),
+        ))
+        .child(nav_item(
+            "nav-rooms",
+            icons::TURNTABLE,
+            t("Rooms"),
+            app.route == Route::Rooms,
+            accent,
+            room_color,
+            cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
+                this.open(Route::Rooms, cx);
+                cx.notify();
+            }),
+        ))
+        .into_any_element()
+}
+
+fn nav_item(
+    id: &'static str,
+    icon: icons::Icon,
+    label: &'static str,
+    active: bool,
+    accent: Rgba,
+    idle: Rgba,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .relative()
+        .flex_1()
+        .h_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .role(gpui::Role::Button)
+        .aria_label(label)
+        .on_click(on_click)
+        .tooltip(tip(label))
+        .child(icons::icon(icon, 22.0, if active { accent } else { idle }))
+        .when(active, |this| {
+            this.child(
+                div()
+                    .absolute()
+                    .left(px(0.0))
+                    .right(px(0.0))
+                    .bottom(px(0.0))
+                    .h(px(2.0))
+                    .bg(accent),
+            )
+        })
+}

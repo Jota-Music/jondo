@@ -1,4 +1,4 @@
-//! Reads the YouTube session a desktop browser already holds.
+//! Finds the cookie jars a desktop browser keeps.
 //!
 //! Chromium keeps its cookie values encrypted — under a keyring password on
 //! Linux and macOS, under DPAPI on Windows — while Firefox keeps them in the
@@ -8,8 +8,6 @@
 //! cookies instead.
 
 use std::path::PathBuf;
-
-use super::read::*;
 
 /// Where a browser keeps its profiles. The same browser uses a different folder
 /// on each desktop, and on Windows even a different root per browser.
@@ -280,68 +278,15 @@ pub(super) const ROOTS: &[Root] = &[
     },
 ];
 
-pub(super) struct Jar {
-    pub(super) name: &'static str,
+pub struct Jar {
+    pub name: &'static str,
     pub(super) path: PathBuf,
     pub(super) firefox: bool,
 }
 
-/// Every browser on this machine whose jar holds something that can sign a
-/// YouTube request, named once each.
-pub fn available() -> Vec<&'static str> {
-    let mut names: Vec<&'static str> = Vec::new();
-    for jar in jars() {
-        if names.contains(&jar.name) {
-            continue;
-        }
-
-        if read(&jar).is_ok_and(|(rows, _)| rows.iter().any(|row| session(&row.name))) {
-            names.push(jar.name);
-        }
-    }
-
-    names
-}
-
-/// The `Cookie` header for youtube.com from the first profile of that browser
-/// that holds a session. A partial jar (one that only signs requests) is kept
-/// as a fallback, since it is still more than nothing.
-pub fn cookies(name: &str) -> Result<String, String> {
-    let mut partial = None;
-    let mut last = None;
-    let mut found = false;
-    for jar in jars()
-        .into_iter()
-        .filter(|jar| jar.name.eq_ignore_ascii_case(name))
-    {
-        found = true;
-        match header(&jar) {
-            Ok(header) if header.is_empty() => {}
-            Ok(header) => {
-                if crate::shared::youtube::full(&header) {
-                    return Ok(header);
-                }
-
-                if partial.is_none() {
-                    partial = Some(header);
-                }
-            }
-            Err(error) => last = Some(error),
-        }
-    }
-
-    if let Some(header) = partial {
-        return Ok(header);
-    }
-
-    if !found {
-        return Err(format!("{name} has no cookie jar"));
-    }
-
-    Err(last.unwrap_or_else(|| format!("{name} is not signed in to YouTube")))
-}
-
-pub(super) fn jars() -> Vec<Jar> {
+/// Every browser profile on this machine whose cookie jar can be read, named
+/// once each.
+pub fn jars() -> Vec<Jar> {
     let home = directories::UserDirs::new()
         .map(|dirs| dirs.home_dir().to_path_buf())
         .unwrap_or_default();
@@ -437,8 +382,4 @@ pub(super) fn special(profile: &str) -> bool {
         profile,
         "Guest Profile" | "System Profile" | "Crash Reports"
     )
-}
-
-pub(super) fn session(name: &str) -> bool {
-    matches!(name, "__Secure-3PSID" | "__Secure-1PSID" | "SSID")
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::shared::music::domain as music;
+use crate::music::domain as music;
 
 fn spotify_song() -> music::Song {
     music::Song {

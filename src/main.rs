@@ -12,7 +12,7 @@ use gpui::{
 #[cfg(target_os = "linux")]
 use gpui::{GraphicalEnvironment, WindowingRequest};
 #[cfg(not(target_os = "android"))]
-use jondo::shell::app::Jondo;
+use jondo::app::views::App as Window;
 
 #[cfg(target_os = "android")]
 fn main() {}
@@ -54,13 +54,13 @@ fn main() {
         };
 
         let (_, view) = gpui_kit::open_window(options, cx, |window, cx| {
-            jondo::shell::app::platform::media::install(window);
-            cx.new(|cx| Jondo::boot(store, window, cx))
+            jondo::app::platform::media::install(window);
+            cx.new(|cx| Window::boot(store, window, cx))
         })
         .expect("window");
 
         cx.on_window_closed(move |cx, _| {
-            view.update(cx, |app, cx| app.shutdown(cx));
+            view.update(cx, |this, cx| this.shutdown(cx));
         })
         .detach();
     });

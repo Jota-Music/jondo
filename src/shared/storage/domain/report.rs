@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::zero;
+use super::store::zero;
 
 /// What the last pass read and changed. It is stored so the panel can say what
 /// happened, and the write baseline is what the freshness rule compares against.

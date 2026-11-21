@@ -1,7 +1,6 @@
 pub(super) fn spanish(key: &str) -> &str {
     match key {
         "Settings" => "Ajustes",
-        "Developed by" => "Desarrollado por",
         "Account" => "Cuenta",
         "Language" => "Idioma",
         "Visuals" => "Visual",
@@ -30,14 +29,8 @@ pub(super) fn spanish(key: &str) -> &str {
         "Logs" => "Registros",
         "Account, interface and backups" => "Cuenta, interfaz y copias de seguridad",
         "Back to playlists" => "Volver a las playlists",
-        "Check" => "Comprobar",
-        "Choose" => "Elegir",
         "Choose the language of the interface." => "Elige el idioma de la interfaz.",
-        "Export" => "Exportar",
-        "Folder" => "Carpeta",
         "Join" => "Unirse",
-        "Leave" => "Salir",
-        "No saved rooms." => "No hay salas guardadas.",
         "Playlist not found" => "Playlist no encontrada",
         "Save the application log to a file." => {
             "Guarda el registro de la aplicación en un archivo."
@@ -51,7 +44,6 @@ pub(super) fn spanish(key: &str) -> &str {
             "Esta playlist ya no está en tu biblioteca."
         }
         "No playlists yet. Create one below." => "Aún no hay playlists. Crea una abajo.",
-        "empty" => "vacía",
         "Empty queue." => "Cola vacía.",
         "Pick a playlist and click a track to start." => {
             "Elige una lista y haz clic en una canción para empezar."
@@ -67,12 +59,10 @@ pub(super) fn spanish(key: &str) -> &str {
         "Connect Spotify" => "Conectar Spotify",
         "Spotify is unavailable" => "Spotify no está disponible",
         "Connecting to Spotify…" => "Conectando con Spotify…",
-        "Try again" => "Reintentar",
         "YouTube — needed for age-restricted videos and your own playlists" => {
             "YouTube — necesario para vídeos con restricción de edad y tus propias playlists"
         }
         "Signed in" => "Sesión iniciada",
-        "Sign in" => "Iniciar sesión",
         "Sign out" => "Cerrar sesión",
         "Export cookies" => "Exportar cookies",
         "Signing in with a Google account and using it to play audio can get that account banned by Google. Use an account you can afford to lose, and prefer a secondary one." => {
@@ -111,9 +101,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "View release" => "Ver versión",
         "Download" => "Descargar",
         "A minimal, native Jota. GPL-3.0." => "Un Jota mínimo y nativo. GPL-3.0.",
-        "Back up every playlist, Spotify and YouTube included, in a JSON file or restore them." => {
-            "Copia todas tus playlists, también las de Spotify y YouTube, en un archivo JSON o restáuralas."
-        }
         "Export backup" => "Exportar copia",
         "Import backup" => "Importar copia",
         "Back up every playlist, Spotify and YouTube included, in a JSON file or restore them. Re-importing keeps the newer copy when a playlist already exists." => {
@@ -154,8 +141,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "The last save failed. Check the location and its permissions." => {
             "El último guardado falló. Revisa la ubicación y sus permisos."
         }
-        "never" => "nunca",
-        "KB" => "KB",
         "Import" => "Importar",
         "Interval" => "Intervalo",
         "Set a backup location first" => "Configura primero una ubicación de copia",
@@ -267,16 +252,10 @@ pub(super) fn spanish(key: &str) -> &str {
         "Tap Connect with Spotify and log in with your account." => {
             "Pulsa Conectar con Spotify e inicia sesión con tu cuenta."
         }
-        "Return to Jondo when the login finishes." => {
-            "Vuelve a Jondo cuando termine el inicio de sesión."
-        }
         "Your playlists and followed profiles appear on their own." => {
             "Tus listas y perfiles seguidos aparecen solos."
         }
         "Spotify is unreachable" => "Spotify no responde",
-        "Risk: Spotify may block an account that uses Jondo." => {
-            "Riesgo: Spotify puede bloquear una cuenta que use Jondo."
-        }
         "This needs a live connection. Your saved library still works." => {
             "Esto necesita conexión. Tu biblioteca guardada sigue funcionando."
         }
@@ -336,10 +315,8 @@ pub(super) fn spanish(key: &str) -> &str {
         "Removed from library" => "Eliminada de la biblioteca",
         "Saved to Rooms" => "Guardada en Salas",
         "Saved" => "Guardado",
-        "Checking" => "Comprobando",
         "Offline" => "Sin conexión",
         "Connect" => "Conectar",
-        "Connecting" => "Conectando",
         "Connecting..." => "Conectando...",
         "Joining..." => "Uniéndose...",
         "Generate" => "Generar",
@@ -373,7 +350,6 @@ pub(super) fn spanish(key: &str) -> &str {
             "Las salas viven en un relay, así que necesitas uno antes de registrar la tuya."
         }
         "Set the relay server address." => "Indica la dirección del servidor relay.",
-        "The host left" => "El anfitrión se fue",
         "Come back here and register your first room." => "Vuelve aquí y registra tu primera sala.",
         "Open Settings and go to the Rooms section." => "Abre Ajustes y ve a la sección de Salas.",
         "Open settings" => "Abrir ajustes",
@@ -383,7 +359,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "{} connected" => "{} conectados",
         "Deselect all" => "Deseleccionar todo",
         "Select all" => "Seleccionar todo",
-        "Search in YouTube" => "Buscar en YouTube",
         "Search type" => "Tipo de búsqueda",
         "Search in YouTube (videos, playlists or channels)" => {
             "Buscar en YouTube (vídeos, playlists o canales)"
@@ -396,10 +371,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "Spotify only opens a {} from a link, URI or ID. Paste one, or search by name under another type." => {
             "Spotify solo abre un {} desde un enlace, URI o ID. Pega uno o busca por nombre en otro tipo."
         }
-        "Nothing to see" => "Nada que ver",
-        "No videos" => "Sin vídeos",
-        "Cover" => "Carátula",
-        "Duration" => "Duración",
         "Add" => "Añadir",
         "Backup location saved" => "Ubicación de la copia guardada",
         "Backup merged · {} changes" => "Copia fusionada · {} cambios",
@@ -440,7 +411,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "Previous" => "Anterior",
         "Refresh" => "Actualizar",
         "Reload" => "Recargar",
-        "Reorder" => "Reordenar",
         "Repeat" => "Repetir",
         "Selected" => "Seleccionado",
         "Shuffle" => "Aleatorio",
@@ -471,7 +441,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "Updating…" => "Actualizando…",
         "Update" => "Actualizar",
         "Update to" => "Actualizar a",
-        "Jondo {version} is available" => "Jondo {version} está disponible",
         "Confirm the install on your phone." => "Confirma la instalación en tu teléfono.",
         "No folder to save the update" => "No hay carpeta donde guardar la actualización",
         "The session pass does not match that file" => {
@@ -504,7 +473,6 @@ pub(super) fn spanish(key: &str) -> &str {
         "Import a cookies.txt exported while signed in: on a youtube.com tab use an extension (Get cookies.txt), or run copy(document.cookie) only if you do not need private playlists. The cookies that open your lists (__Secure-3PSID) are HttpOnly and are not in document.cookie." => {
             "Importa un cookies.txt exportado con la sesión iniciada: en una pestaña de youtube.com usa una extensión (Get cookies.txt) o ejecuta copy(document.cookie) solo si no necesitas playlists privadas. Las cookies que abren tus listas (__Secure-3PSID) son HttpOnly y no están en document.cookie."
         }
-        "Reading the cookies of {}…" => "Leyendo las cookies de {}…",
         "Reads the YouTube session {} already holds on this machine. Close it first if the read fails." => {
             "Lee la sesión de YouTube que {} ya tiene en este equipo. Ciérralo primero si la lectura falla."
         }

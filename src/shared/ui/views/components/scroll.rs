@@ -6,8 +6,8 @@ use crate::shared::ui::views::design::theme;
 use gpui::{
     App, Bounds, CursorStyle, Element, ElementId, GlobalElementId, Hitbox, HitboxBehavior,
     InspectorElementId, IntoElement, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, TouchDragEvent, TouchPhase,
-    Point, Position, Style, Window, fill, point, relative, size,
+    MouseUpEvent, Pixels, Point, Position, Style, TouchDragEvent, TouchPhase, Window, fill, point,
+    px, relative, size,
 };
 use gpui_kit::base::ScrollbarHandle;
 
@@ -98,9 +98,9 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
             position: Position::Absolute,
             ..Default::default()
         };
-        style.inset.top = theme::unit(0.0).into();
-        style.inset.right = theme::unit(0.0).into();
-        style.size.width = theme::unit(GUTTER).into();
+        style.inset.top = px(0.0).into();
+        style.inset.right = px(0.0).into();
+        style.size.width = px(GUTTER).into();
         style.size.height = relative(1.0).into();
         (window.request_layout(style, None, cx), ())
     }
@@ -125,10 +125,8 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
         }
 
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
-        let inset = theme::unit(INSET);
-        let logical = (track / content * track)
-            .max(theme::unit(MIN))
-            .min(track);
+        let inset = px(INSET);
+        let logical = (track / content * track).max(px(MIN)).min(track);
         let inset = inset.min(logical / 2.0);
         let length = logical - inset * 2.0;
         let travel = track - logical;
@@ -137,10 +135,10 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
         let start = inset + travel * (-offset / extent).clamp(0.0, 1.0);
         let thumb = Bounds::new(
             point(
-                bounds.origin.x + bounds.size.width - inset - theme::unit(THUMB),
+                bounds.origin.x + bounds.size.width - inset - px(THUMB),
                 bounds.origin.y + start,
             ),
-            size(theme::unit(THUMB), length),
+            size(px(THUMB), length),
         );
 
         Some(Shape {
@@ -186,9 +184,7 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
             window.set_cursor_style(CursorStyle::OpenHand, &hitbox);
         }
 
-        window.paint_quad(
-            fill(shape.thumb, thumb(on_thumb || dragging)).corner_radii(theme::unit(RADIUS)),
-        );
+        window.paint_quad(fill(shape.thumb, thumb(on_thumb || dragging)).corner_radii(px(RADIUS)));
 
         let view = window.current_view();
         let handle = self.handle.clone();
@@ -251,14 +247,7 @@ impl<H: ScrollbarHandle + Clone> Element for Bar<H> {
 
                 if let Some(grab) = grab {
                     let local = event.position.y - hitbox.bounds.origin.y;
-                    handle.set_offset(offset(
-                        handle.offset(),
-                        local,
-                        grab,
-                        inset,
-                        travel,
-                        extent,
-                    ));
+                    handle.set_offset(offset(handle.offset(), local, grab, inset, travel, extent));
                     cx.notify(view);
                 }
 

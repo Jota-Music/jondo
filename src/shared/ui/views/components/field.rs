@@ -2,7 +2,7 @@ use crate::shared::ui::views::components::tip::tip;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, ClickEvent, Div, ElementId, Entity, InteractiveElement, MouseButton, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, TextAlign, Window, div,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, TextAlign, Window, div, px,
 };
 use gpui_kit::component::input::{Input, InputState};
 
@@ -19,8 +19,8 @@ pub fn input(state: &Entity<InputState>) -> Input {
         .bordered(false)
         .focus_bordered(false)
         .w_full()
-        .px(theme::unit(0.0))
-        .text_size(theme::unit(14.0))
+        .px(px(0.0))
+        .text_size(px(14.0))
 }
 
 /// The state a number field paints. Five bare booleans in a call would read as
@@ -60,8 +60,8 @@ pub fn number(
     };
 
     div()
-        .h(theme::unit(40.0))
-        .rounded(theme::unit(6.0))
+        .h(px(40.0))
+        .rounded(px(6.0))
         .border_1()
         .border_color(border)
         .bg(theme::SURFACE)
@@ -84,7 +84,7 @@ pub fn number(
         .child(
             div()
                 .relative()
-                .w(theme::unit(56.0))
+                .w(px(56.0))
                 .flex_none()
                 .flex()
                 .items_center()
@@ -152,18 +152,18 @@ pub fn secret_disabled(state: &Entity<InputState>, disabled: bool, cx: &App) -> 
 fn boxed(state: &Entity<InputState>, disabled: bool, masked: bool, cx: Option<&App>) -> Div {
     let input = input(state).disabled(disabled);
     let input = if masked {
-        input.flex_1().min_w(theme::unit(0.0))
+        input.flex_1().min_w(px(0.0))
     } else {
         input
     };
     let eye = cx.map(|cx| reveal(state, cx));
     div()
-        .h(theme::unit(40.0))
-        .rounded(theme::unit(6.0))
+        .h(px(40.0))
+        .rounded(px(6.0))
         .border_1()
         .border_color(theme::BORDER)
         .bg(theme::SURFACE)
-        .px(theme::unit(12.0))
+        .px(px(12.0))
         .flex()
         .items_center()
         .block_mouse_except_scroll()
@@ -190,8 +190,8 @@ pub fn reveal(state: &Entity<InputState>, cx: &App) -> Stateful<Div> {
         true,
         move |fade| {
             div()
-                .w(theme::unit(28.0))
-                .h(theme::unit(28.0))
+                .w(px(28.0))
+                .h(px(28.0))
                 .flex_none()
                 .flex()
                 .items_center()

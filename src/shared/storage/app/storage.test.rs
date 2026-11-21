@@ -1,11 +1,11 @@
 use std::fs;
 
-use crate::shared::music::domain::Room;
+use crate::music::domain::Room;
 
 use crate::shared::storage::domain::*;
 use crate::shared::storage::links;
 
-use crate::shared::music::domain::{Filter, Follow, FollowKind, Order, Playlist, Song, Source};
+use crate::music::domain::{Filter, Follow, FollowKind, Order, Playlist, Song, Source};
 
 #[test]
 fn an_unreadable_state_is_kept_instead_of_erased() {
@@ -275,7 +275,7 @@ fn the_state_keeps_pins_and_leaves_the_picks_to_the_cache() {
 fn saved_rooms_follow_the_shelf_order() {
     let mut store = Store::default();
     let room = |code: &str| Room {
-        id: crate::shared::music::domain::room_id("relay", code),
+        id: crate::music::domain::room_id("relay", code),
         code: code.to_owned(),
         relay_url: "relay".to_owned(),
         ..Default::default()
@@ -293,7 +293,7 @@ fn saved_rooms_follow_the_shelf_order() {
 
 #[test]
 fn a_local_playlist_mosaic_keeps_four_distinct_covers() {
-    let song = |cover: Option<&str>| crate::shared::music::domain::Song {
+    let song = |cover: Option<&str>| crate::music::domain::Song {
         cover: cover.map(str::to_owned),
         ..Default::default()
     };

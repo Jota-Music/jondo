@@ -4,7 +4,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::music::domain::Song;
+use crate::music::domain::Song;
 
 use crate::shared::storage::domain::zero;
 

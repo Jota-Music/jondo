@@ -1,4 +1,4 @@
-use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div, px};
 
 use crate::shared::ui::views::components::button;
 use crate::shared::ui::views::design::theme;
@@ -9,7 +9,7 @@ use crate::shared::ui::views::design::theme;
 pub fn spinner() -> Div {
     div()
         .size_full()
-        .min_h(theme::unit(160.0))
+        .min_h(px(160.0))
         .flex()
         .items_center()
         .justify_center()
@@ -25,7 +25,7 @@ pub fn rows() -> AnyElement {
         shell.border_t_1().border_color(theme::BORDER)
     } else {
         shell
-            .rounded(theme::unit(8.0))
+            .rounded(px(8.0))
             .border_1()
             .border_color(theme::BORDER)
     };
@@ -33,7 +33,7 @@ pub fn rows() -> AnyElement {
     div()
         .relative()
         .flex_1()
-        .min_h(theme::unit(0.0))
+        .min_h(px(0.0))
         .child(shell)
         .into_any_element()
 }

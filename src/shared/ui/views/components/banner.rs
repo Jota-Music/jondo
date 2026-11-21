@@ -1,4 +1,4 @@
-use gpui::{Div, Styled, div};
+use gpui::{Div, Styled, div, px};
 
 use crate::shared::ui::views::design::theme;
 
@@ -10,9 +10,9 @@ pub fn banner() -> Div {
         .flex_none()
         .flex()
         .items_center()
-        .gap(theme::unit(12.0))
-        .px(theme::unit(16.0))
-        .py(theme::unit(8.0))
+        .gap(px(12.0))
+        .px(px(16.0))
+        .py(px(8.0))
         .bg(theme::mix(theme::BG, theme::ZINC_900, 0.6))
         .border_b_1()
         .border_color(theme::ZINC_800)

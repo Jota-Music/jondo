@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::shared::music::domain::{Song, Source};
+use crate::music::domain::{Song, Source};
 use crate::shared::storage::LocalPlaylist;
 
 use super::document::*;
@@ -24,10 +24,10 @@ pub(crate) fn is_false(value: &bool) -> bool {
 /// instance, so every device maps it to the same record.
 pub(crate) fn stored_id(id: &str) -> String {
     if id.starts_with("local:") {
-        return crate::shared::music::domain::id::playlist(id);
+        return crate::music::domain::id::playlist(id);
     }
 
-    crate::shared::music::domain::id::playlist(&format!("local:{:016x}", fnv1a64(id)))
+    crate::music::domain::id::playlist(&format!("local:{:016x}", fnv1a64(id)))
 }
 
 pub(crate) fn fnv1a64(text: &str) -> u64 {
@@ -81,14 +81,14 @@ pub(crate) fn source_of(id: &str) -> Source {
 /// answers; the document carries the public base62 ids, so both are converted.
 pub(crate) fn public_id(id: &str) -> String {
     if id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        crate::shared::spotify::hex_to_base62(id)
+        crate::music::domain::id::hex_to_base62(id)
     } else {
         id.to_owned()
     }
 }
 
 pub(crate) fn stored_provider_id(id: &str) -> String {
-    crate::shared::spotify::id_to_hex(id)
+    crate::music::domain::id::id_to_hex(id)
 }
 
 pub(crate) fn album_id(id: &str) -> String {
@@ -109,10 +109,10 @@ pub(crate) fn artist_key(id: &str, source: Source) -> String {
     let bare = public_id(bare);
 
     if source == Source::YouTube {
-        return crate::shared::music::domain::id::channel(&bare);
+        return crate::music::domain::id::channel(&bare);
     }
 
-    crate::shared::music::domain::id::artist(&bare)
+    crate::music::domain::id::artist(&bare)
 }
 
 pub(crate) fn video_of(id: &str) -> Option<String> {
@@ -161,7 +161,7 @@ impl Refs {
         let covers: Vec<String> = song.cover.iter().cloned().collect();
         let album = match &song.album_id {
             Some(id) if !id.is_empty() => {
-                let id = crate::shared::music::domain::id::album(&public_id(
+                let id = crate::music::domain::id::album(&public_id(
                     id.strip_prefix("spotify:album:").unwrap_or(id),
                 ));
                 self.albums.entry(id.clone()).or_insert_with(|| WireAlbum {
