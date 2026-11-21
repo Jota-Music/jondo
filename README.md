@@ -61,6 +61,16 @@ The parts that matter for living alongside Jota are inherited on purpose:
 - **YouTube search and playback** through InnerTube: anonymous first, signed only
   when YouTube asks for it, using the session imported from a supported browser
   (Chromium and Firefox families) or pasted cookies.
+- **The YouTube session is never lost to a bad answer.** Same rules as Jota,
+  adapted to this app: a rejection only marks the session (`youtube_expired`,
+  the cookies stay and only *Sign out* drops them, which travels through the
+  backup); the evidence is the `401`/expired answer of a real request — the
+  account's library or a signed stream, never a homepage probe and never a
+  transport failure — and a load that answers clears the mark; a partial set
+  never replaces a full one; the browser the session came from is remembered and
+  asked first (at startup and on expiry, Google refreshes it there), then a jar
+  that continues the same account, never one for another account; and the session
+  the document carries is applied by the pass when it is newer.
 - **Local playlists**: create, rename, delete, add tracks from search, drag to
   reorder.
 - **Rooms**: join a relay room, share queue and transport, save rooms, configure
@@ -85,8 +95,8 @@ the audio always comes from YouTube.
 Everything not listed above, and specifically:
 
 - Spotify audio. Do not expect it, now or later.
-- Jota's Wails/TypeScript code, its auto-updater channels and its release
-  packaging. Jondo has its own updater and its own artifacts.
+- Jota's Wails/TypeScript code and its auto-updater plumbing. Jondo has its own
+  updater and its own build pipeline.
 - Parity with every Jota screen. The port is broad but unfinished; edges differ.
 
 ## Compatibility with Jota
@@ -113,7 +123,7 @@ What Jondo shares with Jota, reproduces, or deliberately does differently:
 | Media controls | Same | Media keys and lock-screen controls on desktop and Android. |
 | Idle reload | Different | Jota reloads its webview when idle; Jondo trims caches instead. |
 | Language and Discord | Same | English and Spanish, plus optional rich presence. |
-| Updater and packaging | Different | Jondo ships its own artifacts instead of Jota's deb, rpm, flatpak, AUR and universal `.dmg`. |
+| Updater and packaging | Same | AppImage, deb, rpm, Arch, Flatpak, a universal `.dmg` and the Windows installer; only the AppImage and the APK replace themselves, the packaged installs open the release page. |
 
 ## Assets inherited from Jota
 
@@ -201,17 +211,19 @@ cargo test --all-targets
 
 | Platform | Status |
 |---|---|
-| Linux | Primary target; the release publishes an `.AppImage` for 64-bit desktop processors. |
+| Linux | Primary target; the release publishes an `.AppImage` and deb, rpm, Arch and Flatpak packages for 64-bit desktop processors. |
 | Android | Built from `android/` (a GPUI mobile activity) and published as one APK per processor. |
-| macOS | The release publishes an `.app` per processor and a `.dmg` for Apple Silicon. |
-| Windows | The release publishes the NSIS installer. |
+| macOS | The release publishes an `.app` per processor and one universal `.dmg`. |
+| Windows | The release publishes the NSIS installer and the portable executable. |
 
 The release pipeline publishes a package per processor — `jondo-arm64-v8a.apk`,
-`jondo-x86_64.apk`, `jondo-x86_64.AppImage`, `jondo-macos-aarch64.zip`,
-`jondo-macos-x86_64.zip` — plus `jondo-macos-arm64.dmg`, the Windows installer
-and a `SHA256SUMS` next to them; the updater picks the package its processor
-runs and verifies the checksum before installing. An Intel Mac takes
-`jondo-macos-x86_64.zip`; the `.dmg` is the Apple Silicon build.
+`jondo-x86_64.apk`, `jondo-x86_64.AppImage`, `jondo-amd64.deb`,
+`jondo-x86_64.rpm`, `jondo-x86_64.pkg.tar.zst`, `jondo-x86_64.flatpak`,
+`jondo-macos-aarch64.zip`, `jondo-macos-x86_64.zip` — plus
+`jondo-macos-universal.dmg`, the Windows installer, the portable Windows
+executable and a `SHA256SUMS` next to them; the updater picks the package its
+processor runs and verifies the checksum before installing. The disc carries
+both processors, so it installs on an Apple Silicon Mac and on an Intel one.
 
 ## Data
 
@@ -274,58 +286,58 @@ The library travels in `jota.backup.json`, the document Jota autosaves:
 
 ## Project layout
 
-The tree is feature-first: each business concept owns its layers, so a slice can be
-read top to bottom without jumping across the crate. The dependency direction is
-`views → app → domain`: `domain` holds the types, `app` the use cases and `views`
-the outermost consumers. `domain` never depends on gpui, tokio or an adapter.
+`app` is the composition root and owns the routes; a feature is a concept and
+knows nothing about pages. The dependency direction is `app → features →
+shared`: no feature imports another one, and none of them imports `app`.
+`domain` never depends on gpui, tokio or an adapter, and a feature's `app`
+module holds the data it owns and the use cases that read it.
 
 ```
 src/
-  music/                  the product domain
-    catalog/              discovering outside the library
-      app/                search, album/artist/user/channel loading, row caches
-      views/              search results and the user/artist/album/channel pages
-    library/              what the user keeps
-      app/                shelf, follows, local playlists, row caches
-      views/              shelf, playlist page, create/rename/confirm/picker sheets
-    player/
-      domain/             queue, shuffle and repeat
-      app/                player state, play/pause/seek, audio output and resolution
-      views/              disc, full player, compact bar and queue
-    rooms/
-      domain/             room messages, roles and clock projection
-      app/                connection, relay websocket, dial, sync, events and panel
-      views/              saved rooms, cards and join panel
-    track/
-      domain/             YouTube editor mode
-      app/                YouTube editor and preview state
-      views/              rows, lists, credits, selection, search and the YouTube editor
+  app/                  the application: composition, routes and pages
+    core/               Core and its cases: boot, navigation, jobs, events,
+                        clock pump, models, store and setup
+    domain/             routes, link targets, commands, gestures and app types
+    pages.rs            the state each route keeps: search, shelf, following...
+    catalog/            search, album/artist/user/channel loading and rows
+    library/            shelf, follows, playlists, saved lists and rows
+    player.rs           play, pause, seek and enqueue against the player
+    rooms/              room events, the panel and the snapshot sync
+    settings/           sessions, sync, update, presence and preferences
+    views/
+      root/             the window: App, its frame state and the clock
+      pages/            one per route: search, home, album, artist, channel,
+                        user, playlist, playlists, following, rooms, settings
+      header/ menu/     chrome around the page
+      sheet/ layouts/   overlays, the screen and the toast
+      player/ track/    the bar, song rows, credits and the YouTube editor
+  music/                the product concepts
+    catalog/            the Catalog entity
+    library/            the Library entity
+    player/             the Player entity, audio engine, queue and resolution
+    rooms/              the Rooms entity, relay websocket and room messages
+    track/              the editor and preview entities
   settings/
-    domain/               Spotify sign-in state
-    app/                  sessions, backup/sync, update and presence
-    views/                account, interface, backups, relay and about
-  shared/                 shared kernel, adapters and UI kit
-    browser/app/          browser cookie jars and secrets
-    crypto/app/           session encryption and the login foreground hold
+    domain/             Spotify sign-in state
+    app/                the Settings entity, backup and update mechanics
+  shared/               kernel, adapters and the UI kit
+    browser/app/        browser cookie jars and secrets
+    crypto/app/         session encryption and the login foreground hold
     i18n/
-      domain/             Locale value object
-      app/                English and Spanish copy and active locale
-    kernel/app/           clock, duration formatting, loading state and lock helpers
-    logs/app/             logging install and capture
+      domain/           Locale value object
+      app/              English and Spanish copy and active locale
+    kernel/app/         clock, duration formatting, loading state and lock helpers
+    logs/app/           logging install and capture
     music/
-      domain/             Song, Playlist, Album, Artist, Channel, Follow, media and search
-      app/                cover cache, Discord presence, Spotify, YouTube and list tables
-      views/              cover artwork, mosaics and localized labels
-    platform/app/         desktop and Android bridges, heap trimming
+      domain/           Song, Playlist, Album, Artist, Channel, Follow, media and search
+      app/              cover cache, Discord presence, Spotify, YouTube and list tables
+      views/            cover artwork, mosaics and localized labels
+    platform/app/       desktop and Android bridges, heap trimming
     storage/
-      domain/             local store, playlist, session and sync report types
-      app/                state file, playlist cache and library cache
+      domain/           local store, playlist, session and sync report types
+      app/              state file, playlist cache and library cache
     ui/
-      views/              generic components and design tokens
-  shell/                  composition root
-    domain/               routes, link targets, commands, gestures and shell state types
-    app/                  use cases: Jondo, navigation, jobs, events, clock, setup and drag
-    views/                chrome, layouts, header, menu, sheet, page and toolbar
+      views/            generic components and design tokens
 ```
 
 ## Release
@@ -336,9 +348,15 @@ src/
   `android/keystore.properties`. The release build refuses to run without them.
 - CI (`.github/workflows/ci.yml`) checks format, clippy, tests and the Android
   build. Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml` and
-  publishes a package per processor, the `.dmg`, the Windows installer and
-  `SHA256SUMS`. Every artifact has a size budget, so a dependency that
-  quietly adds megabytes fails the release instead of reaching every machine.
+  publishes a package per processor, the universal `.dmg`, the Windows
+  installer and portable executable, and `SHA256SUMS`. Every artifact has a
+  size budget, so a dependency that quietly adds megabytes fails the release
+  instead of reaching every machine.
+- The Linux packages are described once in `packaging/`: `nfpm.yaml` writes the
+  deb, the rpm and the Arch package from the release binary, and
+  `flatpak/io.github.jota_music.jondo.yml` wraps the same binary in the
+  freedesktop runtime. Both share the `.desktop`, the AppStream metadata and
+  the 512px icon with the AppImage.
 - Build with `JONDO_REPO=Jota-Music/jondo` so the release check points at this
   repository.
 - GitHub secrets for the Android release: `ANDROID_KEYSTORE_BASE64`,
