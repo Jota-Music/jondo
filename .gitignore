@@ -17,3 +17,9 @@ android/keystore.properties
 
 # Native libraries built by android/build.sh
 android/app/src/main/jniLibs/
+
+# Release packaging scratch
+/AppDir/
+/flatpak-build/
+/flatpak-repo/
+/.flatpak-builder/

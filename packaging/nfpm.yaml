@@ -1,0 +1,65 @@
+# One config for every format nfpm writes: deb, rpm and Arch. The release
+# stamps VERSION from the tag and runs nfpm from the repository root, so the
+# binary is the one the AppImage and the Flatpak carry.
+name: jondo
+arch: amd64
+platform: linux
+version: ${VERSION}
+release: "1"
+section: sound
+priority: optional
+maintainer: Jota <Jota-Music@users.noreply.github.com>
+vendor: Jondo
+homepage: https://github.com/Jota-Music/jondo
+license: GPL-3.0-only
+description: |
+  A native music player for Spotify browsing and YouTube playback. Reads the
+  Spotify library, plays the audio from YouTube, keeps a reorderable queue and
+  shares it across devices through a self-hosted relay.
+
+contents:
+  - src: ./target/release/jondo
+    dst: /usr/bin/jondo
+  - src: ./packaging/io.github.jota_music.jondo.desktop
+    dst: /usr/share/applications/io.github.jota_music.jondo.desktop
+  - src: ./packaging/io.github.jota_music.jondo.metainfo.xml
+    dst: /usr/share/metainfo/io.github.jota_music.jondo.metainfo.xml
+  - src: ./assets/icon-512.png
+    dst: /usr/share/icons/hicolor/512x512/apps/io.github.jota_music.jondo.png
+
+# Every library the binary links, plus the two it loads at runtime: the Vulkan
+# loader wgpu opens by name and the Wayland client the compositor path opens
+# when the session is not X11. Debian names packages, so the time_t rebuilds
+# are offered as alternatives; RPM resolves the sonames it already provides.
+depends:
+  - libasound2 | libasound2t64
+  - libdbus-1-3 | libdbus-1-3t64
+  - libsystemd0
+  - libwayland-client0
+  - libxcb1
+  - libxkbcommon0
+  - libxkbcommon-x11-0
+  - libvulkan1
+
+overrides:
+  rpm:
+    depends:
+      - libasound.so.2()(64bit)
+      - libdbus-1.so.3()(64bit)
+      - libsystemd.so.0()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libxcb.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - libvulkan.so.1()(64bit)
+
+  archlinux:
+    depends:
+      - alsa-lib
+      - dbus
+      - systemd-libs
+      - wayland
+      - libxcb
+      - libxkbcommon
+      - libxkbcommon-x11
+      - vulkan-icd-loader

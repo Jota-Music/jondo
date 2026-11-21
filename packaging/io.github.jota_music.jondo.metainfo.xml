@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jota_music.jondo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Jondo</name>
+  <summary>A native music player for Spotify browsing and YouTube playback</summary>
+  <description>
+    <p>
+      Jondo reads your Spotify library and plays the audio from YouTube: one
+      queue, one player and one set of controls for both sources.
+    </p>
+    <p>
+      It keeps a queue you can reorder and prune, preloads the tracks in line,
+      and picks up where you left off after a restart. Rooms share the queue,
+      the transport, shuffle and repeat across devices through a relay you host
+      yourself.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.jota_music.jondo.desktop</launchable>
+  <url type="homepage">https://github.com/Jota-Music/jondo</url>
+  <developer id="io.github.jota_music">
+    <name>Jota</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.0.0" date="2026-11-18"/>
+  </releases>
+</component>

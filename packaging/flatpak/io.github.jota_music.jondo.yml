@@ -1,0 +1,49 @@
+# Flatpak manifest for Jondo. The release ships the same binary the AppImage
+# carries, so the sandbox only needs a runtime that provides what the binary
+# links: ALSA, D-Bus, xcb, xkbcommon, libsystemd, Wayland and the Vulkan
+# loader.
+#
+# The binary must be built against a glibc older than the runtime's, which is
+# what the release does on Ubuntu 24.04. A local build on a rolling distro
+# links a newer glibc and fails inside the sandbox instead.
+#
+# Build locally with the binary in place:
+#   mkdir -p target/release && cp <path-to-jondo> target/release/jondo
+#   flatpak-builder --user --force-clean --install-deps-from=flathub \
+#     --repo=flatpak-repo flatpak-build \
+#     packaging/flatpak/io.github.jota_music.jondo.yml
+#   flatpak build-bundle flatpak-repo jondo-x86_64.flatpak io.github.jota_music.jondo
+app-id: io.github.jota_music.jondo
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: jondo
+finish-args:
+  # Spotify, YouTube and the relay.
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # cpal plays through the session's PulseAudio or PipeWire server.
+  - --socket=pulseaudio
+  # wgpu draws on the GPU the host exposes.
+  - --device=dri
+  # The player bar answers the desktop's media controls over MPRIS.
+  - --own-name=org.mpris.MediaPlayer2.jondo
+modules:
+  - name: jondo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 jondo /app/bin/jondo
+      - install -Dm644 io.github.jota_music.jondo.desktop /app/share/applications/io.github.jota_music.jondo.desktop
+      - install -Dm644 io.github.jota_music.jondo.metainfo.xml /app/share/metainfo/io.github.jota_music.jondo.metainfo.xml
+      - install -Dm644 icon-512.png /app/share/icons/hicolor/512x512/apps/io.github.jota_music.jondo.png
+    sources:
+      - type: file
+        path: ../../target/release/jondo
+      - type: file
+        path: ../io.github.jota_music.jondo.desktop
+      - type: file
+        path: ../io.github.jota_music.jondo.metainfo.xml
+      - type: file
+        path: ../../assets/icon-512.png

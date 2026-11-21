@@ -58,6 +58,14 @@ jobs:
         run: |
           objcopy --remove-section=.eh_frame --remove-section=.eh_frame_hdr \
             target/release/jondo
+      - name: Stamp the AppStream metadata
+        # The catalogue reads the release from the component, so the tag and the
+        # day it shipped travel with the package instead of a placeholder.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed -i -E "s|version=\"[^\"]*\" date=\"[^\"]*\"|version=\"${version}\" date=\"$(date +%F)\"|" \
+            packaging/io.github.jota_music.jondo.metainfo.xml
+          grep -o 'release version="[^"]*"' packaging/io.github.jota_music.jondo.metainfo.xml
       - name: Package AppImage
         run: |
           set -euo pipefail
@@ -65,20 +73,17 @@ jobs:
           appdir="AppDir"
           rm -rf "$appdir" "jondo-${arch}.AppImage"
           install -Dm755 target/release/jondo "$appdir/usr/bin/jondo"
-          install -Dm644 assets/icon.png "$appdir/usr/share/icons/hicolor/1024x1024/apps/jondo.png"
-          install -Dm644 assets/icon.png "$appdir/jondo.png"
-          ln -s jondo.png "$appdir/.DirIcon"
-          cat > "$appdir/jondo.desktop" <<'DESKTOP'
-          [Desktop Entry]
-          Type=Application
-          Name=Jondo
-          Exec=jondo
-          Icon=jondo
-          Categories=AudioVideo;Audio;Player;
-          Terminal=false
-          StartupNotify=false
-          StartupWMClass=jondo
-          DESKTOP
+          install -Dm644 assets/icon-512.png \
+            "$appdir/usr/share/icons/hicolor/512x512/apps/io.github.jota_music.jondo.png"
+          install -Dm644 packaging/io.github.jota_music.jondo.desktop \
+            "$appdir/usr/share/applications/io.github.jota_music.jondo.desktop"
+          install -Dm644 packaging/io.github.jota_music.jondo.metainfo.xml \
+            "$appdir/usr/share/metainfo/io.github.jota_music.jondo.metainfo.xml"
+          ln -s usr/share/icons/hicolor/512x512/apps/io.github.jota_music.jondo.png \
+            "$appdir/io.github.jota_music.jondo.png"
+          ln -s io.github.jota_music.jondo.png "$appdir/.DirIcon"
+          ln -s usr/share/applications/io.github.jota_music.jondo.desktop \
+            "$appdir/io.github.jota_music.jondo.desktop"
           cat > "$appdir/AppRun" <<'APPRUN'
           #!/bin/sh
           here="$(dirname "$(readlink -f "$0")")"
@@ -104,10 +109,56 @@ jobs:
           test "$size" -le "$APPIMAGE_BUDGET"
         env:
           APPIMAGE_BUDGET: 15000000
+      - name: Package deb, rpm and Arch
+        # One nfpm config writes all three from the same binary, so a distro
+        # package never disagrees with the AppImage beside it.
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          curl -fsSL -o nfpm.tgz \
+            "https://github.com/goreleaser/nfpm/releases/download/v2.49.0/nfpm_2.49.0_Linux_x86_64.tar.gz"
+          tar xzf nfpm.tgz nfpm
+          VERSION="$version" ./nfpm pkg -f packaging/nfpm.yaml -p deb -t jondo-amd64.deb
+          VERSION="$version" ./nfpm pkg -f packaging/nfpm.yaml -p rpm -t jondo-x86_64.rpm
+          VERSION="$version" ./nfpm pkg -f packaging/nfpm.yaml -p archlinux \
+            -t jondo-x86_64.pkg.tar.zst
+      - name: Package the Flatpak
+        # The sandbox only wraps the binary the AppImage carries: the runtime
+        # provides the libraries the app links, which is what keeps this leg
+        # free of a second compilation.
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --disable-rofiles-fuse \
+            --state-dir="${RUNNER_TEMP}/flatpak-state" --force-clean \
+            --install-deps-from=flathub --repo=flatpak-repo flatpak-build \
+            packaging/flatpak/io.github.jota_music.jondo.yml
+          flatpak build-bundle flatpak-repo jondo-x86_64.flatpak \
+            io.github.jota_music.jondo
+      - name: Check the Linux package sizes
+        # Every one of these is a full copy of the app, so a change that grows
+        # the binary is paid for once per format on every update.
+        run: |
+          set -euo pipefail
+          for file in jondo-amd64.deb jondo-x86_64.rpm jondo-x86_64.pkg.tar.zst \
+            jondo-x86_64.flatpak; do
+            size=$(stat -c %s "$file")
+            echo "${file}: ${size} bytes (budget ${PACKAGE_BUDGET})"
+            test "$size" -le "$PACKAGE_BUDGET"
+          done
+        env:
+          PACKAGE_BUDGET: 18000000
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: jondo-*.AppImage
+          path: |
+            jondo-*.AppImage
+            jondo-amd64.deb
+            jondo-x86_64.rpm
+            jondo-x86_64.pkg.tar.zst
+            jondo-x86_64.flatpak
           if-no-files-found: error
 
   android:
@@ -198,10 +249,8 @@ jobs:
         include:
           - target: aarch64-apple-darwin
             arch: aarch64
-            disk: true
           - target: x86_64-apple-darwin
             arch: x86_64
-            disk: false
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -264,18 +313,13 @@ jobs:
           # will warn.
           codesign --force --deep --sign - Jondo.app
           # One archive per processor: a bundle with both carries the code
-          # twice, and a Mac only ever runs one of them.
+          # twice, and a Mac only ever runs one of them. The disc is built from
+          # these two in its own job, once both exist.
           ditto -c -k --keepParent Jondo.app "jondo-macos-${{ matrix.arch }}.zip"
-          # The disc carries the Apple Silicon build, which is what most Macs
-          # are. An Intel Mac takes the archive beside it.
-          if [[ "${{ matrix.disk }}" == true ]]; then
-            hdiutil create -volname Jondo -srcfolder Jondo.app -ov -format UDZO jondo-macos-arm64.dmg
-          fi
       - name: Check the package sizes
         run: |
           set -euo pipefail
-          for file in jondo-macos-*.zip jondo-macos-*.dmg; do
-            [[ -e "$file" ]] || continue
+          for file in jondo-macos-*.zip; do
             size=$(wc -c < "$file" | tr -d ' ')
             echo "${file}: ${size} bytes (budget ${MACOS_BUDGET})"
             test "$size" -le "$MACOS_BUDGET"
@@ -286,8 +330,49 @@ jobs:
         with:
           name: macos-${{ matrix.arch }}
           path: |
-            jondo-macos-arm64.dmg
             jondo-macos-*.zip
+          if-no-files-found: error
+
+  macos-universal:
+    # The disc carries both processors in one binary, so the first install
+    # works on an Apple Silicon Mac and on an Intel one. The archives stay
+    # beside it: they are what the updater swaps in.
+    needs: [macos]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: macos-aarch64, macos-x86_64
+          path: macos
+      - name: Build the universal disc
+        run: |
+          set -euo pipefail
+          cd macos
+          unzip -q macos-aarch64/jondo-macos-aarch64.zip
+          unzip -q macos-x86_64/jondo-macos-x86_64.zip -d intel
+          lipo -create \
+            Jondo.app/Contents/MacOS/jondo \
+            intel/Jondo.app/Contents/MacOS/jondo \
+            -output Jondo.app/Contents/MacOS/jondo.universal
+          mv Jondo.app/Contents/MacOS/jondo.universal Jondo.app/Contents/MacOS/jondo
+          lipo -info Jondo.app/Contents/MacOS/jondo
+          # lipo rewrites the binary, so the ad-hoc signature is applied again
+          # over the merged bundle.
+          codesign --force --deep --sign - Jondo.app
+          hdiutil create -volname Jondo -srcfolder Jondo.app -ov -format UDZO \
+            ../jondo-macos-universal.dmg
+      - name: Check the disc size
+        run: |
+          size=$(wc -c < jondo-macos-universal.dmg | tr -d ' ')
+          echo "jondo-macos-universal.dmg: ${size} bytes (budget ${MACOS_BUDGET})"
+          test "$size" -le "$MACOS_BUDGET"
+        env:
+          MACOS_BUDGET: 26000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: jondo-macos-universal.dmg
           if-no-files-found: error
 
   windows:
@@ -361,11 +446,12 @@ jobs:
         with:
           name: windows
           path: |
+            jondo-windows-amd64.exe
             jondo-windows-amd64-installer.exe
           if-no-files-found: error
 
   publish:
-    needs: [linux, android, macos, windows]
+    needs: [linux, android, macos, macos-universal, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -385,16 +471,23 @@ jobs:
         run: |
           set -euo pipefail
           cd release
-          sha256sum jondo-*.apk jondo-*.AppImage jondo-macos-*.dmg jondo-macos-*.zip \
-            jondo-windows-amd64-installer.exe > SHA256SUMS
+          sha256sum jondo-*.apk jondo-*.AppImage jondo-amd64.deb jondo-x86_64.rpm \
+            jondo-x86_64.pkg.tar.zst jondo-x86_64.flatpak \
+            jondo-macos-universal.dmg jondo-macos-*.zip \
+            jondo-windows-amd64.exe jondo-windows-amd64-installer.exe > SHA256SUMS
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             release/jondo-*.apk
             release/jondo-*.AppImage
-            release/jondo-macos-*.dmg
+            release/jondo-amd64.deb
+            release/jondo-x86_64.rpm
+            release/jondo-x86_64.pkg.tar.zst
+            release/jondo-x86_64.flatpak
+            release/jondo-macos-universal.dmg
             release/jondo-macos-*.zip
+            release/jondo-windows-amd64.exe
             release/jondo-windows-amd64-installer.exe
             release/SHA256SUMS
           fail_on_unmatched_files: true

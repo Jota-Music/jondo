@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Jondo
+Comment=A native music player for Spotify browsing and YouTube playback
+Exec=jondo
+Icon=io.github.jota_music.jondo
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;spotify;youtube;queue;rooms;
+StartupNotify=false
+StartupWMClass=jondo
