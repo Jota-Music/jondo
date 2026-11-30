@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use crate::app::domain::Route;
 use crate::app::domain::link::Target;
-use gpui::Context;
+use gpui::{Context, Window};
 
 use super::*;
 
@@ -82,6 +82,25 @@ impl App {
         self.ui.dialog_at = Some(Instant::now());
     }
 
+    /// The click that opens a route and repaints the shell, for a row or pill
+    /// whose whole surface is the link.
+    pub fn opening(
+        route: Route,
+    ) -> impl Fn(&mut App, &gpui::ClickEvent, &mut Window, &mut Context<App>) + 'static {
+        move |this, _, _, cx| {
+            this.open(route.clone(), cx);
+            cx.notify();
+        }
+    }
+
+    /// Opens the sheet that creates a local playlist, on an empty name.
+    pub fn open_create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_modal();
+        self.ui.create_open = true;
+        self.set_field("create", "", window, cx);
+        cx.notify();
+    }
+
     pub fn close_editor(&mut self, cx: &mut Context<Self>) {
         self.stop_preview(cx);
         if self.ui.closing.is_none() {
@@ -134,10 +153,7 @@ impl App {
                 }
                 Target::Room { code, password } => {
                     self.clipboard.pending = None;
-                    self.rooms.update(cx, |rooms, _| {
-                        rooms.draft_code = code.clone();
-                        rooms.draft_password = password;
-                    });
+                    self.draft(code, password, cx);
                     self.navigate(Route::Rooms, cx);
                 }
                 Target::Song(id) => self.play_clipboard(id, cx),
