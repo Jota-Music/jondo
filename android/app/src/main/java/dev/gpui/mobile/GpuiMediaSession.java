@@ -553,6 +553,14 @@ public class GpuiMediaSession {
     }
 
     /**
+     * Whether a card is on screen. The battery prompt asks only when playback
+     * already has one, which is when the system can freeze it.
+     */
+    public static boolean isLive() {
+        return sSession != null;
+    }
+
+    /**
      * JNI callback: notify Rust of a media action from system controls.
      * Actions: "play", "pause", "stop", "next", "previous"
      */
