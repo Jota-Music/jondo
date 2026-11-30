@@ -47,16 +47,10 @@ fn skeleton(app: &mut App, window: &Window, username: &str) -> AnyElement {
                 .flex()
                 .flex_col()
                 .child(div().child(cover::shimmer(art, art, 6.0)))
-                .child(
-                    div()
-                        .pt(px(8.0))
-                        .pb(px(6.0))
-                        .flex()
-                        .flex_col()
-                        .gap(px(2.0))
-                        .child(cover::shimmer(art * 0.7, 14.0, 4.0))
-                        .child(cover::shimmer(art * 0.45, 12.0, 4.0)),
-                )
+                .child(cover::label_box(|this| {
+                    this.child(cover::shimmer(art * 0.7, 14.0, 4.0))
+                        .child(cover::shimmer(art * 0.45, 12.0, 4.0))
+                }))
                 .into_any_element()
         })
         .collect();
@@ -166,23 +160,7 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
         ))
     };
 
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .gap(px(16.0))
-        .child(header)
-        .child(
-            div()
-                .flex_1()
-                .min_h(px(0.0))
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(controls)
-                .child(content),
-        )
-        .into_any_element()
+    page::stack(header, controls, content)
 }
 
 #[cfg(test)]

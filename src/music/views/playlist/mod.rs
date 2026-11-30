@@ -1,9 +1,14 @@
 use std::rc::Rc;
 
-use gpui::{ClickEvent, MouseDownEvent, MouseMoveEvent, Pixels, Point, Window};
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    ClickEvent, Div, InteractiveElement, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
+    Point, Stateful, StatefulInteractiveElement, Window,
+};
 
 use crate::music::domain::Playlist;
 use crate::shared::i18n::{self, t};
+use crate::shared::ui::views::components::hold;
 
 pub mod card;
 pub mod row;
@@ -24,6 +29,35 @@ pub(crate) struct Handlers {
     pub over: Moved,
     pub context: Down,
     pub hold: Held,
+}
+
+/// Wires the gestures every playlist surface answers: a drag press, a right
+/// press for the menu, a click that opens it and the long press that lifts it.
+pub(crate) fn pointer(
+    element: Stateful<Div>,
+    draggable: bool,
+    handlers: &Handlers,
+) -> Stateful<Div> {
+    let press = handlers.press.clone();
+    let over = handlers.over.clone();
+    let context = handlers.context.clone();
+    let open = handlers.open.clone();
+    let hold = handlers.hold.clone();
+
+    element
+        .when(draggable, |this| {
+            this.on_mouse_down(gpui::MouseButton::Left, move |event, window, cx| {
+                press(event, window, cx)
+            })
+            .on_mouse_move(move |event, window, cx| over(event, window, cx))
+        })
+        .on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
+            context(event, window, cx)
+        })
+        .on_click(move |event, window, cx| open(event, window, cx))
+        .child(hold::hold(move |position, window, cx| {
+            hold(position, window, cx)
+        }))
 }
 
 /// Liked Songs arrives from Spotify with no name of its own.

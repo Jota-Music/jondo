@@ -3,7 +3,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use crate::app::Route;
 use crate::app::views::App;
 use crate::app::views::page::{self, Header, Play};
-use crate::app::views::track::{actions, list, row};
+use crate::app::views::track::{actions, list};
 use crate::shared::i18n::{self, t};
 use crate::shared::ui::views::components::{hint, loading};
 
@@ -85,15 +85,7 @@ pub fn show(app: &mut App, cx: &mut Context<App>) -> AnyElement {
     let list = page::panel(list::show(
         app,
         cx,
-        list::List {
-            key: format!("album:{id}"),
-            id: "album-tracks",
-            table: table.clone(),
-            playlist: None,
-            removable: false,
-            shape: row::Shape::Song,
-            focus: true,
-        },
+        list::List::songs(format!("album:{id}"), "album-tracks", table.clone()),
     ));
     div()
         .size_full()
@@ -121,45 +113,20 @@ fn skeleton() -> AnyElement {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
-    use gpui::{TestAppContext, VisualTestContext};
+    use gpui::TestAppContext;
 
     use crate::app::Route;
-    use crate::app::views::App;
+    use crate::app::views::support::{boot, frame, home};
     use crate::music::domain::{Album, Song};
     use crate::shared::storage::Store;
-    use crate::shared::ui::views::design::theme;
-
-    fn home() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("jondo-album-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        crate::shared::storage::use_home(&dir);
-        dir
-    }
-
-    fn frame(cx: &mut VisualTestContext) {
-        cx.update(|window, cx| {
-            window.draw(cx).clear(cx);
-        });
-        cx.run_until_parked();
-    }
 
     /// Reopening a disc paints the copy already in memory: the route no longer
     /// drops the album before fetching it, so the page keeps its header and its
     /// tracklist instead of blanking to a skeleton.
     #[gpui::test]
     fn a_cached_album_opens_on_its_tracks(cx: &mut TestAppContext) {
-        home();
-        let store = Store::load();
-
-        cx.update(|cx| {
-            gpui_kit::init(cx);
-            theme::install(cx);
-        });
-
-        let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-        cx.run_until_parked();
+        home("album");
+        let (app, cx) = boot(cx, Store::load());
         frame(cx);
 
         app.update(cx, |this, cx| {

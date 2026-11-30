@@ -3,7 +3,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 
 use crate::app::views::App;
 use crate::app::views::page;
-use crate::app::views::track::{list, row};
+use crate::app::views::track::list;
 use crate::app::{Route, SearchType};
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::{hint, loading, text};
@@ -77,15 +77,7 @@ pub fn show(app: &mut App, cx: &mut Context<App>) -> AnyElement {
             list::show(
                 app,
                 cx,
-                list::List {
-                    key: format!("catalog:{query}"),
-                    id: "catalog-tracks",
-                    table: table.clone(),
-                    playlist: None,
-                    removable: false,
-                    shape: row::Shape::Song,
-                    focus: true,
-                },
+                list::List::songs(format!("catalog:{query}"), "catalog-tracks", table.clone()),
             )
             .into_any_element()
         }

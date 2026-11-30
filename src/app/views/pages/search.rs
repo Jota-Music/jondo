@@ -294,39 +294,20 @@ fn channel_row(app: &mut App, cx: &mut Context<App>, channel: &Channel) -> AnyEl
         .rounded(px(6.0))
         .cursor_pointer()
         .hover(|style| style.bg(theme::ZINC_900))
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-            this.open(route.clone(), cx);
-            cx.notify();
-        }))
+        .on_click(cx.listener(App::opening(route.clone())))
         .child(div().w(px(8.0)))
-        .child(cover::art(
+        .child(cover::thumb(
             &mut app.covers,
             channel.avatar.as_deref().unwrap_or_default(),
-            40.0,
-            40.0,
-            6.0,
+            true,
         ))
         .child(div().w(px(12.0)))
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
-                .child(text::truncated(
-                    channel.name.clone(),
-                    14.0,
-                    theme::TEXT,
-                    theme::Weight::Regular,
-                ))
-                .child(text::truncated(
-                    "YouTube",
-                    12.0,
-                    theme::FAINT,
-                    theme::Weight::Regular,
-                )),
-        )
+        .child(text::pair(
+            channel.name.clone(),
+            "YouTube",
+            theme::TEXT,
+            theme::Weight::Regular,
+        ))
         .child(div().w(px(8.0)))
         .into_any_element()
 }

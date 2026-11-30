@@ -159,41 +159,46 @@ pub fn show(app: &mut App, cx: &mut Context<App>, header: Header<'_>) -> AnyElem
             .id(format!("page-link-{label}"))
             .cursor_pointer()
             .hover(|style| style.underline())
-            .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-                this.open(route.clone(), cx);
-                cx.notify();
-            }))
+            .on_click(cx.listener(App::opening(route.clone())))
             .child(line(label))
             .into_any_element(),
         None => line("\u{00a0}".to_owned()),
     };
-    let narrow = components::narrow();
+    head(art, |lines| {
+        lines
+            .child(text::truncated(
+                header.title.to_owned(),
+                20.0,
+                theme::TEXT,
+                theme::Weight::SemiBold,
+            ))
+            .child(count)
+            .child(link)
+    })
+    .child(actions)
+    .into_any_element()
+}
 
+/// The frame a page header paints: the artwork, its lines and room for the
+/// actions the caller appends. A pending header passes the same frame with
+/// shimmer lines, so the real one lands exactly where it was expected.
+fn head(art: impl IntoElement, lines: impl FnOnce(Div) -> Div) -> Div {
+    let narrow = components::narrow();
     div()
         .flex()
         .items_center()
         .gap(px(16.0))
         .when(narrow, |head| head.px(px(12.0)).pt(px(16.0)))
         .child(art)
-        .child(
+        .child(lines(
             div()
                 .flex_1()
                 .min_w(px(120.0))
                 .flex()
                 .flex_col()
                 .gap(px(4.0))
-                .when(narrow, |lines| lines.h(px(64.0)).overflow_hidden())
-                .child(text::truncated(
-                    header.title.to_owned(),
-                    20.0,
-                    theme::TEXT,
-                    theme::Weight::SemiBold,
-                ))
-                .child(count)
-                .child(link),
-        )
-        .child(actions)
-        .into_any_element()
+                .when(narrow, |lines| lines.h(px(64.0)).overflow_hidden()),
+        ))
 }
 
 /// The header a page paints while its data is still on its way: the artwork
@@ -201,26 +206,13 @@ pub fn show(app: &mut App, cx: &mut Context<App>, header: Header<'_>) -> AnyElem
 /// never starts with a spinner and then swaps a whole header in. The caller
 /// appends the actions it will keep once the data arrives.
 pub fn pending(size: f32, radius: f32) -> Div {
-    let narrow = components::narrow();
-    div()
-        .flex()
-        .items_center()
-        .gap(px(16.0))
-        .when(narrow, |head| head.px(px(12.0)).pt(px(16.0)))
-        .child(cover::shimmer(size, size, radius))
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(120.0))
-                .flex()
-                .flex_col()
-                .gap(px(4.0))
-                .overflow_hidden()
-                .when(narrow, |lines| lines.h(px(64.0)))
-                .child(cover::shimmer(180.0, text::line(20.0), 4.0))
-                .child(cover::shimmer(110.0, text::line(14.0), 4.0))
-                .child(cover::shimmer(80.0, text::line(14.0), 4.0)),
-        )
+    head(cover::shimmer(size, size, radius), |lines| {
+        lines
+            .overflow_hidden()
+            .child(cover::shimmer(180.0, text::line(20.0), 4.0))
+            .child(cover::shimmer(110.0, text::line(14.0), 4.0))
+            .child(cover::shimmer(80.0, text::line(14.0), 4.0))
+    })
 }
 
 /// The slot a pending header keeps for an action the real header will carry:
@@ -324,4 +316,30 @@ pub fn grid_at(
     .pb(px(bottom))
     .h_full()
     .into_any_element()
+}
+
+/// The frame an account or channel page paints: its header, the switcher over
+/// the list, and the list filling the rest of the window.
+pub fn stack(
+    header: impl IntoElement,
+    tools: impl IntoElement,
+    content: impl IntoElement,
+) -> AnyElement {
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(header)
+        .child(
+            div()
+                .flex_1()
+                .min_h(px(0.0))
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(tools)
+                .child(content),
+        )
+        .into_any_element()
 }

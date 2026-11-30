@@ -6,7 +6,7 @@ use crate::app::Route;
 use crate::app::views::App;
 use crate::app::views::menu::Item;
 use crate::app::views::page::{self, Header, Play};
-use crate::app::views::track::{actions, list, row};
+use crate::app::views::track::{actions, list};
 use crate::music::domain::{Album, Follow, FollowKind};
 use crate::shared::i18n::{self, t};
 use crate::shared::ui::views::components::{grid, hint, loading, scroll};
@@ -159,15 +159,7 @@ fn content(
         return page::panel(list::show(
             app,
             cx,
-            list::List {
-                key: format!("artist:{id}"),
-                id: "artist-tracks",
-                table,
-                playlist: None,
-                removable: false,
-                shape: row::Shape::Song,
-                focus: true,
-            },
+            list::List::songs(format!("artist:{id}"), "artist-tracks", table),
         ));
     }
 

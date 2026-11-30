@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::app::views::App;
 use crate::app::{Cache, Filter, Models, Order, Table};
-use crate::music::domain::{Follow, Playlist};
+use crate::music::domain::{Follow, Playlist, Song};
 
 /// The row caches a page paints from live with the paint: the frame that asks
 /// for a table or a list fills it, keyed by route, filter and revision, so a
@@ -94,31 +94,31 @@ impl App {
     }
 
     pub fn album_rows(&mut self, id: &str, cx: &gpui::App) -> Table {
-        let key = format!("album|{id}|{}", self.revision);
-        self.table(key, |this| {
-            let tracks = this
-                .catalog
-                .read(cx)
-                .albums
-                .value(id)
-                .map(|album| album.tracks.clone())
-                .unwrap_or_default();
-            Table::build(tracks, "", Order::Added, false)
-        })
+        let tracks = self
+            .catalog
+            .read(cx)
+            .albums
+            .value(id)
+            .map(|album| album.tracks.clone())
+            .unwrap_or_default();
+        self.tracks(format!("album|{id}|{}", self.revision), tracks)
     }
 
     pub fn artist_rows(&mut self, id: &str, cx: &gpui::App) -> Table {
-        let key = format!("artist|{id}|{}", self.revision);
-        self.table(key, |this| {
-            let tracks = this
-                .catalog
-                .read(cx)
-                .artists
-                .value(id)
-                .map(|artist| artist.tracks.clone())
-                .unwrap_or_default();
-            Table::build(tracks, "", Order::Added, false)
-        })
+        let tracks = self
+            .catalog
+            .read(cx)
+            .artists
+            .value(id)
+            .map(|artist| artist.tracks.clone())
+            .unwrap_or_default();
+        self.tracks(format!("artist|{id}|{}", self.revision), tracks)
+    }
+
+    /// The table a disc or an artist page shows: its tracklist in the order the
+    /// source sent it, with no filter of its own.
+    fn tracks(&mut self, key: String, tracks: Vec<Song>) -> Table {
+        self.table(key, move |_| Table::build(tracks, "", Order::Added, false))
     }
 
     pub fn user_playlists(&mut self, username: &str, cx: &gpui::App) -> Rc<Vec<Playlist>> {

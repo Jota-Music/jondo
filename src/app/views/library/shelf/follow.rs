@@ -31,7 +31,7 @@ use crate::app::views::menu::{Command, Item, Menu};
 use crate::music::domain::{Follow, FollowKind, Source};
 use crate::music::views::cover;
 use crate::shared::i18n::t;
-use crate::shared::ui::views::components::{button, hold, reveal, text};
+use crate::shared::ui::views::components::{button, hold, reveal, row, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
@@ -63,10 +63,7 @@ fn frame(
                 }
             }),
         )
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-            this.open(route.clone(), cx);
-            cx.notify();
-        }))
+        .on_click(cx.listener(App::opening(route.clone())))
         .child(hold::hold(move |position, _, cx| {
             entity.update(cx, |this, cx| {
                 let items = follow_menu(local, &hold_follow);
@@ -145,29 +142,23 @@ pub(crate) fn follow_tile(
                         .child(cover::badge(follow_source(follow), 24.0)),
                 )
                 .when(local, |this| {
-                    this.child(
-                        div()
-                            .absolute()
-                            .left(px(4.0))
-                            .top(px(4.0))
-                            .child(reveal::show(
-                                &group,
-                                reveal::button(
-                                    format!("unfollow-{}", follow.id),
-                                    icons::HEART_FILL,
-                                    t("Unfollow"),
-                                    14.0,
-                                    accent,
-                                    Some(theme::black(0.7)),
-                                    6.0,
-                                    cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-                                        cx.stop_propagation();
-                                        this.toggle_follow(&follow_click, cx);
-                                        cx.notify();
-                                    }),
-                                ),
-                            )),
-                    )
+                    this.child(reveal::corner(
+                        &group,
+                        reveal::button(
+                            format!("unfollow-{}", follow.id),
+                            icons::HEART_FILL,
+                            t("Unfollow"),
+                            14.0,
+                            accent,
+                            Some(theme::black(0.7)),
+                            6.0,
+                            cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+                                cx.stop_propagation();
+                                this.toggle_follow(&follow_click, cx);
+                                cx.notify();
+                            }),
+                        ),
+                    ))
                 }),
         )
         .child(label(follow, theme::Weight::Medium).pt(px(8.0)).pb(px(6.0)))
@@ -186,53 +177,39 @@ pub(crate) fn follow_row(
         .any(|item| item.id.eq_ignore_ascii_case(&follow.id));
     let follow_click = follow.clone();
     let accent = app.accent;
-    let art = if shown {
-        cover::art(
-            &mut app.covers,
-            follow.image.as_deref().unwrap_or_default(),
-            40.0,
-            40.0,
-            6.0,
-        )
-    } else {
-        cover::placeholder(40.0, 40.0, 6.0)
-    };
+    let art = cover::thumb(
+        &mut app.covers,
+        follow.image.as_deref().unwrap_or_default(),
+        shown,
+    );
 
-    frame(app, cx, follow, local, group.clone())
-        .w_full()
-        .h(px(52.0))
-        .flex()
-        .items_center()
-        .rounded(px(6.0))
-        .hover(|style| style.bg(theme::ZINC_900))
-        .child(div().w(px(8.0)))
-        .child(art)
-        .child(div().w(px(12.0)))
-        .child(
-            label(follow, theme::Weight::Regular)
-                .flex_1()
-                .min_w(px(0.0)),
-        )
-        .when(local, |this| {
-            this.child(reveal::show(
-                &group,
-                button::icon_named(
-                    format!("unfollow-row-{}", follow.id),
-                    icons::HEART_FILL,
-                    14.0,
-                    accent,
-                    32.0,
-                    true,
-                    t("Unfollow"),
-                    cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-                        cx.stop_propagation();
-                        this.toggle_follow(&follow_click, cx);
-                        cx.notify();
-                    }),
-                ),
-            ))
-        })
-        .child(div().w(px(8.0)))
+    row::list(
+        frame(app, cx, follow, local, group.clone()),
+        art,
+        label(follow, theme::Weight::Regular)
+            .flex_1()
+            .min_w(px(0.0)),
+    )
+    .when(local, |this| {
+        this.child(reveal::show(
+            &group,
+            button::icon_named(
+                format!("unfollow-row-{}", follow.id),
+                icons::HEART_FILL,
+                14.0,
+                accent,
+                32.0,
+                true,
+                t("Unfollow"),
+                cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.toggle_follow(&follow_click, cx);
+                    cx.notify();
+                }),
+            ),
+        ))
+    })
+    .child(div().w(px(8.0)))
 }
 
 fn kind_label(kind: FollowKind) -> String {

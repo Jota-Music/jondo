@@ -14,7 +14,7 @@ use crate::music::domain::Album;
 use crate::music::views::cover;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::{hold, hover, reveal, text};
+use crate::shared::ui::views::components::{hold, hover, reveal, row, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
@@ -72,11 +72,7 @@ pub(super) fn tile(
         cover::placeholder(cell, cell, 6.0)
     };
 
-    let album_id = album.id.clone();
     let group = format!("artist-album-{}", album.id);
-    let menu = album.clone();
-    let hold_album = album.clone();
-    let entity = cx.entity();
     let play = div()
         .absolute()
         .right(px(4.0))
@@ -85,52 +81,41 @@ pub(super) fn tile(
             &group,
             play(cx, format!("artist-album-play-{}", album.id), &album.id),
         ));
-    div()
-        .id(format!("artist-album-{}", album.id))
-        .group(group)
-        .w(px(cell))
-        .h(px(cover::tile_height(cell)))
-        .flex_none()
-        .flex()
-        .flex_col()
-        .cursor_pointer()
-        .on_mouse_down(
-            gpui::MouseButton::Right,
-            cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
-                open_menu(this, cx, event.position, &menu);
-            }),
-        )
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-            this.open(Route::Album(album_id.clone()), cx);
-            cx.notify();
-        }))
-        .child(hold::hold(move |position, _, cx| {
-            entity.update(cx, |this, cx| {
-                open_menu(this, cx, position, &hold_album);
-            });
-        }))
-        .child(div().relative().child(art).child(play))
-        .child(
-            div()
-                .pt(px(8.0))
-                .pb(px(6.0))
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
-                .child(text::truncated(
-                    album.name.clone(),
-                    14.0,
-                    theme::TEXT,
-                    theme::Weight::Medium,
-                ))
-                .child(text::truncated(
-                    year(album),
-                    12.0,
-                    theme::FAINT,
-                    theme::Weight::Regular,
-                )),
-        )
-        .into_any_element()
+    clickable(
+        div()
+            .id(format!("artist-album-{}", album.id))
+            .group(group)
+            .w(px(cell))
+            .h(px(cover::tile_height(cell)))
+            .flex_none()
+            .flex()
+            .flex_col()
+            .cursor_pointer(),
+        cx,
+        album,
+    )
+    .child(div().relative().child(art).child(play))
+    .child(
+        div()
+            .pt(px(8.0))
+            .pb(px(6.0))
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .child(text::truncated(
+                album.name.clone(),
+                14.0,
+                theme::TEXT,
+                theme::Weight::Medium,
+            ))
+            .child(text::truncated(
+                year(album),
+                12.0,
+                theme::FAINT,
+                theme::Weight::Regular,
+            )),
+    )
+    .into_any_element()
 }
 
 pub(super) fn list_row(
@@ -142,85 +127,70 @@ pub(super) fn list_row(
     let group = format!("artist-row-{}", album.id);
     let id = ElementId::Name(group.clone().into());
     let fade = hover::value(&id, Instant::now());
-    let art = if shown {
-        cover::art(
-            &mut app.covers,
-            album.cover.as_deref().unwrap_or_default(),
-            40.0,
-            40.0,
-            6.0,
-        )
-    } else {
-        cover::placeholder(40.0, 40.0, 6.0)
-    };
+    let art = cover::thumb(
+        &mut app.covers,
+        album.cover.as_deref().unwrap_or_default(),
+        shown,
+    );
 
-    let album_id = album.id.clone();
-    let menu = album.clone();
-    let hold_album = album.clone();
-    let entity = cx.entity();
     let play = reveal::show(
         &group,
         play(cx, format!("artist-row-play-{}", album.id), &album.id),
     );
-    div()
-        .id(id.clone())
-        .group(group)
-        .w_full()
-        .h(px(52.0))
-        .flex()
-        .items_center()
-        .rounded(px(6.0))
-        .cursor_pointer()
-        .when(fade > 0.0, |this| {
-            this.bg(theme::alpha(theme::ZINC_900, fade))
-        })
-        .on_hover(cx.listener({
-            let id = id.clone();
-            move |_, on: &bool, window, cx| {
-                hover::track(Scope::Page, &id, *on, window, cx);
-            }
-        }))
+    row::frame(
+        clickable(
+            div()
+                .id(id.clone())
+                .group(group)
+                .cursor_pointer()
+                .when(fade > 0.0, |this| {
+                    this.bg(theme::alpha(theme::ZINC_900, fade))
+                })
+                .on_hover(cx.listener({
+                    let id = id.clone();
+                    move |_, on: &bool, window, cx| {
+                        hover::track(Scope::Page, &id, *on, window, cx);
+                    }
+                })),
+            cx,
+            album,
+        ),
+        art,
+        text::pair(
+            album.name.clone(),
+            year(album),
+            theme::TEXT,
+            theme::Weight::Medium,
+        ),
+    )
+    .child(play)
+    .child(div().w(px(8.0)))
+    .into_any_element()
+}
+
+/// Wires an album tile or row to its context menu, its page and the hold that
+/// opens the same menu on a phone.
+fn clickable(
+    element: gpui::Stateful<gpui::Div>,
+    cx: &mut Context<App>,
+    album: &Album,
+) -> gpui::Stateful<gpui::Div> {
+    let menu = album.clone();
+    let hold_album = album.clone();
+    let entity = cx.entity();
+    element
         .on_mouse_down(
             gpui::MouseButton::Right,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
                 open_menu(this, cx, event.position, &menu);
             }),
         )
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
-            this.open(Route::Album(album_id.clone()), cx);
-            cx.notify();
-        }))
+        .on_click(cx.listener(App::opening(Route::Album(album.id.clone()))))
         .child(hold::hold(move |position, _, cx| {
             entity.update(cx, |this, cx| {
                 open_menu(this, cx, position, &hold_album);
             });
         }))
-        .child(div().w(px(8.0)))
-        .child(art)
-        .child(div().w(px(12.0)))
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
-                .child(text::truncated(
-                    album.name.clone(),
-                    14.0,
-                    theme::TEXT,
-                    theme::Weight::Medium,
-                ))
-                .child(text::truncated(
-                    year(album),
-                    12.0,
-                    theme::FAINT,
-                    theme::Weight::Regular,
-                )),
-        )
-        .child(play)
-        .child(div().w(px(8.0)))
-        .into_any_element()
 }
 
 fn year(album: &Album) -> String {

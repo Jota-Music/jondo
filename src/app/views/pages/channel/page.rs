@@ -3,7 +3,7 @@ use crate::app::views::App;
 use crate::app::views::menu;
 use crate::app::views::page;
 use crate::app::views::toolbar::{self, Toolbar};
-use crate::app::views::track::{actions, list, row};
+use crate::app::views::track::{actions, list};
 use crate::music::domain::Follow;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::{grid, hint, loading};
@@ -81,23 +81,7 @@ fn skeleton(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
             .into_any_element()
     };
 
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .gap(px(16.0))
-        .child(header)
-        .child(
-            div()
-                .flex_1()
-                .min_h(px(0.0))
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(tabs)
-                .child(content),
-        )
-        .into_any_element()
+    page::stack(header, tabs, content)
 }
 
 /// The switcher the channel always shows: the videos/playlists tabs and, over
@@ -208,15 +192,7 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
     let videos = page::panel(list::show(
         app,
         cx,
-        list::List {
-            key: format!("channel:{id}"),
-            id: "channel-videos",
-            table: table.clone(),
-            playlist: None,
-            removable: false,
-            shape: row::Shape::Song,
-            focus: true,
-        },
+        list::List::songs(format!("channel:{id}"), "channel-videos", table.clone()),
     ));
 
     let tab = app.ui.channel_tab.clone();

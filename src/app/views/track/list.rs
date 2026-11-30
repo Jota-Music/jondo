@@ -25,6 +25,22 @@ pub struct List {
     pub focus: bool,
 }
 
+impl List {
+    /// A tracklist a page owns: no playlist to reorder or remove from, each row
+    /// painted as a song, and the playing row centered when it opens.
+    pub fn songs(key: String, id: &'static str, table: Table) -> Self {
+        Self {
+            key,
+            id,
+            table,
+            playlist: None,
+            removable: false,
+            shape: Shape::Song,
+            focus: true,
+        }
+    }
+}
+
 pub fn show(app: &mut App, cx: &mut Context<App>, list: List) -> AnyElement {
     let entity = cx.entity();
     let key = list.key.clone();
