@@ -117,8 +117,12 @@ public class GpuiActivity extends GpuiInputActivity {
 
     @Override
     protected void onDestroy() {
-        // Release media session when activity is destroyed.
-        GpuiMediaSession.release();
+        // A recreated activity must not tear the card down: only a real
+        // teardown dismisses it. The session then re-points at the new host
+        // the next time Rust hands it one.
+        if (isFinishing()) {
+            GpuiMediaSession.release();
+        }
         super.onDestroy();
     }
 

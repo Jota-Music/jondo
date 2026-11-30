@@ -76,7 +76,17 @@ public class GpuiMediaSession {
      * @param activity The current Activity.
      */
     public static void init(Activity activity) {
-        if (sSession != null) return;
+        // A recreated activity keeps the card alive: point it at the new host
+        // instead of building a second session over the old one.
+        if (sSession != null) {
+            if (sActivity != activity) {
+                sActivity = activity;
+                sAudioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+                registerNoisy(activity);
+            }
+            return;
+        }
+
         sActivity = activity;
         sAudioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
         try {
@@ -149,18 +159,7 @@ public class GpuiMediaSession {
                 }
             }
         };
-        activity.runOnUiThread(() -> {
-            try {
-                ContextCompat.registerReceiver(
-                        activity,
-                        sNoisyReceiver,
-                        new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-                        ContextCompat.RECEIVER_NOT_EXPORTED
-                );
-            } catch (Throwable error) {
-                Log.e(TAG, "Failed to register the noisy receiver", error);
-            }
-        });
+        registerNoisy(activity);
 
         // Create notification channel (API 26+)
         sNotificationManager = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -179,6 +178,26 @@ public class GpuiMediaSession {
         } catch (Throwable error) {
             Log.e(TAG, "MediaSession init failed", error);
         }
+    }
+
+    /**
+     * Hears the headset or sink going away. Registration is per activity, so
+     * a recreated host asks for it again.
+     */
+    private static void registerNoisy(Activity activity) {
+        activity.runOnUiThread(() -> {
+            if (sNoisyReceiver == null) return;
+            try {
+                ContextCompat.registerReceiver(
+                        activity,
+                        sNoisyReceiver,
+                        new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                        ContextCompat.RECEIVER_NOT_EXPORTED
+                );
+            } catch (Throwable error) {
+                Log.e(TAG, "Failed to register the noisy receiver", error);
+            }
+        });
     }
 
     /**
