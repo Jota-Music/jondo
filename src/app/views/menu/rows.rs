@@ -11,10 +11,18 @@ use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
 use super::Item;
-use super::execute::execute;
+use super::execute::click;
 
 pub(super) const ROW: f32 = 40.0;
 pub(super) const CHOICE_ROW: f32 = 32.0;
+
+/// The fade a menu row tracks while the pointer is over it.
+pub(super) fn track(id: &ElementId) -> impl Fn(&bool, &mut gpui::Window, &mut gpui::App) + 'static {
+    let id = id.clone();
+    move |on: &bool, window, cx| {
+        hover::track(Scope::App, &id, *on, window, cx);
+    }
+}
 
 pub(super) fn context_row(
     cx: &mut Context<App>,
@@ -69,17 +77,8 @@ pub(super) fn context_row(
         .role(Role::MenuItem)
         .aria_label(label)
         .aria_position_in_set(index + 1)
-        .on_hover({
-            let id = id.clone();
-            move |on: &bool, window, cx| {
-                hover::track(Scope::App, &id, *on, window, cx);
-            }
-        })
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-            this.close_menu();
-            execute(command.clone(), this, window, cx);
-            cx.notify();
-        }))
+        .on_hover(track(&id))
+        .on_click(click(cx, command))
 }
 
 pub(super) fn choice_row(
@@ -135,15 +134,6 @@ pub(super) fn choice_row(
         .aria_label(label)
         .aria_selected(checked)
         .aria_position_in_set(index + 1)
-        .on_hover({
-            let id = id.clone();
-            move |on: &bool, window, cx| {
-                hover::track(Scope::App, &id, *on, window, cx);
-            }
-        })
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-            this.close_menu();
-            execute(command.clone(), this, window, cx);
-            cx.notify();
-        }))
+        .on_hover(track(&id))
+        .on_click(click(cx, command))
 }

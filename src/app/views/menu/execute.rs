@@ -5,6 +5,19 @@ use crate::shared::i18n::t;
 
 use super::Command;
 
+/// The press every menu row answers: close the panel, then run the command on
+/// the app it was opened for.
+pub(super) fn click(
+    cx: &Context<App>,
+    command: Command,
+) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static {
+    cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
+        this.close_menu();
+        execute(command.clone(), this, window, cx);
+        cx.notify();
+    })
+}
+
 pub(crate) fn execute(command: Command, app: &mut App, window: &mut Window, cx: &mut Context<App>) {
     match command {
         Command::Play(songs, index) => app.play_list(songs, index, cx),

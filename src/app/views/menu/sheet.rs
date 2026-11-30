@@ -9,12 +9,11 @@ use gpui::{
 use crate::app::views::App;
 use crate::app::views::sheet as sheet_ui;
 use crate::shared::i18n::t;
-use crate::shared::ui::views::components::paint::Scope;
 use crate::shared::ui::views::components::{hover, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
-use super::execute::execute;
+use super::execute::click;
 use super::{Item, Menu};
 
 pub(super) fn sheet(
@@ -52,23 +51,28 @@ pub(super) fn sheet(
     sheet.show(window, cx)
 }
 
-/// A single-choice list, laid out like a native dialog: a title, one row per
-/// option, and a checkbox on the trailing edge showing what is selected.
-fn select(menu: &Menu, accent: Rgba, binary: Rgba, cx: &mut Context<App>) -> Stateful<Div> {
-    let mut panel = div()
-        .id("menu-select")
+/// The dialog frame both finger-sized lists share: the role, the accessible
+/// name, the title line, and the room a stretched list needs to scroll.
+fn panel(id: &'static str, menu: &Menu, label: &'static str, stretch: bool) -> Stateful<Div> {
+    div()
+        .id(id)
         .flex()
         .flex_col()
+        .when(stretch, |panel| panel.flex_1().min_h(px(0.0)))
         .pb(px(12.0))
         .role(Role::Dialog)
         .aria_label(
             menu.header
                 .clone()
-                .unwrap_or_else(|| t("Select").to_owned().into()),
-        );
+                .unwrap_or_else(|| t(label).to_owned().into()),
+        )
+        .child(title(menu, 20.0, label))
+}
 
-    panel = panel.child(title(menu, 20.0, "Select"));
-
+/// A single-choice list, laid out like a native dialog: a title, one row per
+/// option, and a checkbox on the trailing edge showing what is selected.
+fn select(menu: &Menu, accent: Rgba, binary: Rgba, cx: &mut Context<App>) -> Stateful<Div> {
+    let mut panel = panel("menu-select", menu, "Select", false);
     for (index, item) in menu.items.iter().enumerate() {
         panel = panel.child(select_row(
             cx,
@@ -87,22 +91,7 @@ fn select(menu: &Menu, accent: Rgba, binary: Rgba, cx: &mut Context<App>) -> Sta
 /// The action list a long press opens on Android: the same items the desktop
 /// popover shows, sized for a finger and pinned to the bottom edge.
 fn context(menu: &Menu, scroll: &gpui::ScrollHandle, cx: &mut Context<App>) -> Stateful<Div> {
-    let mut panel = div()
-        .id("menu-context")
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_h(px(0.0))
-        .pb(px(12.0))
-        .role(Role::Dialog)
-        .aria_label(
-            menu.header
-                .clone()
-                .unwrap_or_else(|| t("More actions").to_owned().into()),
-        );
-
-    panel = panel.child(title(menu, 20.0, "More actions"));
-
+    let panel = panel("menu-context", menu, "More actions", true);
     let mut list = div()
         .id("menu-context-list")
         .flex()
@@ -170,11 +159,7 @@ fn context_row(cx: &mut Context<App>, stamp: u64, index: usize, item: &Item) -> 
         .role(Role::MenuItem)
         .aria_label(label)
         .aria_position_in_set(index + 1)
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-            this.close_menu();
-            execute(command.clone(), this, window, cx);
-            cx.notify();
-        }))
+        .on_click(click(cx, command))
 }
 
 fn select_row(
@@ -224,17 +209,8 @@ fn select_row(
         } else {
             Toggled::False
         })
-        .on_hover({
-            let id = id.clone();
-            move |on: &bool, window, cx| {
-                hover::track(Scope::App, &id, *on, window, cx);
-            }
-        })
-        .on_click(cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-            this.close_menu();
-            execute(command.clone(), this, window, cx);
-            cx.notify();
-        }))
+        .on_hover(super::rows::track(&id))
+        .on_click(click(cx, command))
 }
 
 fn checkbox(checked: bool, accent: Rgba, binary: Rgba) -> Div {
