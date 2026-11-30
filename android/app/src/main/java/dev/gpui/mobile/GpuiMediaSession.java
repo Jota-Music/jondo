@@ -47,6 +47,13 @@ public class GpuiMediaSession {
     private static Bitmap sArtwork;
     private static int sArtworkRequest;
     private static boolean sPlaying;
+    /** A stream is on its way: the card says so instead of showing "paused". */
+    private static boolean sBuffering;
+    /** Whether there is anywhere to skip to. A button that answers with silence
+     *  reads as a broken card, so it is only offered when it exists. */
+    private static boolean sHasNext = true;
+    /** The word for "on its way", in the app's language. */
+    private static String sLoadingLabel = "Loading";
     private static boolean sNotificationPermissionRequested;
 
     private static MediaSessionCompat sSession;
@@ -328,26 +335,41 @@ public class GpuiMediaSession {
     }
 
     /**
+     * The word the card shows while a stream is on its way.
+     */
+    public static void setLoadingLabel(String label) {
+        if (label != null && !label.isEmpty()) {
+            sLoadingLabel = label;
+        }
+    }
+
+    /**
      * Update the playback state.
      *
      * @param isPlaying  Whether playback is active.
      * @param positionMs Current playback position in milliseconds.
      * @param speed      Playback speed (1.0 = normal).
+     * @param buffering  A stream is being fetched: the card shows "loading".
+     * @param hasNext    Whether there is anywhere to skip to.
      */
-    public static void setPlaybackState(boolean isPlaying, long positionMs, float speed) {
+    public static void setPlaybackState(
+            boolean isPlaying, long positionMs, float speed, boolean buffering, boolean hasNext) {
         if (sSession == null) return;
 
-        int state = isPlaying
-                ? PlaybackStateCompat.STATE_PLAYING
-                : PlaybackStateCompat.STATE_PAUSED;
+        sBuffering = buffering;
+        sHasNext = hasNext;
+
+        int state = buffering
+                ? PlaybackStateCompat.STATE_BUFFERING
+                : isPlaying ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
 
         long actions = PlaybackStateCompat.ACTION_PLAY
                 | PlaybackStateCompat.ACTION_PAUSE
                 | PlaybackStateCompat.ACTION_PLAY_PAUSE
                 | PlaybackStateCompat.ACTION_STOP
                 | PlaybackStateCompat.ACTION_SEEK_TO
-                | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
-                | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS;
+                | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                | (hasNext ? PlaybackStateCompat.ACTION_SKIP_TO_NEXT : 0);
 
         PlaybackStateCompat playbackState = new PlaybackStateCompat.Builder()
                 .setActions(actions)
@@ -408,11 +430,11 @@ public class GpuiMediaSession {
             androidx.media.app.NotificationCompat.MediaStyle mediaStyle =
                     new androidx.media.app.NotificationCompat.MediaStyle()
                             .setMediaSession(sSession.getSessionToken())
-                            .setShowActionsInCompactView(0, 1, 2);
+                            .setShowActionsInCompactView(sHasNext ? new int[]{0, 1, 2} : new int[]{0, 1});
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(sActivity, CHANNEL_ID)
                     .setContentTitle(title)
-                    .setContentText(artist)
+                    .setContentText(sBuffering ? sLoadingLabel : artist)
                     .setSmallIcon(android.R.drawable.ic_media_play)
                     .setLargeIcon(sArtwork)
                     .setContentIntent(contentIntent)
@@ -430,13 +452,15 @@ public class GpuiMediaSession {
                             isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                             isPlaying ? "Pause" : "Play",
                             actionIntent(isPlaying ? "pause" : "play")
-                    ))
-                    // Next
-                    .addAction(new NotificationCompat.Action(
-                            android.R.drawable.ic_media_next,
-                            "Next",
-                            actionIntent("next")
                     ));
+
+            if (sHasNext) {
+                builder.addAction(new NotificationCompat.Action(
+                        android.R.drawable.ic_media_next,
+                        "Next",
+                        actionIntent("next")
+                ));
+            }
 
             sNotificationManager.notify(NOTIFICATION_ID, builder.build());
         } catch (Exception e) {

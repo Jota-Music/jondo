@@ -10,6 +10,7 @@ static PREFS: Mutex<Option<(bool, bool)>> = Mutex::new(None);
 
 pub(super) fn install() {
     live(true);
+    loading_label(crate::shared::i18n::t("Loading"));
     media_session::set_action_handler(|action| {
         super::session::queue(match action {
             MediaAction::Play => Command::Play,
@@ -68,13 +69,25 @@ pub(super) fn metadata(
     }
 }
 
-pub(super) fn state(playing: bool, position: Duration) {
+pub(super) fn state(playing: bool, position: Duration, buffering: bool, has_next: bool) {
     live(false);
     let speed = if playing { 1.0 } else { 0.0 };
-    if let Err(error) =
-        media_session::set_playback_state(playing, position.as_millis() as u64, speed)
-    {
+    if let Err(error) = media_session::set_playback_state(
+        playing,
+        position.as_millis() as u64,
+        speed,
+        buffering,
+        has_next,
+    ) {
         log::warn!("media session state: {error}");
+    }
+}
+
+/// The card's word for "on its way", in the app's language. Without it the card
+/// shows the artist while a stream is being fetched, which reads as paused.
+pub(super) fn loading_label(label: &str) {
+    if let Err(error) = media_session::set_loading_label(label) {
+        log::warn!("media session loading label: {error}");
     }
 }
 

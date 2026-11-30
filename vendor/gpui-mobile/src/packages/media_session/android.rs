@@ -76,18 +76,26 @@ pub fn set_artwork(path: &str) -> Result<(), String> {
     })
 }
 
-pub fn set_playback_state(is_playing: bool, position_ms: u64, speed: f32) -> Result<(), String> {
+pub fn set_playback_state(
+    is_playing: bool,
+    position_ms: u64,
+    speed: f32,
+    buffering: bool,
+    has_next: bool,
+) -> Result<(), String> {
     jni_helpers::with_env(|env| {
         let cls = jni_helpers::find_app_class(env, HELPER_CLASS)?;
 
         env.call_static_method(
             &cls,
             jni::jni_str!("setPlaybackState"),
-            jni::jni_sig!("(ZJF)V"),
+            jni::jni_sig!("(ZJFZZ)V"),
             &[
                 JValue::Bool(is_playing),
                 JValue::Long(position_ms as i64),
                 JValue::Float(speed),
+                JValue::Bool(buffering),
+                JValue::Bool(has_next),
             ],
         )
         .map_err(|e| {
@@ -108,6 +116,29 @@ pub fn release() -> Result<(), String> {
                 env.exception_clear();
                 e.to_string()
             })?;
+
+        Ok(())
+    })
+}
+
+/// The word the card shows while a stream is on its way, in the app's language.
+pub fn set_loading_label(label: &str) -> Result<(), String> {
+    jni_helpers::with_env(|env| {
+        let cls = jni_helpers::find_app_class(env, HELPER_CLASS)?;
+        let text = env
+            .new_string(label)
+            .map_err(|e| e.to_string())?;
+
+        env.call_static_method(
+            &cls,
+            jni::jni_str!("setLoadingLabel"),
+            jni::jni_sig!("(Ljava/lang/String;)V"),
+            &[JValue::Object(&text)],
+        )
+        .map_err(|e| {
+            env.exception_clear();
+            e.to_string()
+        })?;
 
         Ok(())
     })

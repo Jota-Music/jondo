@@ -101,14 +101,33 @@ pub fn set_artwork(path: &str) -> Result<(), String> {
 }
 
 /// Update the playback state shown in system controls.
-pub fn set_playback_state(is_playing: bool, position_ms: u64, speed: f32) -> Result<(), String> {
+pub fn set_playback_state(
+    is_playing: bool,
+    position_ms: u64,
+    speed: f32,
+    buffering: bool,
+    has_next: bool,
+) -> Result<(), String> {
     #[cfg(target_os = "android")]
     {
-        android::set_playback_state(is_playing, position_ms, speed)
+        android::set_playback_state(is_playing, position_ms, speed, buffering, has_next)
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (is_playing, position_ms, speed);
+        let _ = (is_playing, position_ms, speed, buffering, has_next);
+        Ok(())
+    }
+}
+
+/// The word the card shows while a stream is on its way.
+pub fn set_loading_label(label: &str) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        android::set_loading_label(label)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = label;
         Ok(())
     }
 }

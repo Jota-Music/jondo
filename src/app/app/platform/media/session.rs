@@ -3,6 +3,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use crate::app::views::App;
+use crate::shared::i18n::t;
 
 #[cfg(target_os = "android")]
 use super::android as backend;
@@ -35,7 +36,7 @@ struct Push {
 
 static COMMANDS: Mutex<VecDeque<Command>> = Mutex::new(VecDeque::new());
 static PUSHED: Mutex<Option<Push>> = Mutex::new(None);
-static STATE: Mutex<Option<(bool, u64)>> = Mutex::new(None);
+static STATE: Mutex<Option<(bool, u64, bool, bool)>> = Mutex::new(None);
 static CLEARED: Mutex<bool> = Mutex::new(true);
 
 pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -156,6 +157,7 @@ fn publish(app: &App, cx: &gpui::App) {
             Duration::from_millis(push.duration),
             artwork.as_deref(),
         );
+        backend::loading_label(t("Loading"));
         *lock(&CLEARED) = false;
     }
 
@@ -170,6 +172,12 @@ fn publish(app: &App, cx: &gpui::App) {
         } else {
             position
         },
+        // A stream on its way is not "paused": the card says the app is working,
+        // or the button reads as a dead one.
+        player.loading,
+        // Only offer what exists. Skipping with nothing behind it answers with
+        // silence, which is what a broken card feels like.
+        player.queue.next_index(player.repeat).is_some(),
     );
     let advanced = {
         let mut last = lock(&STATE);
@@ -183,7 +191,7 @@ fn publish(app: &App, cx: &gpui::App) {
 
     if advanced {
         let millis = if state.0 { state.1 * 1000 } else { state.1 };
-        backend::state(state.0, Duration::from_millis(millis));
+        backend::state(state.0, Duration::from_millis(millis), state.2, state.3);
     }
 }
 

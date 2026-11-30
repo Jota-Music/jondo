@@ -88,7 +88,7 @@ pub(super) fn metadata(
     }
 }
 
-pub(super) fn state(playing: bool, position: Duration) {
+pub(super) fn state(playing: bool, position: Duration, _buffering: bool, _has_next: bool) {
     let mut slot = super::session::lock(&CONTROLS);
     let Some(controls) = slot.as_mut() else {
         return;
@@ -137,3 +137,6 @@ fn hwnd(window: &gpui::Window) -> Option<*mut c_void> {
 fn hwnd(_window: &gpui::Window) -> Option<*mut c_void> {
     None
 }
+
+/// The desktop player has no card to label.
+pub(super) fn loading_label(_label: &str) {}
