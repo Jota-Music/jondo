@@ -201,14 +201,7 @@ impl App {
                 }
             },
             _ => match result {
-                Ok(stats) => {
-                    self.persist(cx);
-                    self.sync_sessions(cx);
-                    self.notify(
-                        t("Backup reloaded · {} changes")
-                            .replace("{}", &stats.changed().to_string()),
-                    );
-                }
+                Ok(stats) => self.absorbed(&stats, "Backup reloaded · {} changes", cx),
                 Err(error) => self.fail(error),
             },
         }

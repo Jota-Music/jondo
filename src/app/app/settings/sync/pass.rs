@@ -82,6 +82,17 @@ impl App {
             return false;
         }
 
+        if self.sync_due() {
+            return self.start_backup(backup::Job::Auto, cx);
+        }
+
+        false
+    }
+
+    /// Whether this frame runs the automatic pass: a pending change fires after
+    /// a short quiet spell but never past the cap, and with nothing pending the
+    /// watch runs every so often.
+    fn sync_due(&mut self) -> bool {
         let now = Instant::now();
         if self.store.sync_pending {
             let first = *self.sync_first.get_or_insert(now);
@@ -91,7 +102,7 @@ impl App {
                 self.sync_first = None;
                 self.sync_armed = None;
                 self.sync_watch = Some(now + SYNC_WATCH);
-                return self.start_backup(backup::Job::Auto, cx);
+                return true;
             }
 
             return false;
@@ -102,7 +113,7 @@ impl App {
         let watch = *self.sync_watch.get_or_insert(now + SYNC_WATCH);
         if now >= watch {
             self.sync_watch = Some(now + SYNC_WATCH);
-            return self.start_backup(backup::Job::Auto, cx);
+            return true;
         }
 
         false
@@ -178,26 +189,7 @@ impl App {
             return false;
         }
 
-        let now = Instant::now();
-        if self.store.sync_pending {
-            let first = *self.sync_first.get_or_insert(now);
-            let fire =
-                (*self.sync_armed.get_or_insert(first + SYNC_DEBOUNCE)).min(first + SYNC_MAX_WAIT);
-            if now >= fire {
-                self.sync_first = None;
-                self.sync_armed = None;
-                self.sync_watch = Some(now + SYNC_WATCH);
-                self.start_pass(false);
-            }
-
-            return false;
-        }
-
-        self.sync_first = None;
-        self.sync_armed = None;
-        let watch = *self.sync_watch.get_or_insert(now + SYNC_WATCH);
-        if now >= watch {
-            self.sync_watch = Some(now + SYNC_WATCH);
+        if self.sync_due() {
             self.start_pass(false);
         }
 
@@ -432,15 +424,22 @@ impl App {
     #[cfg(not(target_os = "android"))]
     pub(crate) fn read_backup(&mut self, path: &Path, cx: &mut gpui::App) {
         match backup::import(&mut self.store, path) {
-            Ok(stats) => {
-                self.persist(cx);
-                self.sync_sessions(cx);
-                self.notify(
-                    t("Backup restored · {} changes").replace("{}", &stats.changed().to_string()),
-                );
-            }
+            Ok(stats) => self.absorbed(&stats, "Backup restored · {} changes", cx),
             Err(error) => self.fail(error),
         }
+    }
+
+    /// A backup finished: the store saved, the adopted sessions wired and the
+    /// count the person sees. Opening one and merging one end the same way.
+    pub(super) fn absorbed(
+        &mut self,
+        stats: &backup::Stats,
+        message: &'static str,
+        cx: &mut gpui::App,
+    ) {
+        self.persist(cx);
+        self.sync_sessions(cx);
+        self.notify(t(message).replace("{}", &stats.changed().to_string()));
     }
 
     pub fn save_logs(&mut self) {
