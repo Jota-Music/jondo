@@ -21,21 +21,8 @@ impl Youtube {
             return Ok(vec![video]);
         }
 
-        let mut last_error = None;
-        for client in CLIENTS {
-            let payload = json!({
-                "query": query,
-                "context": {"client": self.context(client)},
-                "contentCheckOk": true,
-                "racyCheckOk": true,
-            });
-            match self.post(client, WEB_SEARCH_URL, payload, false).await {
-                Ok(value) => return Ok(extract_videos(&value)),
-                Err(error) => last_error = Some(error),
-            }
-        }
-
-        Err(last_error.unwrap_or_else(|| "YouTube search failed".to_owned()))
+        self.search_with(query, None, extract_videos, "YouTube search failed")
+            .await
     }
 
     pub async fn search_channels(&self, query: &str) -> Result<Vec<Channel>, String> {
@@ -44,22 +31,13 @@ impl Youtube {
             return Ok(Vec::new());
         }
 
-        let mut last_error = None;
-        for client in CLIENTS {
-            let payload = json!({
-                "query": query,
-                "context": {"client": self.context(client)},
-                "params": CHANNEL_FILTER,
-                "contentCheckOk": true,
-                "racyCheckOk": true,
-            });
-            match self.post(client, WEB_SEARCH_URL, payload, false).await {
-                Ok(value) => return Ok(extract_channels(&value)),
-                Err(error) => last_error = Some(error),
-            }
-        }
-
-        Err(last_error.unwrap_or_else(|| "YouTube channel search failed".to_owned()))
+        self.search_with(
+            query,
+            Some(CHANNEL_FILTER),
+            extract_channels,
+            "YouTube channel search failed",
+        )
+        .await
     }
 
     pub async fn search_playlists(&self, query: &str) -> Result<Vec<Playlist>, String> {
@@ -68,21 +46,47 @@ impl Youtube {
             return Ok(Vec::new());
         }
 
+        self.search_with(
+            query,
+            Some(PLAYLIST_FILTER),
+            extract_playlists,
+            "YouTube playlist search failed",
+        )
+        .await
+    }
+
+    /// The search every result kind runs: trim, then the same client rotation
+    /// until one answers, and only the extractor and the filter differ.
+    async fn search_with<T>(
+        &self,
+        query: &str,
+        params: Option<&str>,
+        extract: fn(&serde_json::Value) -> Vec<T>,
+        failure: &str,
+    ) -> Result<Vec<T>, String> {
+        let query = query.trim();
+        if query.is_empty() {
+            return Ok(Vec::new());
+        }
+
         let mut last_error = None;
         for client in CLIENTS {
-            let payload = json!({
+            let mut payload = json!({
                 "query": query,
                 "context": {"client": self.context(client)},
-                "params": PLAYLIST_FILTER,
                 "contentCheckOk": true,
                 "racyCheckOk": true,
             });
+            if let Some(params) = params {
+                payload["params"] = params.into();
+            }
+
             match self.post(client, WEB_SEARCH_URL, payload, false).await {
-                Ok(value) => return Ok(extract_playlists(&value)),
+                Ok(value) => return Ok(extract(&value)),
                 Err(error) => last_error = Some(error),
             }
         }
 
-        Err(last_error.unwrap_or_else(|| "YouTube playlist search failed".to_owned()))
+        Err(last_error.unwrap_or_else(|| failure.to_owned()))
     }
 }

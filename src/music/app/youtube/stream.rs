@@ -349,15 +349,8 @@ impl Youtube {
             request = request.header("X-Goog-Visitor-Id", &visitor.id);
         }
 
-        if signed
-            && let Some(session) = mutex::lock(&self.session).as_ref()
-            && let Some(hash) = sapisid_hash(&session.cookies, &origin)
-        {
-            request = request
-                .header(reqwest::header::COOKIE, &session.cookies)
-                .header("X-Goog-AuthUser", "0")
-                .header("X-Origin", &origin)
-                .header("Authorization", hash);
+        if signed && let Some(session) = mutex::lock(&self.session).as_ref() {
+            request = sign(request, &session.cookies, &origin);
         }
 
         let mut last_error = None;

@@ -253,11 +253,7 @@ fn trust(tier: f64, gap: f64) -> f64 {
 /// re-upload. The count is capped so one word cannot bury a video that otherwise
 /// matches the track exactly.
 fn version(title: &str) -> f64 {
-    let hits = tokens(title)
-        .iter()
-        .filter(|token| VERSIONS.contains(&token.as_str()))
-        .count();
-    (hits as f64 * KEYWORD_PENALTY).min(KEYWORD_CAP)
+    keywords(title, &VERSIONS)
 }
 
 /// Penalises a title that announces a re-recording, but only when the uploader
@@ -269,9 +265,15 @@ fn cover(title: &str, tier: f64) -> f64 {
         return 0.0;
     }
 
+    keywords(title, &COVERS)
+}
+
+/// The penalty a title pays per word it shares with `words`, capped so one
+/// announcement cannot bury a video that otherwise matches the track.
+fn keywords(title: &str, words: &[&str]) -> f64 {
     let hits = tokens(title)
         .iter()
-        .filter(|token| COVERS.contains(&token.as_str()))
+        .filter(|token| words.contains(&token.as_str()))
         .count();
     (hits as f64 * KEYWORD_PENALTY).min(KEYWORD_CAP)
 }

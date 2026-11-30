@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
 use serde_json::Value;
+
+use super::extract::{items, sections};
 use url::Url;
 
 use crate::music::domain::Channel;
@@ -9,28 +11,8 @@ use super::client::*;
 
 pub(super) fn extract_channels(value: &Value) -> Vec<Channel> {
     let mut channels = Vec::new();
-    let sections = value
-        .pointer("/contents/sectionListRenderer/contents")
-        .or_else(|| {
-            value.pointer(
-                "/contents/twoColumnSearchResultsRenderer/primaryContents/sectionListRenderer/contents",
-            )
-        })
-        .and_then(Value::as_array);
-
-    let Some(sections) = sections else {
-        return channels;
-    };
-
-    for section in sections {
-        let Some(items) = section
-            .pointer("/itemSectionRenderer/contents")
-            .and_then(Value::as_array)
-        else {
-            continue;
-        };
-
-        for item in items {
+    for section in sections(value) {
+        for item in items(section) {
             let renderer = item
                 .get("compactChannelRenderer")
                 .or_else(|| item.get("channelRenderer"));
@@ -178,14 +160,7 @@ pub(super) fn extract_videos(value: &Value) -> Vec<Video> {
     };
 
     for section in sections {
-        let Some(items) = section
-            .pointer("/itemSectionRenderer/contents")
-            .and_then(Value::as_array)
-        else {
-            continue;
-        };
-
-        for item in items {
+        for item in items(section) {
             let renderer = item
                 .get("compactVideoRenderer")
                 .or_else(|| item.get("videoRenderer"));

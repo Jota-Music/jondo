@@ -2,11 +2,11 @@ use std::time::Instant;
 
 use gpui::{Context, Window};
 use gpui_kit::component::input::InputEvent;
-use url::Url;
 
 use crate::app::Event;
 use crate::app::views::App;
 use crate::music::domain::Song;
+use crate::music::domain::link;
 use crate::shared::i18n::t;
 use crate::shared::storage::links;
 
@@ -264,69 +264,12 @@ pub fn parse_video(query: &str) -> Option<String> {
         return None;
     }
 
-    if is_video(text) {
+    if link::youtube_video(text) {
         return Some(text.to_owned());
     }
 
-    let url = link(text)?;
-    let host = host(&url)?;
-    if !matches!(
-        host.as_str(),
-        "youtube.com" | "youtu.be" | "youtube-nocookie.com"
-    ) {
-        return None;
+    match link::youtube_link(text)? {
+        link::YoutubeRef::Video(id) => Some(id),
+        _ => None,
     }
-
-    if let Some(value) = url
-        .query_pairs()
-        .find(|(key, _)| key == "v")
-        .map(|(_, value)| value.into_owned())
-        && is_video(&value)
-    {
-        return Some(value);
-    }
-
-    if host == "youtu.be" {
-        let id = url.path().trim_start_matches('/');
-        if is_video(id) {
-            return Some(id.to_owned());
-        }
-    }
-
-    let mut parts = url.path().trim_start_matches('/').split('/');
-    let kind = parts.next().unwrap_or_default();
-    let id = parts.next().unwrap_or_default();
-    if matches!(kind, "shorts" | "embed" | "live") && is_video(id) {
-        return Some(id.to_owned());
-    }
-
-    None
-}
-
-fn link(text: &str) -> Option<Url> {
-    let text = if text.contains("://") {
-        text.to_owned()
-    } else {
-        format!("https://{text}")
-    };
-
-    Url::parse(&text).ok()
-}
-
-fn host(url: &Url) -> Option<String> {
-    let host = url.host_str()?;
-    for prefix in ["www.", "music.", "m."] {
-        if let Some(rest) = host.strip_prefix(prefix) {
-            return Some(rest.to_owned());
-        }
-    }
-
-    Some(host.to_owned())
-}
-
-fn is_video(value: &str) -> bool {
-    value.len() == 11
-        && value
-            .chars()
-            .all(|value| value.is_ascii_alphanumeric() || value == '-' || value == '_')
 }

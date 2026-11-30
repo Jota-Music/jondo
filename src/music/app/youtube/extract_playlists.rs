@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
 use serde_json::Value;
+
+use super::extract::{items, sections};
 use url::Url;
 
 use crate::music::domain::{Playlist, Song, Source, youtube_song};
@@ -42,27 +44,8 @@ pub(super) fn origin(url: &str) -> String {
 
 pub(super) fn extract_playlists(value: &Value) -> Vec<Playlist> {
     let mut playlists = Vec::new();
-    let sections = value
-        .pointer("/contents/sectionListRenderer/contents")
-        .or_else(|| {
-            value.pointer(
-                "/contents/twoColumnSearchResultsRenderer/primaryContents/sectionListRenderer/contents",
-            )
-        })
-        .and_then(Value::as_array);
-    let Some(sections) = sections else {
-        return playlists;
-    };
-
-    for section in sections {
-        let Some(items) = section
-            .pointer("/itemSectionRenderer/contents")
-            .and_then(Value::as_array)
-        else {
-            continue;
-        };
-
-        for item in items {
+    for section in sections(value) {
+        for item in items(section) {
             let renderer = item
                 .get("compactPlaylistRenderer")
                 .or_else(|| item.get("playlistRenderer"));

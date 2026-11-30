@@ -133,6 +133,25 @@ pub(super) fn sapisid(cookies: &str) -> Option<&str> {
         .map(|(_, value)| value)
 }
 
+/// Marks a request as the account the jar holds: the cookie itself and the
+/// SAPISID headers YouTube checks it against. No hash means no account, and
+/// the request stays anonymous.
+pub(super) fn sign(
+    request: reqwest::RequestBuilder,
+    cookies: &str,
+    origin: &str,
+) -> reqwest::RequestBuilder {
+    let Some(hash) = sapisid_hash(cookies, origin) else {
+        return request;
+    };
+
+    request
+        .header(reqwest::header::COOKIE, cookies)
+        .header("X-Goog-AuthUser", "0")
+        .header("X-Origin", origin)
+        .header(reqwest::header::AUTHORIZATION, hash)
+}
+
 pub(super) fn sapisid_hash(cookies: &str, origin: &str) -> Option<String> {
     use sha1::{Digest, Sha1};
     let secret = sapisid(cookies)?;

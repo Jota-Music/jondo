@@ -3,6 +3,7 @@ mod cache;
 mod channel;
 mod client;
 mod cookies;
+mod extract;
 mod extract_playlists;
 mod extract_videos;
 mod ranking;

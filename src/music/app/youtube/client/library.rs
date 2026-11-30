@@ -1,5 +1,5 @@
 use crate::music::app::youtube::api::{BROWSER_AGENT, LIBRARY_PAGE};
-use crate::music::app::youtube::cookies::sapisid_hash;
+use crate::music::app::youtube::cookies::sign;
 use crate::music::app::youtube::extract_playlists::{extract_library, initial_data, origin};
 use crate::music::domain::Playlist;
 use crate::shared::kernel::app::mutex;
@@ -56,14 +56,8 @@ impl Youtube {
             .header(reqwest::header::USER_AGENT, BROWSER_AGENT)
             .header(reqwest::header::ACCEPT_LANGUAGE, "en-US,en;q=0.9");
 
-        if let Some(session) = mutex::lock(&self.session).as_ref()
-            && let Some(hash) = sapisid_hash(&session.cookies, &origin)
-        {
-            request = request
-                .header(reqwest::header::COOKIE, &session.cookies)
-                .header("X-Goog-AuthUser", "0")
-                .header("X-Origin", &origin)
-                .header(reqwest::header::AUTHORIZATION, hash);
+        if let Some(session) = mutex::lock(&self.session).as_ref() {
+            request = sign(request, &session.cookies, &origin);
         }
 
         let response = request.send().await.map_err(|error| error.to_string())?;
