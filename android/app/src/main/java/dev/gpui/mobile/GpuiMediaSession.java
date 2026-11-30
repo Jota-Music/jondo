@@ -47,7 +47,10 @@ public class GpuiMediaSession {
     private static long sPositionMs = 0;
     private static float sSpeed = 0f;
     private static Bitmap sArtwork;
-    private static int sArtworkRequest;
+    /** The cover the card already shows, so the same URL is not fetched twice. */
+    private static volatile String sArtworkUrl = "";
+    /** A cover on its way, so a repeated update does not start a second fetch. */
+    private static volatile String sPendingArtworkUrl = "";
     private static boolean sPlaying;
     /** A stream is on its way: the card says so instead of showing "paused". */
     private static boolean sBuffering;
@@ -316,13 +319,30 @@ public class GpuiMediaSession {
      * Attach the cover the source named, by URL. It is fetched and decoded off
      * the UI thread so a slow image never stalls playback, and nothing is
      * written to the user's disk. A newer request wins over one still in
-     * flight, so skipping tracks cannot show an older cover.
+     * flight, so skipping tracks cannot show an older cover, and the same URL
+     * is never fetched twice. An empty URL clears the card: a track without a
+     * cover must not keep the last one.
      */
     public static void setArtwork(String url) {
-        if (sSession == null || url == null || url.isEmpty()) return;
+        if (sSession == null) return;
 
-        final int request = ++sArtworkRequest;
+        if (url == null || url.isEmpty()) {
+            sArtwork = null;
+            sArtworkUrl = "";
+            sPendingArtworkUrl = "";
+            updateSession();
+            return;
+        }
+
+        if (url.equals(sArtworkUrl)) {
+            // Already on the card: a metadata-only update needs no refetch.
+            updateSession();
+            return;
+        }
+        if (url.equals(sPendingArtworkUrl)) return;
+
         final String source = url;
+        sPendingArtworkUrl = source;
         new Thread(() -> {
             Bitmap decoded;
             try {
@@ -336,15 +356,23 @@ public class GpuiMediaSession {
                 }
             } catch (Exception error) {
                 Log.w(TAG, "artwork failed: " + error);
+                decoded = null;
+            }
+            if (decoded == null) {
+                if (source.equals(sPendingArtworkUrl)) sPendingArtworkUrl = "";
                 return;
             }
-            if (decoded == null) return;
             final Bitmap cover = decoded;
-            if (sActivity == null) return;
+            if (sActivity == null) {
+                if (source.equals(sPendingArtworkUrl)) sPendingArtworkUrl = "";
+                return;
+            }
             sActivity.runOnUiThread(() -> {
-                if (request != sArtworkRequest) return;
+                if (!source.equals(sPendingArtworkUrl)) return;
+                sPendingArtworkUrl = "";
                 sArtwork = cover;
-                pushMetadata();
+                sArtworkUrl = source;
+                updateSession();
             });
         }, "jondo-artwork").start();
     }
@@ -624,6 +652,8 @@ public class GpuiMediaSession {
             sNotificationManager.cancel(NOTIFICATION_ID);
             sNotificationManager = null;
         }
+        sArtworkUrl = "";
+        sPendingArtworkUrl = "";
         sPlaying = false;
         sBuffering = false;
         sHasNext = true;

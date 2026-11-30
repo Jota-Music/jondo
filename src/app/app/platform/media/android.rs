@@ -62,9 +62,9 @@ pub(super) fn metadata(
         log::warn!("media session metadata: {error}");
     }
 
-    if let Some(url) = artwork
-        && let Err(error) = media_session::set_artwork(url)
-    {
+    // An empty URL clears the card: a track with no cover must not keep the
+    // last one on the lock screen.
+    if let Err(error) = media_session::set_artwork(artwork.unwrap_or("")) {
         log::warn!("media session artwork: {error}");
     }
 }
