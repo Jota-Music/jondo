@@ -142,7 +142,7 @@ impl App {
     }
 
     pub fn ensure_follow_meta(&mut self, cx: &mut gpui::App) {
-        for follow in self.follows(cx).iter() {
+        for follow in self.following_all(cx).iter() {
             let target = follow.target().to_owned();
             if target.is_empty() {
                 continue;

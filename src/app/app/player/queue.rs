@@ -26,7 +26,7 @@ impl App {
             return;
         }
 
-        let table = self.rows(id, cx);
+        let table = self.playlist_table(id, cx);
         let songs: Vec<Song> = table
             .songs
             .iter()

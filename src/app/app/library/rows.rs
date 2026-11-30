@@ -1,48 +1,17 @@
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use crate::app::{Filter, Table, views::App};
-use crate::music::domain::{Follow, Playlist, Song, Source};
+use crate::music::domain::{Playlist, Song, Source};
 
 impl App {
-    pub fn shelf(&mut self, cx: &mut gpui::App) -> Rc<Vec<Playlist>> {
-        let key = format!("shelf|{:?}|{}", self.pages.shelf.filter, self.revision);
-        self.cache(
-            |models| &mut models.shelf,
-            key,
-            |this| this.home_playlists(cx),
-        )
-    }
-
-    pub fn follows(&mut self, cx: &mut gpui::App) -> Rc<Vec<Follow>> {
-        let key = format!("follows|{}", self.revision);
-        self.cache(
-            |models| &mut models.follows,
-            key,
-            |this| this.following_all(cx),
-        )
-    }
-
-    pub fn following_page(&mut self, cx: &mut gpui::App) -> Rc<Vec<Follow>> {
-        let key = format!(
-            "following|{:?}|{}",
-            self.pages.following.filter, self.revision
-        );
-        self.cache(
-            |ui| &mut ui.following_page,
-            key,
-            |this| {
-                this.follows(cx)
-                    .iter()
-                    .filter(|follow| match this.pages.following.filter {
-                        Filter::All => true,
-                        Filter::YouTube => follow.kind == crate::music::domain::FollowKind::Channel,
-                        Filter::Spotify => follow.kind != crate::music::domain::FollowKind::Channel,
-                        Filter::Local => false,
-                    })
-                    .cloned()
-                    .collect()
-            },
+    /// The rows a playlist page paints, order and filter included: also the
+    /// list playing that playlist queues.
+    pub(crate) fn playlist_table(&self, id: &str, cx: &gpui::App) -> Table {
+        Table::build(
+            self.songs(id, cx),
+            &self.pages.playlist.query,
+            self.pages.playlist.order,
+            true,
         )
     }
 
@@ -114,24 +83,6 @@ impl App {
             .value(id)
             .map(|playlist| playlist.songs.clone())
             .unwrap_or_default()
-    }
-
-    pub fn rows(&mut self, id: &str, cx: &gpui::App) -> Table {
-        let key = format!(
-            "playlist|{id}|{}|{:?}|{}|{}",
-            self.pages.playlist.query,
-            self.pages.playlist.order,
-            self.song_count(id, cx),
-            self.revision
-        );
-        self.table(key, |this| {
-            Table::build(
-                this.songs(id, cx),
-                &this.pages.playlist.query,
-                this.pages.playlist.order,
-                true,
-            )
-        })
     }
 
     /// The row count the table key and the drag geometry need, without cloning

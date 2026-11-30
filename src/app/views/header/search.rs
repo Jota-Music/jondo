@@ -153,6 +153,7 @@ fn source_toggle(
             )
         })
         .child(divider);
+
     if live == Source::Spotify {
         group = group.child(type_select(app, cx, narrow, height));
     }

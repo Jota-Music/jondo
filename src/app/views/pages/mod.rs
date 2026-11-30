@@ -7,6 +7,7 @@ pub mod home;
 pub mod playlist;
 pub mod playlists;
 pub mod rooms;
+mod rows;
 pub mod search;
 pub mod settings;
 pub mod user;

@@ -1,9 +1,98 @@
 use std::rc::Rc;
 
-use crate::app::{Order, Table, views::App};
-use crate::music::domain::Playlist;
+use crate::app::views::App;
+use crate::app::{Cache, Filter, Models, Order, Table};
+use crate::music::domain::{Follow, Playlist};
 
+/// The row caches a page paints from live with the paint: the frame that asks
+/// for a table or a list fills it, keyed by route, filter and revision, so a
+/// use case never mutates what a render reads.
 impl App {
+    /// The table a list page paints, rebuilt only when its key changes. The
+    /// page names the key (route, filter, revision) and builds the rows; a
+    /// frame that matches the key reuses the copy already in memory.
+    pub(crate) fn table(&mut self, key: String, build: impl FnOnce(&Self) -> Table) -> Table {
+        if self.models.table.key.as_deref() != Some(key.as_str()) {
+            self.models.table = Table {
+                key: Some(key),
+                ..build(self)
+            };
+        }
+
+        self.models.table.clone()
+    }
+
+    /// The list a page derives from the library, rebuilt only when its key
+    /// changes. `slot` names the cache the page paints; `build` fills it.
+    pub(crate) fn cache<T>(
+        &mut self,
+        slot: impl Fn(&mut Models) -> &mut Cache<T>,
+        key: String,
+        build: impl FnOnce(&mut Self) -> Vec<T>,
+    ) -> Rc<Vec<T>> {
+        if slot(&mut self.models).key.as_deref() != Some(key.as_str()) {
+            let value = Rc::new(build(self));
+            *slot(&mut self.models) = Cache {
+                key: Some(key),
+                value,
+            };
+        }
+
+        slot(&mut self.models).value.clone()
+    }
+
+    pub fn shelf(&mut self, cx: &mut gpui::App) -> Rc<Vec<Playlist>> {
+        let key = format!("shelf|{:?}|{}", self.pages.shelf.filter, self.revision);
+        self.cache(
+            |models| &mut models.shelf,
+            key,
+            |this| this.home_playlists(cx),
+        )
+    }
+
+    pub fn follows(&mut self, cx: &mut gpui::App) -> Rc<Vec<Follow>> {
+        let key = format!("follows|{}", self.revision);
+        self.cache(
+            |models| &mut models.follows,
+            key,
+            |this| this.following_all(cx),
+        )
+    }
+
+    pub fn following_page(&mut self, cx: &mut gpui::App) -> Rc<Vec<Follow>> {
+        let key = format!(
+            "following|{:?}|{}",
+            self.pages.following.filter, self.revision
+        );
+        self.cache(
+            |models| &mut models.following_page,
+            key,
+            |this| {
+                this.follows(cx)
+                    .iter()
+                    .filter(|follow| match this.pages.following.filter {
+                        Filter::All => true,
+                        Filter::YouTube => follow.kind == crate::music::domain::FollowKind::Channel,
+                        Filter::Spotify => follow.kind != crate::music::domain::FollowKind::Channel,
+                        Filter::Local => false,
+                    })
+                    .cloned()
+                    .collect()
+            },
+        )
+    }
+
+    pub fn rows(&mut self, id: &str, cx: &gpui::App) -> Table {
+        let key = format!(
+            "playlist|{id}|{}|{:?}|{}|{}",
+            self.pages.playlist.query,
+            self.pages.playlist.order,
+            self.song_count(id, cx),
+            self.revision
+        );
+        self.table(key, |this| this.playlist_table(id, cx))
+    }
+
     pub fn album_rows(&mut self, id: &str, cx: &gpui::App) -> Table {
         let key = format!("album|{id}|{}", self.revision);
         self.table(key, |this| {
