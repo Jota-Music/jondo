@@ -183,13 +183,7 @@ pub(super) fn decode(
     let mut resampler = Resampler::new(source_rate, dst_rate, dst_channels);
     let capacity = (dst_rate as f32 * dst_channels as f32 * BUFFER_SECONDS) as usize;
 
-    shared
-        .base_ms
-        .store((start.max(0.0) * 1000.0) as u64, Ordering::SeqCst);
-    shared.played.store(0, Ordering::SeqCst);
-    shared.eos.store(false, Ordering::SeqCst);
-    shared.ended.store(false, Ordering::SeqCst);
-    mutex::lock(&shared.buffer).clear();
+    shared.restart(start);
 
     if start > 0.2 {
         let seek = symphonia::core::formats::SeekTo::Time {
@@ -233,14 +227,8 @@ pub(super) fn decode(
             match format.seek(symphonia::core::formats::SeekMode::Coarse, seek) {
                 Ok(_) => {
                     log::debug!("audio: seek to {position:.1}s took {:?}", started.elapsed());
-                    mutex::lock(&shared.buffer).clear();
                     resampler.reset();
-                    shared
-                        .base_ms
-                        .store((position.max(0.0) * 1000.0) as u64, Ordering::SeqCst);
-                    shared.played.store(0, Ordering::SeqCst);
-                    shared.eos.store(false, Ordering::SeqCst);
-                    shared.ended.store(false, Ordering::SeqCst);
+                    shared.restart(position);
                 }
                 Err(error) => {
                     // The reader is left wherever the container landed, so the

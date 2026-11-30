@@ -39,6 +39,17 @@ impl Shared {
     pub(super) fn volume(&self) -> f32 {
         f32::from_bits(self.volume.load(Ordering::Relaxed))
     }
+
+    /// Puts the clock and the buffers at `position`: the decoder restarts a
+    /// stream at the top or after a seek, and both leave the same state.
+    pub(super) fn restart(&self, position: f64) {
+        mutex::lock(&self.buffer).clear();
+        self.base_ms
+            .store((position.max(0.0) * 1000.0) as u64, Ordering::SeqCst);
+        self.played.store(0, Ordering::SeqCst);
+        self.eos.store(false, Ordering::SeqCst);
+        self.ended.store(false, Ordering::SeqCst);
+    }
 }
 
 pub struct Engine {
