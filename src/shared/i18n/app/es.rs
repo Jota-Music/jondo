@@ -384,6 +384,7 @@ pub(super) fn spanish(key: &str) -> &str {
         "Connect Spotify to search its catalog" => "Conecta Spotify para buscar en su catálogo",
         "Create in the cloud" => "Crear en la nube",
         "Discord" => "Discord",
+        "Done" => "Listo",
         "Error" => "Error",
         "Expand" => "Expandir",
         "Expand player" => "Expandir reproductor",

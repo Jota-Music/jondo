@@ -61,6 +61,7 @@ pub enum Icon {
     LayoutGrid,
     CirclePlay,
     CircleAlert,
+    CircleCheck,
     TriangleAlert,
     Loader,
     Turntable,
@@ -152,6 +153,7 @@ pub const LIST: Icon = Icon::List;
 pub const LAYOUT_GRID: Icon = Icon::LayoutGrid;
 pub const CIRCLE_PLAY: Icon = Icon::CirclePlay;
 pub const CIRCLE_ALERT: Icon = Icon::CircleAlert;
+pub const CIRCLE_CHECK: Icon = Icon::CircleCheck;
 pub const TRIANGLE_ALERT: Icon = Icon::TriangleAlert;
 pub const LOADER: Icon = Icon::Loader;
 pub const TURNTABLE: Icon = Icon::Turntable;
@@ -226,6 +228,7 @@ impl Icon {
             Self::LayoutGrid => "layout-grid",
             Self::CirclePlay => "circle-play",
             Self::CircleAlert => "circle-alert",
+            Self::CircleCheck => "circle-check",
             Self::TriangleAlert => "triangle-alert",
             Self::Loader => "loader",
             Self::Turntable => "turntable",
@@ -315,6 +318,7 @@ impl Icon {
             Self::LayoutGrid => t("Grid view"),
             Self::CirclePlay => t("Play"),
             Self::CircleAlert => t("Error"),
+            Self::CircleCheck => t("Done"),
             Self::TriangleAlert => t("Warning"),
             Self::Loader => t("Loading"),
             Self::Turntable => t("Rooms"),
@@ -414,6 +418,7 @@ impl Icon {
             Self::LayoutGrid => include_str!("../../../../../assets/icons/layout-grid.svg"),
             Self::CirclePlay => include_str!("../../../../../assets/icons/circle-play.svg"),
             Self::CircleAlert => include_str!("../../../../../assets/icons/circle-alert.svg"),
+            Self::CircleCheck => include_str!("../../../../../assets/icons/circle-check.svg"),
             Self::TriangleAlert => include_str!("../../../../../assets/icons/triangle-alert.svg"),
             Self::Loader => include_str!("../../../../../assets/icons/loader.svg"),
             Self::Turntable => include_str!("../../../../../assets/icons/turntable.svg"),

@@ -1,6 +1,8 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 use crate::app::views::App;
+use crate::shared::ui::views::components::{surface, text};
+use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 
 pub(super) fn toast(app: &App, narrow: bool) -> AnyElement {
@@ -25,10 +27,12 @@ pub(super) fn toast(app: &App, narrow: bool) -> AnyElement {
         18.0
     };
 
-    let color = if toast.error {
-        crate::shared::ui::views::design::theme::DANGER
+    // The tone is the glyph, never the whole box: a confirmation and a failure
+    // are the same surface, so a long error still reads as this app's notice.
+    let (glyph, tone) = if toast.error {
+        (Icon::CircleAlert, theme::DANGER)
     } else {
-        crate::shared::ui::views::design::theme::TEXT
+        (Icon::CircleCheck, app.accent)
     };
 
     div()
@@ -40,24 +44,16 @@ pub(super) fn toast(app: &App, narrow: bool) -> AnyElement {
         .justify_center()
         .opacity(alpha)
         .child(
-            div()
+            surface(16.0, theme::SURFACE, theme::BORDER)
                 .max_w(px(theme::CONTENT_WIDTH))
                 .mx(px(16.0))
-                .px(px(14.0))
-                .py(px(8.0))
-                .rounded(px(8.0))
-                .bg(theme::SURFACE)
-                .border_1()
-                .border_color(if toast.error {
-                    theme::DANGER
-                } else {
-                    theme::BORDER
-                })
-                .child(crate::shared::ui::views::components::text::text(
-                    toast.text.clone(),
-                    12.0,
-                    color,
-                )),
+                .flex()
+                .items_start()
+                .gap(px(12.0))
+                .px(px(16.0))
+                .py(px(12.0))
+                .child(icons::icon(glyph, 16.0, tone).mt(px(2.0)))
+                .child(text::text(toast.text.clone(), 14.0, theme::ZINC_300).flex_1()),
         )
         .into_any_element()
 }
