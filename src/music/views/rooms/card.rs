@@ -2,9 +2,8 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    ClickEvent, Div, InteractiveElement, IntoElement, MouseDownEvent, MouseMoveEvent,
-    ParentElement, Pixels, Point, Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div,
-    px,
+    ClickEvent, Div, InteractiveElement, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
+    Point, Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::music::cover::Covers;
@@ -83,13 +82,7 @@ pub(crate) fn art(covers: &mut Covers, facts: &Facts, side: f32, badge: f32) -> 
     let cover = if let Some(url) = &facts.cover_url {
         cover::art(covers, url, side, side, 6.0)
     } else {
-        div()
-            .w(px(side))
-            .h(px(side))
-            .flex_none()
-            .rounded(px(6.0))
-            .bg(theme::ZINC_900)
-            .into_any_element()
+        cover::placeholder(side, side, 6.0)
     };
 
     div()

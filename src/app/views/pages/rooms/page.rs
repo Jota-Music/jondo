@@ -98,7 +98,6 @@ fn gate(
         .flex()
         .flex_col()
         .rounded(px(6.0))
-        .bg(theme::SURFACE)
         .border_1()
         .border_color(theme::BORDER)
         .child(hint::hint(
