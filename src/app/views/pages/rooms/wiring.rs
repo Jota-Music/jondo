@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
-use gpui::{ClickEvent, Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, Window};
+use gpui::{ClickEvent, Context, MouseDownEvent, Pixels, Point, Window};
 
 use crate::app::views::App;
+use crate::app::views::drag;
 use crate::app::views::menu::{self, Command, Menu};
 use crate::music::domain::Room;
 use crate::music::views::rooms::{Click, Handlers};
@@ -18,8 +19,14 @@ pub(crate) fn handlers(
     connected: bool,
 ) -> Handlers {
     Handlers {
-        press: Rc::new(press(cx, &room.id)),
-        over: Rc::new(over(cx, &room.id)),
+        press: Rc::new(drag::arm(cx, &room.id, |app| &mut app.rooms_ui.pressed)),
+        over: Rc::new(drag::target(
+            cx,
+            &room.id,
+            |app| &mut app.rooms_ui.pressed,
+            |app| &mut app.rooms_ui.drag_from,
+            |app| &mut app.rooms_ui.drag_to,
+        )),
         edit: Rc::new(edit(cx, room)),
         context: Rc::new(context(cx, room, ephemeral, connected)),
         hold: Rc::new(hold(cx, room, ephemeral, connected)),
@@ -38,47 +45,6 @@ fn run(cx: &Context<App>, command: Command) -> Click {
         menu::execute(command.clone(), this, window, cx);
         cx.notify();
     }))
-}
-
-fn press(
-    cx: &Context<App>,
-    id: &str,
-) -> impl Fn(&MouseDownEvent, &mut Window, &mut gpui::App) + 'static {
-    let id = id.to_owned();
-    cx.listener(move |this, _: &MouseDownEvent, _, cx| {
-        this.rooms_ui.pressed = Some(id.clone());
-        cx.notify();
-    })
-}
-
-fn over(
-    cx: &Context<App>,
-    id: &str,
-) -> impl Fn(&MouseMoveEvent, &mut Window, &mut gpui::App) + 'static {
-    let id = id.to_owned();
-    cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
-        if event.pressed_button != Some(gpui::MouseButton::Left) {
-            return;
-        }
-
-        let Some(from) = this.rooms_ui.pressed.clone() else {
-            return;
-        };
-
-        if from == id && this.rooms_ui.drag_from.is_none() {
-            return;
-        }
-
-        if this.rooms_ui.drag_from.as_deref() == Some(from.as_str())
-            && this.rooms_ui.drag_to.as_deref() == Some(id.as_str())
-        {
-            return;
-        }
-
-        this.rooms_ui.drag_from = Some(from);
-        this.rooms_ui.drag_to = Some(id.clone());
-        cx.notify();
-    })
 }
 
 fn edit(

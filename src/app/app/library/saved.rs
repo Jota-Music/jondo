@@ -1,3 +1,4 @@
+use crate::app::domain::gesture::move_id;
 use crate::app::views::App;
 use crate::music::domain::Playlist;
 use crate::shared::i18n::t;
@@ -5,16 +6,10 @@ use crate::shared::i18n::t;
 impl App {
     pub fn reorder_shelf(&mut self, from: &str, to: &str, cx: &gpui::App) {
         let mut ids = self.shelf_ids(cx);
-        let Some(from_index) = ids.iter().position(|id| id == from) else {
+        if !move_id(&mut ids, from, to) {
             return;
-        };
+        }
 
-        let Some(to_index) = ids.iter().position(|id| id == to) else {
-            return;
-        };
-
-        let id = ids.remove(from_index);
-        ids.insert(to_index, id);
         self.store.order = ids;
         self.store.order_at = crate::shared::kernel::app::clock::now_ms();
         self.library_changed(cx);

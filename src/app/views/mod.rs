@@ -1,4 +1,5 @@
 pub mod clipboard;
+pub(crate) mod drag;
 #[cfg(target_os = "android")]
 pub mod entry;
 pub mod header;

@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
-use gpui::{ClickEvent, Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, Window};
+use gpui::{ClickEvent, Context, MouseDownEvent, Pixels, Point, Window};
 
 use crate::app::views::App;
+use crate::app::views::drag;
 use crate::app::views::menu::Menu;
 use crate::app::views::track::actions;
 use crate::music::domain::Playlist;
@@ -44,54 +45,17 @@ pub(crate) fn handlers(cx: &Context<App>, item: &Playlist) -> playlist::Handlers
             }
         })),
         open: Rc::new(open(cx, item.id.clone())),
-        press: Rc::new(press(cx, &item.id)),
-        over: Rc::new(over(cx, &item.id)),
+        press: Rc::new(drag::arm(cx, &item.id, |app| &mut app.ui.pressed_shelf)),
+        over: Rc::new(drag::target(
+            cx,
+            &item.id,
+            |app| &mut app.ui.pressed_shelf,
+            |app| &mut app.ui.drag_shelf_from,
+            |app| &mut app.ui.drag_shelf_to,
+        )),
         context: Rc::new(context(cx, item)),
         hold: Rc::new(hold(cx, item)),
     }
-}
-
-/// The shelf item gesture: a press arms the drag, a move reports the target,
-/// and a click opens the playlist unless the drag already ate the mouse up.
-fn press(
-    cx: &Context<App>,
-    id: &str,
-) -> impl Fn(&MouseDownEvent, &mut Window, &mut gpui::App) + 'static {
-    let id = id.to_owned();
-    cx.listener(move |this, _, _, cx| {
-        this.ui.pressed_shelf = Some(id.clone());
-        cx.notify();
-    })
-}
-
-fn over(
-    cx: &Context<App>,
-    id: &str,
-) -> impl Fn(&MouseMoveEvent, &mut Window, &mut gpui::App) + 'static {
-    let id = id.to_owned();
-    cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
-        if event.pressed_button != Some(gpui::MouseButton::Left) {
-            return;
-        }
-
-        let Some(from) = this.ui.pressed_shelf.clone() else {
-            return;
-        };
-
-        if from == id && this.ui.drag_shelf_from.is_none() {
-            return;
-        }
-
-        if this.ui.drag_shelf_from.as_deref() == Some(from.as_str())
-            && this.ui.drag_shelf_to.as_deref() == Some(id.as_str())
-        {
-            return;
-        }
-
-        this.ui.drag_shelf_from = Some(from);
-        this.ui.drag_shelf_to = Some(id.clone());
-        cx.notify();
-    })
 }
 
 fn open(
