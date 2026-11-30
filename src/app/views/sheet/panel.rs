@@ -23,6 +23,20 @@ const BAR: f32 = theme::PLAYER_BAR;
 const CLOSE_TOP: f32 = 12.0;
 const CLOSE_SIZE: f32 = 32.0;
 
+/// The distance a settling sheet is at, and whether it still moves. The settle
+/// is dropped on its first still frame, so the frame clock can stop asking.
+fn settling(state: &mut State, now: Instant) -> Option<(f32, bool)> {
+    let motion = state.settle.as_ref()?;
+    let t = progress(motion.at, motion.duration, now);
+    let moving = t < 1.0;
+    let top = motion.from * (1.0 - snap(t));
+    if !moving {
+        state.settle = None;
+    }
+
+    Some((top, moving))
+}
+
 /// A bottom sheet on phones and a centered dialog above 640px. On the sheet,
 /// drag it down to dismiss: it follows the pointer, the scrim fades with it,
 /// and a release settles back with the same curve a native drawer uses.
@@ -464,7 +478,7 @@ impl Sheet {
                 }),
             );
 
-        let mut wrapper = if mobile {
+        let base = if mobile {
             div()
                 .absolute()
                 .left(px(0.0))
@@ -472,13 +486,6 @@ impl Sheet {
                 .bottom(px(clearance) - gpui::px(top))
                 .flex()
                 .justify_center()
-                .on_children_prepainted(move |bounds, _, _| {
-                    if let Some(bounds) = bounds.first() {
-                        measure(&id_measure, bounds.size.height.as_f32());
-                    }
-                })
-                .child(panel)
-                .id(grab_id.clone())
         } else {
             div()
                 .absolute()
@@ -486,14 +493,15 @@ impl Sheet {
                 .flex()
                 .items_center()
                 .justify_center()
-                .on_children_prepainted(move |bounds, _, _| {
-                    if let Some(bounds) = bounds.first() {
-                        measure(&id_measure, bounds.size.height.as_f32());
-                    }
-                })
-                .child(panel)
-                .id(grab_id.clone())
         };
+        let mut wrapper = base
+            .on_children_prepainted(move |bounds, _, _| {
+                if let Some(bounds) = bounds.first() {
+                    measure(&id_measure, bounds.size.height.as_f32());
+                }
+            })
+            .child(panel)
+            .id(grab_id.clone());
 
         // The drag is a mouse gesture only: a finger drags from the handle strip
         // or from a pan at the top of the body, and claiming the press from the
@@ -557,14 +565,10 @@ impl Sheet {
                 top = from + (screen_height + bar - from) * out(t);
                 scrim = 0.7 * held * (1.0 - out(t));
                 animating = t < 1.0;
-            } else if let Some(motion) = &state.settle {
-                let t = progress(motion.at, motion.duration, now);
-                top = motion.from * (1.0 - snap(t));
+            } else if let Some((from, moving)) = settling(state, now) {
+                top = from;
                 scrim *= 1.0 - (top / CLOSE).min(1.0) * 0.85;
-                animating = t < 1.0;
-                if !animating {
-                    state.settle = None;
-                }
+                animating = moving;
             } else if state.active {
                 top = state.offset;
                 scrim *= 1.0 - (state.offset / CLOSE).min(1.0) * 0.85;
@@ -600,13 +604,9 @@ impl Sheet {
             if state.active {
                 top = state.offset;
                 animating = true;
-            } else if let Some(motion) = &state.settle {
-                let t = progress(motion.at, motion.duration, now);
-                top = motion.from * (1.0 - snap(t));
-                animating = t < 1.0;
-                if !animating {
-                    state.settle = None;
-                }
+            } else if let Some((from, moving)) = settling(state, now) {
+                top = from;
+                animating = moving;
             }
 
             let at = self.closing.or(state.opened);
