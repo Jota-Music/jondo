@@ -99,6 +99,9 @@ pub struct App {
     pub(crate) pending_album: Option<String>,
     pub(crate) pending_shuffle: Option<String>,
     pub(crate) play_token: u64,
+    /// The last press of the back control, so a second one inside the window
+    /// walks back instead of restarting again.
+    pub(crate) back_at: Option<Instant>,
     pub(crate) focus: FocusHandle,
     pub(crate) fields: HashMap<&'static str, Entity<InputState>>,
     pub(crate) textareas: HashMap<&'static str, Entity<TextareaState>>,

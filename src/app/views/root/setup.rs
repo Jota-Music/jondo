@@ -178,6 +178,7 @@ impl App {
             pending_album: None,
             pending_shuffle: None,
             play_token: 0,
+            back_at: None,
             focus: cx.focus_handle(),
             fields: HashMap::new(),
             textareas: HashMap::new(),

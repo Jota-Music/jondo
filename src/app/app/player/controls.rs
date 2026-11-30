@@ -1,5 +1,12 @@
+use std::time::{Duration, Instant};
+
 use crate::app::views::App;
 use crate::music::app::player::resolve::repeat_name;
+
+/// Two presses walk back; one restarts the track. The restart lands at once, so
+/// the control never reads as dead while it waits for the second press, and the
+/// window is the system's double click rather than a history of presses.
+const BACK_WINDOW: Duration = Duration::from_millis(500);
 
 impl App {
     pub fn toggle(&mut self, cx: &mut gpui::App) {
@@ -70,7 +77,13 @@ impl App {
     }
 
     pub fn previous(&mut self, cx: &mut gpui::App) {
-        if self.player.read(cx).progress > 3.0 {
+        let now = Instant::now();
+        let twice = self
+            .back_at
+            .is_some_and(|at| now.duration_since(at) <= BACK_WINDOW);
+        self.back_at = (!twice).then_some(now);
+
+        if !twice {
             self.seek(0.0, cx);
             return;
         }
