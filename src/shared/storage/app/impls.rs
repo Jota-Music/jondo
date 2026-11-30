@@ -19,6 +19,23 @@ use super::queue;
 /// never waits for a disk flush it did not ask for.
 static WRITING: Mutex<()> = Mutex::new(());
 
+/// Moves an unreadable file aside so the next save does not replace it with
+/// the defaults, and says where it went.
+fn aside(path: &Path, error: &dyn std::fmt::Display) {
+    let kept = path.with_extension("bad");
+    match fs::rename(path, &kept) {
+        Ok(()) => log::warn!(
+            "cannot read {}: {error}; kept as {}",
+            path.display(),
+            kept.display()
+        ),
+        Err(failure) => log::warn!(
+            "cannot read {}: {error}; cannot keep it: {failure}",
+            path.display()
+        ),
+    }
+}
+
 impl Store {
     pub fn load() -> Self {
         crate::shared::storage::cache::start();
@@ -41,19 +58,7 @@ impl Store {
                 return Self::default();
             }
             Err(error) => {
-                let kept = path.with_extension("bad");
-                match fs::rename(path, &kept) {
-                    Ok(()) => log::warn!(
-                        "cannot read {}: {error}; kept as {}",
-                        path.display(),
-                        kept.display()
-                    ),
-                    Err(failure) => log::warn!(
-                        "cannot read {}: {error}; cannot keep it: {failure}",
-                        path.display()
-                    ),
-                }
-
+                aside(path, &error);
                 return Self::default();
             }
         };
@@ -84,19 +89,7 @@ impl Store {
                 store
             }
             Err(error) => {
-                let kept = path.with_extension("bad");
-                match fs::rename(path, &kept) {
-                    Ok(()) => log::warn!(
-                        "cannot read {}: {error}; kept as {}",
-                        path.display(),
-                        kept.display()
-                    ),
-                    Err(failure) => log::warn!(
-                        "cannot read {}: {error}; cannot keep it: {failure}",
-                        path.display()
-                    ),
-                }
-
+                aside(path, &error);
                 Self::default()
             }
         }
