@@ -22,7 +22,7 @@ use super::store::{
 /// until it is placed here too.
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Snapshot {
-    #[serde(default = "version")]
+    #[serde(default)]
     version: u32,
     #[serde(default, skip_serializing_if = "zero")]
     player: Player,
@@ -352,10 +352,17 @@ impl Snapshot {
     /// Reads the file. A file written before the sections were grouped holds
     /// the same values flat, so they are moved into their section first.
     pub(crate) fn from_text(text: &str) -> Result<Self, serde_json::Error> {
-        let mut value: Value = serde_json::from_str(text)?;
-        if value.get("version").and_then(Value::as_u64).unwrap_or(0) < version() as u64 {
-            group(&mut value);
+        // A file this version wrote reads straight into the sections, and the
+        // library it carries is what the heap has to keep: building the whole
+        // document first would cost every song twice.
+        if let Ok(snapshot) = serde_json::from_str::<Self>(text)
+            && snapshot.version >= version()
+        {
+            return Ok(snapshot);
         }
+
+        let mut value: Value = serde_json::from_str(text)?;
+        group(&mut value);
         serde_json::from_value(value)
     }
 
