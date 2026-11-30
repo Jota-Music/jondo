@@ -12,8 +12,7 @@ impl App {
         // A song still resolving in the normal player belongs to the room that
         // is being left: its answer must not sound over the room's round.
         self.play_token += 1;
-        let relay = self.rooms.read(cx).relay.trim().to_owned();
-        let token = self.rooms.read(cx).token.trim().to_owned();
+        let (relay, token) = self.relay_auth(cx);
         let password = self.rooms.read(cx).password.clone();
         // Every dial starts from a clean session: a stale epoch, queue or
         // half-open round from the previous room must never leak into the new

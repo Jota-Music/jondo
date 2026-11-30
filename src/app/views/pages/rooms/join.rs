@@ -30,7 +30,7 @@ pub(crate) fn join_panel(app: &mut App, window: &mut Window, cx: &mut Context<Ap
     let joined = app.rooms.read(cx).joined;
     let peers = app.rooms.read(cx).peers;
     let error = app.rooms.read(cx).error.clone();
-    let ready = !relay.is_empty() && !code.trim().is_empty();
+    let ready = app.ready(&code, cx);
 
     let code_field = app.field("room-code", &code, "party-42", window, cx);
     let password_field = app.secret("room-password", &password, t("Room password"), window, cx);
@@ -47,14 +47,10 @@ pub(crate) fn join_panel(app: &mut App, window: &mut Window, cx: &mut Context<Ap
     }
 
     let generate = cx.listener(|this, _: &gpui::ClickEvent, window, cx| {
-        let value = rooms::code();
-        let password = this.saved_password(&value, cx);
-        this.rooms.update(cx, |rooms, _| {
-            rooms.draft_code = value.clone();
-            rooms.draft_password = password;
-        });
-        this.set_field("room-code", &value, window, cx);
-        let password = this.rooms.read(cx).draft_password.clone();
+        let code = rooms::code();
+        let password = this.saved_password(&code, cx);
+        this.draft(code.clone(), password.clone(), cx);
+        this.set_field("room-code", &code, window, cx);
         this.set_field("room-password", &password, window, cx);
         cx.notify();
     });

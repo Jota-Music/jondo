@@ -1,6 +1,6 @@
 use crate::app::views::App;
 use crate::music::app::repeat_name;
-use crate::music::domain::wire;
+use crate::music::domain::{Song, wire};
 
 use super::hex;
 
@@ -31,14 +31,8 @@ impl App {
             return;
         }
 
-        let (songs, revision) = {
-            let player = self.player.read(cx);
-            (player.queue.songs.clone(), player.queue.revision)
-        };
-        self.rooms
-            .update(cx, |rooms, _| rooms.last_queue = songs.clone());
-        self.rooms
-            .update(cx, |rooms, _| rooms.queue_revision = revision);
+        let (songs, revision) = self.queue_state(cx);
+        self.remember_queue(songs.clone(), revision, cx);
         let data = serde_json::to_string(&wire::songs(&songs)).unwrap_or_default();
         self.send(cx, serde_json::json!({ "t": "queue", "data": data }));
     }
@@ -66,9 +60,7 @@ impl App {
         // room already knows, an index jump). Re-sending the queue for one of
         // those is noise, so only a real difference travels.
         if crate::music::domain::queue::shared(&self.rooms.read(cx).last_queue, &songs) {
-            self.rooms
-                .update(cx, |rooms, _| rooms.queue_revision = revision);
-            self.rooms.update(cx, |rooms, _| rooms.last_queue = songs);
+            self.remember_queue(songs, revision, cx);
             return;
         }
 
@@ -102,9 +94,7 @@ impl App {
             }
         }
 
-        self.rooms.update(cx, |rooms, _| rooms.last_queue = songs);
-        self.rooms
-            .update(cx, |rooms, _| rooms.queue_revision = revision);
+        self.remember_queue(songs, revision, cx);
     }
 
     pub(crate) fn apply_queue(&mut self, items: Vec<wire::WireSong>, cx: &mut gpui::App) {
@@ -139,23 +129,28 @@ impl App {
             }
         });
 
-        let (songs, revision) = {
-            let player = self.player.read(cx);
-            (player.queue.songs.clone(), player.queue.revision)
-        };
-        self.rooms.update(cx, |rooms, _| rooms.last_queue = songs);
-        self.rooms
-            .update(cx, |rooms, _| rooms.queue_revision = revision);
+        let (songs, revision) = self.queue_state(cx);
+        self.remember_queue(songs, revision, cx);
         self.library_changed(cx);
     }
 
     pub(super) fn sync_room_queue(&mut self, cx: &mut gpui::App) {
-        let (songs, revision) = {
-            let player = self.player.read(cx);
-            (player.queue.songs.clone(), player.queue.revision)
-        };
-        self.rooms.update(cx, |rooms, _| rooms.last_queue = songs);
-        self.rooms
-            .update(cx, |rooms, _| rooms.queue_revision = revision);
+        let (songs, revision) = self.queue_state(cx);
+        self.remember_queue(songs, revision, cx);
+    }
+
+    /// The queue as it stands and the revision it carries.
+    fn queue_state(&self, cx: &gpui::App) -> (Vec<Song>, u64) {
+        let player = self.player.read(cx);
+        (player.queue.songs.clone(), player.queue.revision)
+    }
+
+    /// Records the queue the room already has, so the next local edit can be
+    /// measured against it.
+    fn remember_queue(&mut self, songs: Vec<Song>, revision: u64, cx: &mut gpui::App) {
+        self.rooms.update(cx, |rooms, _| {
+            rooms.last_queue = songs;
+            rooms.queue_revision = revision;
+        });
     }
 }

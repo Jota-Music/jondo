@@ -38,19 +38,14 @@ pub fn wire(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
                 this.rooms.update(cx, |rooms, _| rooms.draft_code = next);
                 cx.notify();
             }
-            InputEvent::Blur => {
+            InputEvent::Blur | InputEvent::PressEnter { .. } => {
                 let value = this.value("room-code", cx).trim().to_owned();
                 this.rooms
                     .update(cx, |rooms, _| rooms.draft_code = value.clone());
                 this.set_field("room-code", &value, window, cx);
-                cx.notify();
-            }
-            InputEvent::PressEnter { .. } => {
-                let value = this.value("room-code", cx).trim().to_owned();
-                this.rooms
-                    .update(cx, |rooms, _| rooms.draft_code = value.clone());
-                this.set_field("room-code", &value, window, cx);
-                this.submit_room(cx);
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.submit_room(cx);
+                }
                 cx.notify();
             }
             _ => {}
@@ -73,21 +68,15 @@ pub fn wire(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
                 this.commit_room_password(cx);
                 cx.notify();
             }
-            InputEvent::Blur => {
+            InputEvent::Blur | InputEvent::PressEnter { .. } => {
                 let value = this.value("room-password", cx).trim().to_owned();
                 this.rooms
                     .update(cx, |rooms, _| rooms.draft_password = value.clone());
                 this.set_field("room-password", &value, window, cx);
                 this.commit_room_password(cx);
-                cx.notify();
-            }
-            InputEvent::PressEnter { .. } => {
-                let value = this.value("room-password", cx).trim().to_owned();
-                this.rooms
-                    .update(cx, |rooms, _| rooms.draft_password = value.clone());
-                this.set_field("room-password", &value, window, cx);
-                this.commit_room_password(cx);
-                this.submit_room(cx);
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.submit_room(cx);
+                }
                 cx.notify();
             }
             _ => {}

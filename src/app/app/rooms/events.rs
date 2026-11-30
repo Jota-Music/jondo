@@ -11,6 +11,28 @@ use crate::shared::i18n::t;
 const HEARD_GRACE: Duration = Duration::from_secs(5);
 
 impl App {
+    /// A round whose stream did not resolve: the pending start is forgotten
+    /// and the player reports the same failure the toast carries.
+    fn round_failed(&mut self, error: String, cx: &mut gpui::App) {
+        self.rooms.update(cx, |rooms, _| rooms.clear_round());
+        self.player.update(cx, |player, _| {
+            player.loading = false;
+            player.fail(error.clone());
+        });
+        self.fail(error);
+    }
+
+    /// The one ping the relay clock is probed with: the counter, the time it
+    /// left and the frame that carries them.
+    fn ping(&mut self, cx: &mut gpui::App) {
+        let (id, at) = self.rooms.update(cx, |rooms, _| {
+            rooms.last_ping = Instant::now();
+            rooms.ping_id += 1;
+            (rooms.ping_id, rooms::now_ms())
+        });
+        self.send(cx, serde_json::json!({ "t": "ping", "id": id, "at": at }));
+    }
+
     pub(crate) fn room_event(&mut self, event: rooms::Event, cx: &mut gpui::App) {
         match event {
             rooms::Event::Connected(generation) => self.room_connected(generation, cx),
@@ -47,26 +69,19 @@ impl App {
             return;
         }
 
-        self.rooms
-            .update(cx, |rooms, _| rooms.status = Status::Open);
-        self.rooms.update(cx, |rooms, _| rooms.status_at = None);
-        self.rooms.update(cx, |rooms, _| rooms.joined = false);
-        self.rooms.update(cx, |rooms, _| rooms.error = None);
-        self.rooms.update(cx, |rooms, _| rooms.retrying = false);
-        self.rooms.update(cx, |rooms, _| rooms.reconnect_delay = 0);
-        self.rooms
-            .update(cx, |rooms, _| rooms.last_ping = Instant::now());
-        self.rooms
-            .update(cx, |rooms, _| rooms.last_heard = Instant::now());
-        self.rooms
-            .update(cx, |rooms, _| rooms.last_state = Instant::now());
-        self.rooms
-            .update(cx, |rooms, _| rooms.last_sync = Instant::now());
+        self.rooms.update(cx, |rooms, _| {
+            rooms.status = Status::Open;
+            rooms.status_at = None;
+            rooms.joined = false;
+            rooms.error = None;
+            rooms.retrying = false;
+            rooms.reconnect_delay = 0;
+            rooms.last_heard = Instant::now();
+            rooms.last_state = Instant::now();
+            rooms.last_sync = Instant::now();
+        });
         self.request_join(cx);
-        self.rooms.update(cx, |rooms, _| rooms.ping_id += 1);
-        let id = self.rooms.read(cx).ping_id;
-        let at = rooms::now_ms();
-        self.send(cx, serde_json::json!({ "t": "ping", "id": id, "at": at }));
+        self.ping(cx);
         // The clock is probed in a short burst on connect, so a round
         // released right after joining already has a fresh offset.
         let outbound = self.rooms.read(cx).outbound.clone();
@@ -91,20 +106,15 @@ impl App {
         }
 
         let established = self.rooms.read(cx).status == Status::Open;
-        self.rooms.update(cx, |rooms, _| rooms.outbound = None);
-        self.rooms.update(cx, |rooms, _| rooms.role = Role::Off);
-        self.rooms.update(cx, |rooms, _| rooms.peers = 0);
-        self.rooms.update(cx, |rooms, _| rooms.joined = false);
-        self.rooms.update(cx, |rooms, _| rooms.pending_gen = None);
-        self.rooms.update(cx, |rooms, _| rooms.prepared = None);
-        self.rooms
-            .update(cx, |rooms, _| rooms.pending_start = false);
-        self.rooms
-            .update(cx, |rooms, _| rooms.round_deadline = None);
-        self.rooms.update(cx, |rooms, _| rooms.release = None);
-        self.rooms
-            .update(cx, |rooms, _| rooms.status = Status::Closed);
-        self.rooms.update(cx, |rooms, _| rooms.status_at = None);
+        self.rooms.update(cx, |rooms, _| {
+            rooms.outbound = None;
+            rooms.role = Role::Off;
+            rooms.peers = 0;
+            rooms.joined = false;
+            rooms.clear_round();
+            rooms.status = Status::Closed;
+            rooms.status_at = None;
+        });
         self.halt_round(cx);
         if required {
             self.rooms
@@ -284,17 +294,7 @@ impl App {
                         "ok": false,
                     }),
                 );
-                self.rooms.update(cx, |rooms, _| rooms.pending_gen = None);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.pending_start = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.round_deadline = None);
-                self.rooms.update(cx, |rooms, _| rooms.release = None);
-                self.player.update(cx, |player, _| {
-                    player.loading = false;
-                    player.fail(error.clone());
-                });
-                self.fail(error);
+                self.round_failed(error, cx);
             }
         }
     }
@@ -330,10 +330,7 @@ impl App {
                     self.save_store();
                 }
 
-                self.rooms
-                    .update(cx, |rooms, _| rooms.pending_start = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.round_deadline = None);
+                self.rooms.update(cx, |rooms, _| rooms.end_wait());
                 if playing {
                     if self.rooms.read(cx).server_now() < at {
                         self.rooms
@@ -367,17 +364,7 @@ impl App {
 
                 self.library_changed(cx);
             }
-            Err(error) => {
-                self.rooms
-                    .update(cx, |rooms, _| rooms.pending_start = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.round_deadline = None);
-                self.player.update(cx, |player, _| {
-                    player.loading = false;
-                    player.fail(error.clone());
-                });
-                self.fail(error);
-            }
+            Err(error) => self.round_failed(error, cx),
         }
     }
 
@@ -398,13 +385,14 @@ impl App {
                 self.rooms.update(cx, |rooms, _| rooms.last_role = role);
             }
             wire::ServerMessage::Error { reason } => {
-                self.rooms
-                    .update(cx, |rooms, _| rooms.error = Some(rooms::translate(&reason)));
-                self.fail(rooms::translate(&reason));
-                self.rooms.update(cx, |rooms, _| rooms.abandon());
-                self.rooms.update(cx, |rooms, _| rooms.retrying = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.status = Status::Idle);
+                let reason = rooms::translate(&reason);
+                self.rooms.update(cx, |rooms, _| {
+                    rooms.error = Some(reason.clone());
+                    rooms.abandon();
+                    rooms.retrying = false;
+                    rooms.status = Status::Idle;
+                });
+                self.fail(reason);
                 self.halt_round(cx);
             }
             wire::ServerMessage::Pong { at, echo, .. } => {
@@ -509,13 +497,7 @@ impl App {
                     .map(|deadline| now >= deadline)
                     .unwrap_or(false)
             {
-                self.rooms.update(cx, |rooms, _| rooms.pending_gen = None);
-                self.rooms.update(cx, |rooms, _| rooms.prepared = None);
-                self.rooms.update(cx, |rooms, _| rooms.release = None);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.pending_start = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.round_deadline = None);
+                self.rooms.update(cx, |rooms, _| rooms.clear_round());
                 self.player.update(cx, |player, _| player.loading = false);
                 self.rooms.update(cx, |rooms, _| {
                     rooms.last_control = now - Duration::from_secs(10)
@@ -524,11 +506,7 @@ impl App {
             }
 
             if now.duration_since(self.rooms.read(cx).last_ping) >= Duration::from_secs(1) {
-                self.rooms.update(cx, |rooms, _| rooms.last_ping = now);
-                self.rooms.update(cx, |rooms, _| rooms.ping_id += 1);
-                let id = self.rooms.read(cx).ping_id;
-                let at = rooms::now_ms();
-                self.send(cx, serde_json::json!({ "t": "ping", "id": id, "at": at }));
+                self.ping(cx);
             }
 
             if now.duration_since(self.rooms.read(cx).last_state) >= Duration::from_secs(2) {

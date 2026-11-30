@@ -10,14 +10,7 @@ impl App {
     /// shelf, so the form only ever names the room to save, and a leftover
     /// draft from the last visit must not reopen it.
     pub fn open_rooms(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (code, password) = {
-            let rooms = self.rooms.read(cx);
-            (rooms.code.clone(), rooms.password.clone())
-        };
-        self.rooms.update(cx, |rooms, _| {
-            rooms.draft_code = code;
-            rooms.draft_password = password;
-        });
+        self.sync_draft(cx);
         self.show_rooms(window, cx);
     }
 
@@ -26,10 +19,7 @@ impl App {
     pub fn create_room(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let code = rooms::code();
         let password = self.saved_password(&code, cx);
-        self.rooms.update(cx, |rooms, _| {
-            rooms.draft_code = code;
-            rooms.draft_password = password;
-        });
+        self.draft(code, password, cx);
         self.show_rooms(window, cx);
     }
 
@@ -46,15 +36,12 @@ impl App {
     /// button, never a side effect of naming a room.
     pub fn submit_room(&mut self, cx: &mut Context<Self>) {
         let code = self.value("room-code", cx).trim().to_owned();
-        if code.is_empty() || self.rooms.read(cx).relay.trim().is_empty() {
+        if !self.ready(&code, cx) {
             return;
         }
 
         let password = self.value("room-password", cx).trim().to_owned();
-        self.rooms.update(cx, |rooms, _| {
-            rooms.draft_code = code.clone();
-            rooms.draft_password = password;
-        });
+        self.draft(code.clone(), password, cx);
         self.commit_room_password(cx);
         if self.saved_room(&code, cx).is_none() {
             self.save_room(cx);

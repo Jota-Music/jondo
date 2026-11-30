@@ -1,11 +1,10 @@
 use std::time::{Duration, Instant};
 
-use crate::app::{Event, views::App};
-use crate::music::app::{parse_repeat, resolve};
+use crate::app::views::App;
+use crate::music::app::parse_repeat;
 use crate::music::domain::Song;
 use crate::music::domain::wire;
 use crate::music::domain::{self as rooms, Role};
-use crate::shared::storage::links;
 
 use super::apply_mode;
 
@@ -160,10 +159,7 @@ impl App {
             if empty {
                 let playback = self.playback(cx);
                 self.send(cx, self.frame("state", playback));
-                self.rooms
-                    .update(cx, |rooms, _| rooms.pending_start = false);
-                self.rooms
-                    .update(cx, |rooms, _| rooms.round_deadline = None);
+                self.rooms.update(cx, |rooms, _| rooms.end_wait());
                 return;
             }
         }
@@ -176,10 +172,7 @@ impl App {
                 });
             }
 
-            self.rooms
-                .update(cx, |rooms, _| rooms.pending_start = false);
-            self.rooms
-                .update(cx, |rooms, _| rooms.round_deadline = None);
+            self.rooms.update(cx, |rooms, _| rooms.end_wait());
             return;
         };
 
@@ -198,10 +191,7 @@ impl App {
                 .cloned()
         });
         let Some(song) = song else {
-            self.rooms
-                .update(cx, |rooms, _| rooms.pending_start = false);
-            self.rooms
-                .update(cx, |rooms, _| rooms.round_deadline = None);
+            self.rooms.update(cx, |rooms, _| rooms.end_wait());
             return;
         };
 
@@ -242,23 +232,18 @@ impl App {
             rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
         });
         self.player.update(cx, |player, _| player.round());
-        self.rooms.update(cx, |rooms, _| rooms.load_token += 1);
-        let token = self.rooms.read(cx).load_token;
         let playing = state.playing;
         let position_ms = state.position_ms;
         let at = state.at.unwrap_or(at);
-        let youtube = self.youtube.clone();
-        let known = links::read(&song.id);
-        self.jobs.spawn(async move {
-            let (song, result) = resolve(youtube, song, known, false).await;
-            Event::Room(Box::new(rooms::Event::Snapshot {
+        self.resolve_round(song, cx, move |token, song, result| {
+            rooms::Event::Snapshot {
                 token,
                 song,
                 playing,
                 position_ms,
                 at,
                 result,
-            }))
+            }
         });
     }
 }

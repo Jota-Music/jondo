@@ -152,6 +152,32 @@ impl Rooms {
         self.check_due = Some(Instant::now() + Duration::from_millis(500));
     }
 
+    /// Announces the round this device is preparing: nothing from the previous
+    /// one survives, and the deadline bounds the wait for its own stream.
+    pub fn prepare_round(&mut self, generation: String) {
+        self.pending_gen = Some(generation);
+        self.prepared = None;
+        self.release = None;
+        self.pending_start = true;
+        self.round_deadline = Some(Instant::now() + Duration::from_secs(8));
+    }
+
+    /// The wait for a stream is over without a round to forget.
+    pub fn end_wait(&mut self) {
+        self.pending_start = false;
+        self.round_deadline = None;
+    }
+
+    /// Forgets the round in flight: a late answer or a deadline must not start
+    /// audio for a round the room already left.
+    pub fn clear_round(&mut self) {
+        self.pending_gen = None;
+        self.prepared = None;
+        self.pending_start = false;
+        self.release = None;
+        self.round_deadline = None;
+    }
+
     pub fn reset_session(&mut self) {
         // A resolve started for the room being left must not answer for the one
         // being joined.
@@ -160,11 +186,7 @@ impl Rooms {
         self.peers = 0;
         self.joined = false;
         self.error = None;
-        self.pending_gen = None;
-        self.prepared = None;
-        self.pending_start = false;
-        self.release = None;
-        self.round_deadline = None;
+        self.clear_round();
         self.epoch.clear();
         self.members_seen = 0;
         self.last_queue.clear();

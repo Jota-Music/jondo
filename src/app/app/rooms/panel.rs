@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use crate::app::domain::gesture::move_id;
 use crate::app::{Event, views::App};
 use crate::music::app::relay;
 use crate::music::domain::{self as rooms, Role, Status};
@@ -18,8 +19,7 @@ impl App {
         }
 
         let locked = self.rooms.read(cx).relay_locked;
-        let global_relay = self.rooms.read(cx).relay.trim().to_owned();
-        let global_token = self.rooms.read(cx).token.trim().to_owned();
+        let (global_relay, global_token) = self.relay_auth(cx);
         for room in self.store.rooms.clone() {
             // One room waiting on a slow relay must not hold the shelf's other
             // rooms on the status they had a minute ago.
@@ -73,8 +73,7 @@ impl App {
             return;
         }
 
-        let relay = self.rooms.read(cx).relay.trim().to_owned();
-        let token = self.rooms.read(cx).token.trim().to_owned();
+        let (relay, token) = self.relay_auth(cx);
         self.rooms.update(cx, |rooms, _| rooms.check_due = None);
         if relay.is_empty() {
             self.rooms
@@ -104,10 +103,7 @@ impl App {
             }
         }
 
-        self.rooms
-            .update(cx, |rooms, _| rooms.draft_code = room.code.clone());
-        self.rooms
-            .update(cx, |rooms, _| rooms.draft_password = room.password.clone());
+        self.draft(room.code.clone(), room.password.clone(), cx);
         self.rooms.update(cx, |rooms, _| rooms.error = None);
     }
 
@@ -129,7 +125,7 @@ impl App {
 
     pub fn connect_room(&mut self, cx: &mut gpui::App) {
         let code = self.rooms.read(cx).draft_code.trim().to_owned();
-        if code.is_empty() || self.rooms.read(cx).relay.trim().is_empty() {
+        if !self.ready(&code, cx) {
             return;
         }
 
@@ -158,7 +154,7 @@ impl App {
     pub fn save_room(&mut self, cx: &mut gpui::App) {
         let code = self.rooms.read(cx).draft_code.trim().to_owned();
         let relay = self.rooms.read(cx).relay.trim().to_owned();
-        if code.is_empty() || relay.is_empty() {
+        if !self.ready(&code, cx) {
             return;
         }
 
@@ -203,15 +199,37 @@ impl App {
             return;
         }
 
+        self.sync_draft(cx);
+        self.save_room(cx);
+    }
+
+    /// Copies the room this device is in into the draft the panel edits, so
+    /// opening the form shows that room instead of a leftover draft.
+    pub fn sync_draft(&mut self, cx: &mut gpui::App) {
         let (code, password) = {
             let rooms = self.rooms.read(cx);
             (rooms.code.clone(), rooms.password.clone())
         };
+        self.draft(code, password, cx);
+    }
+
+    /// The relay and token the form holds, trimmed.
+    pub fn relay_auth(&self, cx: &gpui::App) -> (String, String) {
+        let rooms = self.rooms.read(cx);
+        (rooms.relay.trim().to_owned(), rooms.token.trim().to_owned())
+    }
+
+    /// Whether a room can be entered or saved: it needs a code and a relay.
+    pub fn ready(&self, code: &str, cx: &gpui::App) -> bool {
+        !code.trim().is_empty() && !self.rooms.read(cx).relay.trim().is_empty()
+    }
+
+    /// Puts the code and password the form edits into the panel's draft.
+    pub fn draft(&mut self, code: String, password: String, cx: &mut gpui::App) {
         self.rooms.update(cx, |rooms, _| {
             rooms.draft_code = code;
             rooms.draft_password = password;
         });
-        self.save_room(cx);
     }
 
     pub fn commit_room_password(&mut self, cx: &mut gpui::App) {
@@ -246,16 +264,10 @@ impl App {
 
         ordered.extend(remaining);
         ids = ordered;
-        let Some(from_index) = ids.iter().position(|id| id == from) else {
+        if !move_id(&mut ids, from, to) {
             return;
-        };
+        }
 
-        let Some(to_index) = ids.iter().position(|id| id == to) else {
-            return;
-        };
-
-        let id = ids.remove(from_index);
-        ids.insert(to_index, id);
         self.store.room_order = ids;
         self.store.room_at = crate::shared::kernel::app::clock::now_ms();
         self.library_changed(cx);

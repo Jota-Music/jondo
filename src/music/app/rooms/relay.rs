@@ -15,12 +15,30 @@ pub enum Command {
     Stop,
 }
 
-pub fn ws_url(raw: &str, room: &str, role: &str) -> Result<Url, String> {
+/// A room whose code the relay can address.
+fn room_code(room: &str) -> Result<&str, String> {
     let room = room.trim();
     if room.is_empty() {
         return Err("room code is empty".to_owned());
     }
 
+    Ok(room)
+}
+
+/// The relay's HTTP counterpart of a websocket address.
+fn http_url(raw: &str) -> Result<Url, String> {
+    let mut url = normalize(raw)?;
+    url.set_scheme(if url.scheme() == "wss" {
+        "https"
+    } else {
+        "http"
+    })
+    .map_err(|_| "unsupported relay url scheme".to_owned())?;
+    Ok(url)
+}
+
+pub fn ws_url(raw: &str, room: &str, role: &str) -> Result<Url, String> {
+    let room = room_code(room)?;
     let mut url = normalize(raw)?;
     if url.path().is_empty() || url.path() == "/" {
         url.set_path("/ws");
@@ -38,31 +56,15 @@ pub fn ws_url(raw: &str, room: &str, role: &str) -> Result<Url, String> {
 }
 
 pub fn health_url(raw: &str) -> Result<Url, String> {
-    let mut url = normalize(raw)?;
-    url.set_scheme(if url.scheme() == "wss" {
-        "https"
-    } else {
-        "http"
-    })
-    .map_err(|_| "unsupported relay url scheme".to_owned())?;
+    let mut url = http_url(raw)?;
     url.set_path("/healthz");
     url.set_query(None);
     Ok(url)
 }
 
 pub fn status_url(raw: &str, room: &str) -> Result<Url, String> {
-    let room = room.trim();
-    if room.is_empty() {
-        return Err("room code is empty".to_owned());
-    }
-
-    let mut url = normalize(raw)?;
-    url.set_scheme(if url.scheme() == "wss" {
-        "https"
-    } else {
-        "http"
-    })
-    .map_err(|_| "unsupported relay url scheme".to_owned())?;
+    let room = room_code(room)?;
+    let mut url = http_url(raw)?;
     {
         let mut path = url
             .path_segments_mut()

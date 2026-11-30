@@ -1,5 +1,3 @@
-use std::time::{Duration, Instant};
-
 use crate::app::{Event, views::App};
 use crate::music::app::{repeat_name, resolve};
 use crate::music::domain::Song;
@@ -20,13 +18,7 @@ impl App {
         self.play_token += 1;
         let generation = rooms::hex(16);
         self.rooms
-            .update(cx, |rooms, _| rooms.pending_gen = Some(generation.clone()));
-        self.rooms.update(cx, |rooms, _| rooms.prepared = None);
-        self.rooms.update(cx, |rooms, _| rooms.release = None);
-        self.rooms.update(cx, |rooms, _| rooms.pending_start = true);
-        self.rooms.update(cx, |rooms, _| {
-            rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
-        });
+            .update(cx, |rooms, _| rooms.prepare_round(generation.clone()));
         self.player.update(cx, |player, _| {
             player.error = None;
             player.round();
@@ -57,18 +49,33 @@ impl App {
     }
 
     pub(crate) fn load_round(&mut self, song: Song, generation: String, cx: &mut gpui::App) {
+        self.resolve_round(song, cx, move |token, song, result| {
+            rooms::Event::Prepared {
+                token,
+                generation,
+                song,
+                result,
+            }
+        });
+    }
+
+    /// Loads the room's audio and hands the answer to `event` with the token
+    /// that tells a late answer it is stale.
+    pub(super) fn resolve_round(
+        &mut self,
+        song: Song,
+        cx: &mut gpui::App,
+        event: impl FnOnce(u64, Song, Result<crate::music::youtube::Stream, String>) -> rooms::Event
+        + Send
+        + 'static,
+    ) {
         self.rooms.update(cx, |rooms, _| rooms.load_token += 1);
         let token = self.rooms.read(cx).load_token;
         let youtube = self.youtube.clone();
         let known = links::read(&song.id);
         self.jobs.spawn(async move {
             let (song, result) = resolve(youtube, song, known, false).await;
-            Event::Room(Box::new(rooms::Event::Prepared {
-                token,
-                generation,
-                song,
-                result,
-            }))
+            Event::Room(Box::new(event(token, song, result)))
         });
     }
 
@@ -112,13 +119,7 @@ impl App {
             .filter(|generation| !generation.is_empty())
             .unwrap_or_else(|| rooms::hex(16));
         self.rooms
-            .update(cx, |rooms, _| rooms.pending_gen = Some(generation.clone()));
-        self.rooms.update(cx, |rooms, _| rooms.prepared = None);
-        self.rooms.update(cx, |rooms, _| rooms.release = None);
-        self.rooms.update(cx, |rooms, _| rooms.pending_start = true);
-        self.rooms.update(cx, |rooms, _| {
-            rooms.round_deadline = Some(Instant::now() + Duration::from_secs(8))
-        });
+            .update(cx, |rooms, _| rooms.prepare_round(generation.clone()));
         self.player.update(cx, |player, _| player.round());
         self.load_round(song, generation, cx);
     }
@@ -175,13 +176,7 @@ impl App {
             player.seek(target);
             player.resume();
         });
-        self.rooms.update(cx, |rooms, _| rooms.pending_gen = None);
-        self.rooms.update(cx, |rooms, _| rooms.prepared = None);
-        self.rooms.update(cx, |rooms, _| rooms.release = None);
-        self.rooms
-            .update(cx, |rooms, _| rooms.pending_start = false);
-        self.rooms
-            .update(cx, |rooms, _| rooms.round_deadline = None);
+        self.rooms.update(cx, |rooms, _| rooms.clear_round());
         self.library_changed(cx);
     }
 }
