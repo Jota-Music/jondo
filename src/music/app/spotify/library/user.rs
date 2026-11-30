@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::music::app::spotify::session::*;
 use crate::music::domain::{Playlist, Source, UserView};
 use crate::shared::storage::cache::{self, wire};
+use crate::shared::storage::library::{library_name, save_summaries};
 
 use super::liked::library;
 use super::profile::{cover_url, escape, profile_json};
@@ -123,7 +124,7 @@ pub async fn user(
 ) -> Result<UserView, String> {
     let username = crate::music::domain::id::bare(username);
     let profile_name = format!("spotify/users/{}", username.to_lowercase());
-    let library_name = format!("spotify/library/{username}");
+    let library_key = library_name(username);
 
     let (profile, playlists) = tokio::join!(profile(client, session, username), async {
         if username.eq_ignore_ascii_case(&session.username())
@@ -145,8 +146,7 @@ pub async fn user(
     if let Err(error) = cache::put(&profile_name, &stored, None) {
         log::debug!("spotify user: {error}");
     }
-    let summaries: Vec<wire::Summary> = playlists.iter().map(wire::Summary::from).collect();
-    if let Err(error) = cache::put(&library_name, &summaries, None) {
+    if let Err(error) = save_summaries(&library_key, &playlists) {
         log::debug!("spotify user playlists: {error}");
     }
 

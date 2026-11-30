@@ -1,8 +1,6 @@
 use crate::app::{Event, views::App};
 use crate::music::domain::{Album, ArtistView};
 use crate::music::spotify;
-use crate::shared::refresh::AFTER;
-
 impl App {
     pub fn ensure_discography(&mut self, artist_id: &str, group: &str, cx: &mut gpui::App) {
         let key = (artist_id.to_owned(), group.to_owned());
@@ -66,47 +64,29 @@ impl App {
     }
 
     pub fn ensure_artist(&mut self, id: &str, cx: &mut gpui::App) {
-        if self.catalog.read(cx).artists.waiting(id) {
-            return;
-        }
-
-        let disk = spotify::cached_artist(id);
-        if !self.catalog.update(cx, |catalog, _| {
-            catalog.artists.paint(id.to_owned(), disk, AFTER)
-        }) {
-            return;
-        }
-
-        self.load_artist(id, cx);
+        self.ensure_entity(
+            id,
+            |catalog| &catalog.artists,
+            |catalog| &mut catalog.artists,
+            spotify::cached_artist(id),
+            Self::load_artist,
+            cx,
+        );
     }
 
     /// Fetches an artist again over the copy already on screen.
     pub fn reload_artist(&mut self, id: &str, cx: &mut gpui::App) {
-        if self.catalog.read(cx).artists.loading(id) {
-            return;
-        }
-
-        self.load_artist(id, cx);
+        self.reload_entity(id, |catalog| &catalog.artists, Self::load_artist, cx);
     }
 
     fn load_artist(&mut self, id: &str, cx: &mut gpui::App) {
-        let Some(session) = self.settings.read(cx).auth.clone() else {
-            return;
-        };
-
-        if !self
-            .catalog
-            .update(cx, |catalog, _| catalog.artists.fetch(id))
-        {
-            return;
-        }
-
-        let id = id.to_owned();
-        let http = self.http.clone();
-        self.jobs.spawn(async move {
-            let result = spotify::artist(&http, &session, &id).await;
-            Event::SpotifyArtist(id, result)
-        });
+        self.load_spotify(
+            id,
+            |catalog, id| catalog.artists.fetch(id),
+            |http, session, id| async move { spotify::artist(&http, &session, &id).await },
+            Event::SpotifyArtist,
+            cx,
+        );
     }
 
     /// Loads the missing album covers for every group the artist page shows.
@@ -127,6 +107,6 @@ impl App {
     }
 
     pub fn artist(&self, id: &str, cx: &gpui::App) -> Option<ArtistView> {
-        self.catalog.read(cx).artists.value(id).cloned()
+        self.entity(id, |catalog| &catalog.artists, cx)
     }
 }

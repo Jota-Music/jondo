@@ -44,11 +44,7 @@ impl App {
     }
 
     pub fn reload_playlist(&mut self, id: &str, cx: &mut gpui::App) {
-        if self.catalog.read(cx).playlists.loading(id) {
-            return;
-        }
-
-        self.load_playlist(id, cx);
+        self.reload_entity(id, |catalog| &catalog.playlists, Self::load_playlist, cx);
     }
 
     pub(super) fn load_playlist(&mut self, id: &str, cx: &mut gpui::App) {

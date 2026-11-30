@@ -1,4 +1,5 @@
 use crate::app::views::App;
+use crate::music::domain::Source;
 use crate::shared::i18n::t;
 
 use super::super::*;
@@ -109,43 +110,9 @@ impl App {
             }
             Event::YouTubePlaylist(id, result) => match result {
                 Ok(playlist) => {
-                    if self.sync_saved(&playlist) {
-                        self.persist(cx);
-                    }
-
-                    let cached = playlist.clone();
-                    self.jobs.task(move || cache::put(&cached));
-                    self.remember(&id, playlist.clone(), cx);
-                    self.library.update(cx, |library, _| {
-                        if let Some(summary) = library.youtube.iter_mut().find(|item| item.id == id)
-                        {
-                            summary.track_count = playlist.track_count;
-                            if summary.cover.is_none() {
-                                summary.cover = playlist.cover.clone();
-                            }
-                        }
-                    });
-
-                    if self.pending_play.as_deref() == Some(&id) {
-                        self.pending_play = None;
-                        self.start_playlist(&playlist, cx);
-                    } else if self.pending_shuffle.as_deref() == Some(&id) {
-                        self.pending_shuffle = None;
-                        self.start_shuffle(&playlist, cx);
-                    }
+                    self.playlist_ready(id, playlist, Source::YouTube, true, cx);
                 }
-                Err(error) => {
-                    log::warn!("youtube playlist {id}: {error}");
-                    self.catalog
-                        .update(cx, |catalog, _| catalog.playlists.fail(id.clone(), error));
-                    if self.pending_play.as_deref() == Some(&id) {
-                        self.pending_play = None;
-                    }
-
-                    if self.pending_shuffle.as_deref() == Some(&id) {
-                        self.pending_shuffle = None;
-                    }
-                }
+                Err(error) => self.playlist_failed(id, Source::YouTube, error, cx),
             },
             Event::YouTubeChannel(id, result) => match result {
                 Ok(channel) => {

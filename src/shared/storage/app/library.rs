@@ -21,7 +21,7 @@ fn name(id: &str) -> Option<String> {
 
 /// Where the playlists an account owns are cached. The user is part of the
 /// name: two accounts on one device are two libraries.
-fn library_name(user: &str) -> String {
+pub(crate) fn library_name(user: &str) -> String {
     format!("spotify/library/{user}")
 }
 
@@ -86,10 +86,15 @@ pub fn save_library(user: &str, playlists: &[Playlist]) {
         return;
     }
 
-    let summaries: Vec<wire::Summary> = playlists.iter().map(wire::Summary::from).collect();
-    if let Err(error) = cache::put(&library_name(user), &summaries, None) {
+    if let Err(error) = save_summaries(&library_name(user), playlists) {
         log::warn!("cannot cache the library: {error}");
     }
+}
+
+/// Writes a playlist list as summaries under `name`.
+pub fn save_summaries(name: &str, playlists: &[Playlist]) -> Result<(), String> {
+    let summaries: Vec<wire::Summary> = playlists.iter().map(wire::Summary::from).collect();
+    cache::put(name, &summaries, None)
 }
 
 pub fn forget_library(user: &str) {

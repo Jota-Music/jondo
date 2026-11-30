@@ -1,9 +1,20 @@
 use crate::app::views::App;
+use crate::music::domain::Source;
 use crate::shared::i18n::t;
 
 use super::super::*;
 
 impl App {
+    /// The settings and the toast every Spotify failure reports; the caller
+    /// keeps its own recovery (a retry arm or a catalog error) beside it.
+    fn spotify_failed(&mut self, error: String, cx: &mut gpui::App) {
+        self.settings
+            .update(cx, |settings, _| settings.spotify = SpotifyState::Failed);
+        self.settings
+            .update(cx, |settings, _| settings.error = Some(error.clone()));
+        self.fail(error);
+    }
+
     pub(super) fn spotify_event(&mut self, event: Event, cx: &mut gpui::App) {
         match event {
             Event::SpotifyLogin(Ok(login)) => {
@@ -13,11 +24,7 @@ impl App {
                 self.notify(t("Signed in to Spotify"));
             }
             Event::SpotifyLogin(Err(error)) => {
-                self.settings
-                    .update(cx, |settings, _| settings.spotify = SpotifyState::Failed);
-                self.settings
-                    .update(cx, |settings, _| settings.error = Some(error.clone()));
-                self.fail(error);
+                self.spotify_failed(error, cx);
                 self.arm_spotify(cx);
             }
             Event::SpotifyResumed(session) => self.adopt_spotify(session, cx),
@@ -27,13 +34,11 @@ impl App {
                 match result {
                     Ok(playlists) => {
                         log::info!("spotify: library loaded: {} playlists", playlists.len());
-                        let cached = playlists.clone();
-                        let user = self.settings.read(cx).user.clone();
-                        self.jobs.task(move || cache::save_library(&user, &cached));
                         self.library.update(cx, |library, _| {
                             library.spotify = playlists;
                             library.load.error = None;
                         });
+                        self.cache_library(cx);
                         self.touch_library();
                         if self.store.spotify.is_some() {
                             self.settings
@@ -43,11 +48,7 @@ impl App {
                         }
                     }
                     Err(error) => {
-                        self.settings
-                            .update(cx, |settings, _| settings.spotify = SpotifyState::Failed);
-                        self.settings
-                            .update(cx, |settings, _| settings.error = Some(error.clone()));
-                        self.fail(error.clone());
+                        self.spotify_failed(error.clone(), cx);
                         self.library
                             .update(cx, |library, _| library.load.error = Some(error));
                         self.arm_spotify(cx);
@@ -56,55 +57,12 @@ impl App {
             }
             Event::SpotifyPlaylist(id, result) => match result {
                 Ok(playlist) => {
-                    if self.sync_saved(&playlist) {
-                        self.persist(cx);
-                    }
-
-                    let cached = playlist.clone();
                     // Radio is recomputed on every open, so it never reaches
                     // the on-disk playlist cache.
-                    if !id.starts_with("spotify:radio:") {
-                        self.jobs.task(move || cache::put(&cached));
-                    }
-                    let mut changed = false;
-                    self.library.update(cx, |library, _| {
-                        if let Some(summary) = library.spotify.iter_mut().find(|item| item.id == id)
-                        {
-                            changed = summary.track_count != playlist.track_count;
-                            summary.track_count = playlist.track_count;
-                            if summary.cover.is_none() {
-                                summary.cover = playlist.cover.clone();
-                            }
-                        }
-                    });
-
-                    if changed {
-                        let cached = self.library.read(cx).spotify.clone();
-                        let user = self.settings.read(cx).user.clone();
-                        self.jobs.task(move || cache::save_library(&user, &cached));
-                    }
-
-                    self.remember(&id, playlist.clone(), cx);
-                    if self.pending_play.as_deref() == Some(&id) {
-                        self.pending_play = None;
-                        self.start_playlist(&playlist, cx);
-                    } else if self.pending_shuffle.as_deref() == Some(&id) {
-                        self.pending_shuffle = None;
-                        self.start_shuffle(&playlist, cx);
-                    }
+                    let cacheable = !id.starts_with("spotify:radio:");
+                    self.playlist_ready(id, playlist, Source::Spotify, cacheable, cx);
                 }
-                Err(error) => {
-                    log::warn!("spotify playlist {id}: {error}");
-                    self.catalog
-                        .update(cx, |catalog, _| catalog.playlists.fail(id.clone(), error));
-                    if self.pending_play.as_deref() == Some(&id) {
-                        self.pending_play = None;
-                    }
-
-                    if self.pending_shuffle.as_deref() == Some(&id) {
-                        self.pending_shuffle = None;
-                    }
-                }
+                Err(error) => self.playlist_failed(id, Source::Spotify, error, cx),
             },
             Event::SpotifyAlbum(id, result) => match result {
                 Ok(album) => {
@@ -253,11 +211,7 @@ impl App {
                 });
             }
             Event::SpotifyFailed(error) => {
-                self.settings
-                    .update(cx, |settings, _| settings.spotify = SpotifyState::Failed);
-                self.settings
-                    .update(cx, |settings, _| settings.error = Some(error.clone()));
-                self.fail(error.clone());
+                self.spotify_failed(error.clone(), cx);
                 self.arm_spotify(cx);
                 self.catalog.update(cx, |catalog, _| {
                     if catalog.pending.take().is_some() {
