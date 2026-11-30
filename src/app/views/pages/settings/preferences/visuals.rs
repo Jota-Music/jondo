@@ -7,12 +7,12 @@ use gpui::{
 use crate::app::views::App;
 use crate::shared::i18n::t;
 use crate::shared::storage::domain::{GLOW, GLOW_RANGE, MOTE, MOTE_RANGE};
-use crate::shared::ui::views::components::{button, field, switch, text};
+use crate::shared::ui::views::components::{button, field, text};
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 
 use super::super::chrome::section;
-use super::panel::nudge;
+use super::panel::{nudge, toggle};
 
 pub(crate) fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyElement {
     let enabled = app.store.backdrop;
@@ -37,45 +37,17 @@ pub(crate) fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) ->
             .flex()
             .flex_col()
             .gap(px(16.0))
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .justify_between()
-                    .gap(px(12.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .flex()
-                            .flex_col()
-                            .gap(px(4.0))
-                            .child(text::text(
-                                t("Ambient background"),
-                                14.0,
-                                theme::ZINC_200,
-                            ))
-                            .child(text::text(
-                                t(
-                                    "A soft glow in the colour of the playing cover, behind the content.",
-                                ),
-                                12.0,
-                                theme::FAINT,
-                            )),
-                    )
-                    .child(
-                        switch(
-                            "visuals-backdrop",
-                            enabled,
-                            app.accent,
-                            cx.listener(|this, value: &bool, _, cx| {
-                                this.set_backdrop(*value, cx);
-                                cx.notify();
-                            }),
-                        )
-                        .into_any_element(),
-                    ),
-            )
+            .child(toggle(
+                "visuals-backdrop",
+                "Ambient background",
+                "A soft glow in the colour of the playing cover, behind the content.",
+                enabled,
+                app.accent,
+                cx.listener(|this, value: &bool, _, cx| {
+                    this.set_backdrop(*value, cx);
+                    cx.notify();
+                }),
+            ))
             .child(
                 div()
                     .flex()

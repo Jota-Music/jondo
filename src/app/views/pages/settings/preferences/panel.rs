@@ -2,6 +2,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div,
 
 use crate::app::views::App;
 use crate::app::views::menu::{self, Menu};
+use crate::music::app::Rooms;
 use crate::music::domain as rooms;
 use crate::shared::i18n::{self, t};
 use crate::shared::ui::views::components::select::{self, Select};
@@ -123,8 +124,30 @@ pub(crate) fn playback(app: &mut App, cx: &mut Context<App>) -> AnyElement {
     )
 }
 
-#[cfg(target_os = "android")]
-fn toggle(
+/// Commits a relay field: trimmed, saved, checked and written back to the
+/// field. Enter is the blur of a keyboard.
+fn commit(
+    app: &mut App,
+    window: &mut Window,
+    cx: &mut Context<App>,
+    field: &'static str,
+    write: fn(&mut Rooms, String),
+) {
+    if app.rooms.read(cx).relay_locked {
+        return;
+    }
+
+    let value = app.value(field, cx).trim().to_owned();
+    app.rooms.update(cx, |rooms, _| write(rooms, value.clone()));
+    app.set_field(field, &value, window, cx);
+    app.persist(cx);
+    app.check_relay(cx);
+    cx.notify();
+}
+
+/// A labelled switch: the copy on the left, the control on the right. The same
+/// row carries the playback switches and the ambient background.
+pub(crate) fn toggle(
     id: &'static str,
     title: &'static str,
     body: &'static str,
@@ -212,22 +235,14 @@ pub(crate) fn wire(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
                 cx.notify();
             }
             InputEvent::Blur | InputEvent::PressEnter { .. } => {
-                if this.rooms.read(cx).relay_locked {
-                    return;
-                }
-
-                let value = this.value("relay-url", cx).trim().to_owned();
-                this.rooms
-                    .update(cx, |rooms, _| rooms.relay = value.clone());
-                this.set_field("relay-url", &value, window, cx);
-                this.persist(cx);
-                this.check_relay(cx);
+                commit(this, window, cx, "relay-url", |rooms, value| {
+                    rooms.relay = value
+                });
                 // Enter commits the address and hands the field back, the way
                 // blurring it does.
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     window.blur(cx);
                 }
-                cx.notify();
             }
             _ => {}
         },
@@ -248,17 +263,9 @@ pub(crate) fn wire(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
                 cx.notify();
             }
             InputEvent::Blur | InputEvent::PressEnter { .. } => {
-                if this.rooms.read(cx).relay_locked {
-                    return;
-                }
-
-                let value = this.value("relay-token", cx).trim().to_owned();
-                this.rooms
-                    .update(cx, |rooms, _| rooms.token = value.clone());
-                this.set_field("relay-token", &value, window, cx);
-                this.persist(cx);
-                this.check_relay(cx);
-                cx.notify();
+                commit(this, window, cx, "relay-token", |rooms, value| {
+                    rooms.token = value
+                });
             }
             _ => {}
         },
