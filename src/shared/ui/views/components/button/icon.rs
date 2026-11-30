@@ -1,15 +1,12 @@
 use gpui::{
-    App, ElementId, IntoElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement,
-    Styled, Window, div, px,
+    App, ElementId, IntoElement, ParentElement, Rgba, SharedString, Styled, Window, div, px,
 };
 
-use crate::shared::ui::views::components::hover;
 use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 
-use super::base::actionable;
+use super::base::control;
 
 /// An icon button that carries its hover in the glyph, not a wash behind it.
 pub fn icon_flat(
@@ -121,31 +118,26 @@ fn flat(
     label: SharedString,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let named = label.clone();
-    actionable(
-        hover::hover_in(
-            scope,
-            id,
-            enabled,
-            move |fade| {
-                div()
-                    .w(px(button))
-                    .h(px(button))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .cursor_pointer()
-                    .child(icons::icon(
-                        icon,
-                        size,
-                        theme::mix(color, theme::TEXT, fade),
-                    ))
-            },
-            on_click,
-        ),
-        named,
+    control(
+        scope,
+        id,
         enabled,
+        label,
+        move |fade| {
+            div()
+                .w(px(button))
+                .h(px(button))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .cursor_pointer()
+                .child(icons::icon(
+                    icon,
+                    size,
+                    theme::mix(color, theme::TEXT, fade),
+                ))
+        },
+        on_click,
     )
-    .tooltip(tip(label.clone()))
 }

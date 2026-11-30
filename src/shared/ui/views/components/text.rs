@@ -61,3 +61,21 @@ pub fn truncated(
         .min_w(px(0.0))
         .truncate()
 }
+
+/// The two clipped lines a list row shows: a title over a subtitle, in the
+/// colour and weight the row asks for.
+pub fn pair(
+    title: impl Into<SharedString>,
+    line: impl Into<SharedString>,
+    color: Rgba,
+    weight: theme::Weight,
+) -> Div {
+    div()
+        .flex_1()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap(px(2.0))
+        .child(truncated(title, 14.0, color, weight))
+        .child(truncated(line, 12.0, theme::FAINT, theme::Weight::Regular))
+}

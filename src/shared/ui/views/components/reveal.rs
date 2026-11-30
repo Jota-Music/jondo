@@ -44,3 +44,21 @@ pub fn button(
 
     button.child(icons::icon(icon, size, tint))
 }
+
+/// A revealed control pinned to the top-left corner of a tile's artwork.
+pub fn corner(hover: &str, inner: impl IntoElement) -> Div {
+    div()
+        .absolute()
+        .left(px(4.0))
+        .top(px(4.0))
+        .child(show(hover, inner))
+}
+
+/// The same control on the trailing corner, where a tile keeps Play.
+pub fn corner_right(hover: &str, inner: impl IntoElement) -> Div {
+    div()
+        .absolute()
+        .right(px(4.0))
+        .top(px(4.0))
+        .child(show(hover, inner))
+}

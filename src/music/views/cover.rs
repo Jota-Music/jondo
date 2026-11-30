@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt, AnyElement, Div, IntoElement, ObjectFit, ParentElement, RenderImage,
     Rgba, Styled, StyledImage, div, img, px,
@@ -9,6 +10,7 @@ use gpui::{
 use crate::music::cover::Covers;
 use crate::music::domain::Source;
 use crate::shared::ui::views::components;
+use crate::shared::ui::views::components::text;
 use crate::shared::ui::views::design::icons::{self, Icon};
 use crate::shared::ui::views::design::theme;
 
@@ -21,6 +23,32 @@ pub const LABEL: f32 = 8.0 + 14.0 * 1.2 + 2.0 + 12.0 * 1.2 + 6.0;
 /// card carries. Pinning the height keeps uniform list rows aligned.
 pub fn tile_height(width: f32) -> f32 {
     width + LABEL
+}
+
+/// The strip under a cover: the two lines `LABEL` reserves. The caller paints
+/// the lines, so a skeleton can shimmer where the text will land.
+pub fn label_box(lines: impl FnOnce(Div) -> Div) -> Div {
+    lines(div().pt(px(8.0)).pb(px(6.0)).flex().flex_col().gap(px(2.0)))
+}
+
+/// The name and its optional second line under a cover.
+pub fn label(title: String, line: Option<String>) -> Div {
+    label_box(|this| {
+        this.child(text::truncated(
+            title,
+            14.0,
+            theme::TEXT,
+            theme::Weight::Medium,
+        ))
+        .when_some(line, |this, line| {
+            this.child(text::truncated(
+                line,
+                12.0,
+                theme::FAINT,
+                theme::Weight::Regular,
+            ))
+        })
+    })
 }
 
 /// Artwork for a remote URL while it is still on its way. The image cache
@@ -42,6 +70,16 @@ pub fn art(covers: &mut Covers, url: &str, width: f32, height: f32, radius: f32)
     shimmer(width, height, radius).into_any_element()
 }
 
+/// The square thumbnail a list row shows: the remote art once it has landed,
+/// a placeholder while the row is offscreen.
+pub fn thumb(covers: &mut Covers, url: &str, shown: bool) -> AnyElement {
+    if shown {
+        art(covers, url, 40.0, 40.0, 6.0)
+    } else {
+        placeholder(40.0, 40.0, 6.0)
+    }
+}
+
 pub fn cover(image: Option<Arc<RenderImage>>, width: f32, height: f32, radius: f32) -> AnyElement {
     match image {
         Some(image) => photo(image, width, height, radius),
@@ -49,12 +87,18 @@ pub fn cover(image: Option<Arc<RenderImage>>, width: f32, height: f32, radius: f
     }
 }
 
-fn photo(image: Arc<RenderImage>, width: f32, height: f32, radius: f32) -> AnyElement {
+/// The box every cover shape starts from: its size, its corners and nothing
+/// else, so the image, the slot and the shimmer all land in the same frame.
+fn boxed(width: f32, height: f32, radius: f32) -> Div {
     div()
         .w(px(width))
         .h(px(height))
         .flex_none()
         .rounded(px(radius))
+}
+
+fn photo(image: Arc<RenderImage>, width: f32, height: f32, radius: f32) -> AnyElement {
+    boxed(width, height, radius)
         .child(
             img(image.clone())
                 .w(px(width))
@@ -77,11 +121,7 @@ fn slot() -> Rgba {
 }
 
 fn missing(width: f32, height: f32, radius: f32) -> AnyElement {
-    div()
-        .w(px(width))
-        .h(px(height))
-        .flex_none()
-        .rounded(px(radius))
+    boxed(width, height, radius)
         .bg(slot())
         .child(
             div()
@@ -102,13 +142,7 @@ fn missing(width: f32, height: f32, radius: f32) -> AnyElement {
 /// corners without asking for the image or starting a shimmer. The tile keeps
 /// its layout, and the frame clock stops paying for rows nobody can see.
 pub fn placeholder(width: f32, height: f32, radius: f32) -> AnyElement {
-    div()
-        .w(px(width))
-        .h(px(height))
-        .flex_none()
-        .rounded(px(radius))
-        .bg(slot())
-        .into_any_element()
+    boxed(width, height, radius).bg(slot()).into_any_element()
 }
 
 /// The scrim a list puts over the artwork of the song it is playing: a
@@ -246,12 +280,8 @@ pub fn shimmer(width: f32, height: f32, radius: f32) -> impl IntoElement {
     let glow = theme::rgb(0x1f1f24);
     let slices = (width / 3.0).clamp(24.0, 64.0) as usize;
     let step = width / slices as f32;
-    div()
+    boxed(width, height, radius)
         .relative()
-        .w(px(width))
-        .h(px(height))
-        .flex_none()
-        .rounded(px(radius))
         .overflow_hidden()
         .bg(theme::ZINC_900)
         .with_animation(

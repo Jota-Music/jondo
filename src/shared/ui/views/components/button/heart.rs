@@ -1,16 +1,11 @@
-use gpui::{
-    App, ElementId, ParentElement, Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div,
-    px,
-};
+use gpui::{App, ElementId, ParentElement, Rgba, Stateful, Styled, Window, div, px};
 
-use crate::shared::ui::views::components::hover;
 use crate::shared::ui::views::components::narrow;
 use crate::shared::ui::views::components::paint::Scope;
-use crate::shared::ui::views::components::tip::tip;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
 
-use super::base::actionable;
+use super::base::control;
 
 /// The 32px heart every page header and user header uses to save or follow.
 /// The lit state takes the cover's dominant colour, so the heart agrees with
@@ -33,29 +28,25 @@ pub fn heart(
         (theme::MUTED, theme::TEXT)
     };
 
-    actionable(
-        hover::hover_in(
-            Scope::Both,
-            id,
-            true,
-            move |fade| {
-                div()
-                    .w(px(size))
-                    .h(px(size))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(6.0))
-                    .child(icons::icon(
-                        if on { icons::HEART_FILL } else { icons::HEART },
-                        glyph,
-                        theme::mix(idle, lit, fade),
-                    ))
-            },
-            on_click,
-        ),
-        if on { toggled } else { label }.to_owned().into(),
+    control(
+        Scope::Both,
+        id,
         true,
+        if on { toggled } else { label }.into(),
+        move |fade| {
+            div()
+                .w(px(size))
+                .h(px(size))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(6.0))
+                .child(icons::icon(
+                    if on { icons::HEART_FILL } else { icons::HEART },
+                    glyph,
+                    theme::mix(idle, lit, fade),
+                ))
+        },
+        on_click,
     )
-    .tooltip(tip(if on { toggled } else { label }))
 }

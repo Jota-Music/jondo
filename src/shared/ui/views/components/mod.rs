@@ -11,6 +11,7 @@ pub mod loading;
 pub mod paint;
 pub mod progress;
 pub mod reveal;
+pub mod row;
 pub mod scroll;
 pub mod select;
 mod surface;
