@@ -400,14 +400,16 @@ public class GpuiMediaSession {
 
         try {
             // Android 13+ hides the notification (and with it every transport
-            // button) until the user grants POST_NOTIFICATIONS.
+            // button) until the user grants POST_NOTIFICATIONS. The request has
+            // to be made from the UI thread, and the state setters arrive on
+            // the app's own thread.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !sNotificationPermissionRequested
                     && sActivity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                             != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 sNotificationPermissionRequested = true;
-                sActivity.requestPermissions(
-                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1004);
+                sActivity.runOnUiThread(() -> sActivity.requestPermissions(
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1004));
             }
 
             // Intent to reopen the app when notification is tapped
