@@ -46,7 +46,7 @@ pub fn track(
     cx: &gpui::App,
     mut lead: Vec<Item>,
     targets: Vec<Song>,
-    play: Command,
+    action: Command,
     toggle: Option<(String, usize)>,
     select_all: Option<Vec<Song>>,
     remove: Option<Command>,
@@ -68,15 +68,7 @@ pub fn track(
             .is_some_and(|current| current.id == list[0].id);
 
     let mut items = lead;
-    items.push(Item::new(
-        if playing {
-            icons::PAUSE_LINE
-        } else {
-            icons::PLAY_LINE
-        },
-        if playing { t("Pause") } else { t("Play") },
-        if playing { Command::Toggle } else { play },
-    ));
+    items.push(play(playing, action));
     items.push(Item::new(
         icons::LIST_PLUS,
         t("Add to queue"),
@@ -167,8 +159,7 @@ pub fn track(
     }
 
     items.extend(tail);
-    items.sort_by_key(|item| item.danger);
-    items
+    sorted(items)
 }
 
 pub fn page(
@@ -221,8 +212,7 @@ pub fn channel(app: &App, summary: &Follow, id: &str) -> Vec<Item> {
         items.push(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)));
     }
 
-    items.sort_by_key(|item| item.danger);
-    items
+    sorted(items)
 }
 
 pub fn playlist(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
@@ -254,8 +244,8 @@ pub fn playlist(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
         );
     }
 
-    if let Some(link) = page_link("playlist", &playlist.id) {
-        items.push(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)));
+    if let Some(item) = share(playlist) {
+        items.push(item);
     }
 
     if !tracks.is_empty() {
@@ -304,6 +294,31 @@ pub fn playlist(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
         ));
     }
 
+    sorted(items)
+}
+
+/// The play entry every list menu carries: a pause while its own list is
+/// sounding, and the action that starts it otherwise.
+fn play(playing: bool, action: Command) -> Item {
+    Item::new(
+        if playing {
+            icons::PAUSE_LINE
+        } else {
+            icons::PLAY_LINE
+        },
+        if playing { t("Pause") } else { t("Play") },
+        if playing { Command::Toggle } else { action },
+    )
+}
+
+/// The share entry every playlist menu carries.
+fn share(playlist: &Playlist) -> Option<Item> {
+    let link = page_link("playlist", &playlist.id)?;
+    Some(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)))
+}
+
+/// Menus list their danger entries last.
+fn sorted(mut items: Vec<Item>) -> Vec<Item> {
     items.sort_by_key(|item| item.danger);
     items
 }
@@ -317,25 +332,12 @@ pub fn album_card(app: &App, album: &crate::music::domain::Album, cx: &gpui::App
                 .current()
                 .is_some_and(|song| loaded.tracks.iter().any(|item| item.id == song.id))
     });
-    let mut items = vec![Item::new(
-        if playing {
-            icons::PAUSE_LINE
-        } else {
-            icons::PLAY_LINE
-        },
-        if playing { t("Pause") } else { t("Play") },
-        if playing {
-            Command::Toggle
-        } else {
-            Command::AlbumPlay(album.id.clone())
-        },
-    )];
+    let mut items = vec![play(playing, Command::AlbumPlay(album.id.clone()))];
     if let Some(link) = page_link("album", &album.id) {
         items.push(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)));
     }
 
-    items.sort_by_key(|item| item.danger);
-    items
+    sorted(items)
 }
 
 pub fn shelf(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
@@ -346,15 +348,7 @@ pub fn shelf(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
                 .iter()
                 .any(|item| item.id == song.id)
         });
-    items.push(Item::new(
-        if playing {
-            icons::PAUSE_LINE
-        } else {
-            icons::PLAY_LINE
-        },
-        if playing { t("Pause") } else { t("Play") },
-        Command::PlaylistPlay(playlist.id.clone()),
-    ));
+    items.push(play(playing, Command::PlaylistPlay(playlist.id.clone())));
 
     if !playlist.is_local() && !playlist.liked() && !playlist.radio() {
         let saved = app.is_saved(&playlist.id);
@@ -376,8 +370,8 @@ pub fn shelf(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
         );
     }
 
-    if let Some(link) = page_link("playlist", &playlist.id) {
-        items.push(Item::new(icons::LINK_2, t("Share"), Command::Copy(link)));
+    if let Some(item) = share(playlist) {
+        items.push(item);
     }
 
     if playlist.is_local() {
@@ -388,8 +382,7 @@ pub fn shelf(app: &App, playlist: &Playlist, cx: &gpui::App) -> Vec<Item> {
         ));
     }
 
-    items.sort_by_key(|item| item.danger);
-    items
+    sorted(items)
 }
 
 pub fn queue(app: &App, cx: &gpui::App, index: usize) -> Vec<Item> {
@@ -436,8 +429,7 @@ pub fn queue(app: &App, cx: &gpui::App, index: usize) -> Vec<Item> {
         t("Remove"),
         Command::QueueRemove(index),
     ));
-    items.sort_by_key(|item| item.danger);
-    items
+    sorted(items)
 }
 
 pub fn trigger<F>(
