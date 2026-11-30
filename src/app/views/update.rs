@@ -69,10 +69,7 @@ pub fn show(app: &mut App, cx: &mut Context<App>) -> AnyElement {
                 .rounded_full()
                 .bg(accent)
                 .cursor_pointer()
-                .on_click(cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
-                    this.install_update(cx);
-                    cx.notify();
-                }))
+                .on_click(cx.listener(|this, _: &gpui::ClickEvent, _, cx| this.install(cx)))
                 .child(icons::icon(
                     if installable {
                         Icon::Download
@@ -94,4 +91,12 @@ pub fn show(app: &mut App, cx: &mut Context<App>) -> AnyElement {
             }),
         ))
         .into_any_element()
+}
+
+impl App {
+    /// Starts the update install and repaints the banner that offered it.
+    pub fn install(&mut self, cx: &mut Context<Self>) {
+        self.install_update(cx);
+        cx.notify();
+    }
 }

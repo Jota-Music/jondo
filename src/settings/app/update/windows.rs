@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::stage_dir;
+
 /// The per-user folder the NSIS installer writes to. A build run from `target`
 /// is not installed and cannot update itself.
 fn installed() -> Result<PathBuf, String> {
@@ -20,9 +22,7 @@ pub(super) fn native() -> bool {
 }
 
 pub(super) fn dir() -> Result<PathBuf, String> {
-    let dir = std::env::temp_dir().join("jondo-updates");
-    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-    Ok(dir)
+    stage_dir(std::env::temp_dir().join("jondo-updates"))
 }
 
 /// Runs the per-user installer silently once this process has exited, then

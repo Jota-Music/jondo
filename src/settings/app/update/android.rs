@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::shared::i18n::t;
 
+use super::stage_dir;
+
 /// The APK is always the artifact the system installer owns.
 pub(super) fn native() -> bool {
     true
@@ -13,8 +15,7 @@ pub(super) fn dir() -> Result<PathBuf, String> {
     let dir = crate::shared::storage::dir()
         .map(|dir| dir.join("updates"))
         .ok_or_else(|| t("No folder to save the update").to_owned())?;
-    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-    Ok(dir)
+    stage_dir(dir)
 }
 
 pub(super) fn install(staged: &Path) -> Result<PathBuf, String> {

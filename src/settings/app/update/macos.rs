@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::stage_dir;
+
 /// `.../Jondo.app/Contents/MacOS/jondo` -> `.../Jondo.app`. A build started with
 /// `cargo run` lives outside a bundle and cannot replace itself.
 fn bundle() -> Result<PathBuf, String> {
@@ -25,9 +27,7 @@ pub(super) fn native() -> bool {
 /// Stages the download away from the bundle: the archive is unpacked next to it
 /// only when the swap runs, so a slow download never sits inside the app.
 pub(super) fn dir() -> Result<PathBuf, String> {
-    let dir = std::env::temp_dir().join("jondo-updates");
-    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-    Ok(dir)
+    stage_dir(std::env::temp_dir().join("jondo-updates"))
 }
 
 pub(super) fn install(staged: &Path) -> Result<PathBuf, String> {

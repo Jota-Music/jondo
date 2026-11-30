@@ -54,10 +54,7 @@ pub(crate) fn show(app: &mut App, cx: &mut Context<App>) -> AnyElement {
                 .bg(app.accent)
                 .when(app.updating, |this| this.opacity(0.5).cursor_default())
                 .when(!app.updating, |this| this.cursor_pointer())
-                .on_click(cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
-                    this.install_update(cx);
-                    cx.notify();
-                }))
+                .on_click(cx.listener(|this, _: &gpui::ClickEvent, _, cx| this.install(cx)))
                 .child(if app.updating {
                     button::spinner(12.0, app.binary).into_any_element()
                 } else {

@@ -167,6 +167,24 @@ fn sums(release: &serde_json::Value) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Creates the folder an update stages in and hands it back.
+#[cfg(any(target_os = "android", target_os = "macos", windows))]
+pub(super) fn stage_dir(dir: std::path::PathBuf) -> Result<std::path::PathBuf, String> {
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    Ok(dir)
+}
+
+/// A release request, named so the update service knows the client.
+async fn get(http: &reqwest::Client, url: &str) -> Result<reqwest::Response, String> {
+    http.get(url)
+        .header(reqwest::header::USER_AGENT, "jondo")
+        .send()
+        .await
+        .map_err(|error| error.to_string())?
+        .error_for_status()
+        .map_err(|error| error.to_string())
+}
+
 /// Streams a release artifact to `path`. Only an update download reaches this,
 /// so the whole response is copied as it arrives instead of into memory.
 pub async fn download(
@@ -175,14 +193,7 @@ pub async fn download(
     path: &std::path::Path,
 ) -> Result<(), String> {
     use std::io::Write as _;
-    let mut response = http
-        .get(url)
-        .header(reqwest::header::USER_AGENT, "jondo")
-        .send()
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
+    let mut response = get(http, url).await?;
     let mut file = std::fs::File::create(path).map_err(|error| error.to_string())?;
     while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
         file.write_all(&chunk).map_err(|error| error.to_string())?;
@@ -213,14 +224,8 @@ async fn stage(
     staged: &std::path::Path,
 ) -> Result<std::path::PathBuf, String> {
     download(http, &info.asset, staged).await?;
-    let listing = http
-        .get(&info.sums)
-        .header(reqwest::header::USER_AGENT, "jondo")
-        .send()
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?
+    let listing = get(http, &info.sums)
+        .await?
         .text()
         .await
         .map_err(|error| error.to_string())?;
