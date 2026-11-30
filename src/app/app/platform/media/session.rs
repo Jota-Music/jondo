@@ -173,8 +173,9 @@ fn publish(app: &App, cx: &gpui::App) {
             position
         },
         // A stream on its way is not "paused": the card says the app is working,
-        // or the button reads as a dead one.
-        player.loading,
+        // or the button reads as a dead one. A pause the user pressed wins over
+        // the load, exactly like the player bar's spinner.
+        player.busy(),
         // Only offer what exists. Skipping with nothing behind it answers with
         // silence, which is what a broken card feels like.
         player.queue.next_index(player.repeat).is_some(),

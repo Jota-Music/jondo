@@ -44,6 +44,8 @@ public class GpuiMediaSession {
     private static String sArtist = "";
     private static String sAlbum = "";
     private static long sDurationMs = 0;
+    private static long sPositionMs = 0;
+    private static float sSpeed = 0f;
     private static Bitmap sArtwork;
     private static int sArtworkRequest;
     private static boolean sPlaying;
@@ -55,6 +57,10 @@ public class GpuiMediaSession {
     /** The word for "on its way", in the app's language. */
     private static String sLoadingLabel = "Loading";
     private static boolean sNotificationPermissionRequested;
+    /** The last card content, so a position update never rebuilds it. */
+    private static String sShownContent = "";
+    /** The last metadata, keyed on the bitmap itself so a new cover republishes. */
+    private static String sShownMetadata = "";
 
     private static MediaSessionCompat sSession;
     private static NotificationManager sNotificationManager;
@@ -141,6 +147,12 @@ public class GpuiMediaSession {
             @Override
             public void onSeekTo(long pos) {
                 Log.i(TAG, "MediaSession callback: onSeekTo " + pos);
+                // The system keeps extrapolating from the old position until
+                // the page answers, and the seek takes a while to land: move
+                // the state here first so the bar stays where the finger left
+                // it.
+                sPositionMs = Math.max(0, pos);
+                pushState();
                 nativeMediaSeek(pos);
             }
         }, sCallbackHandler);
@@ -297,7 +309,7 @@ public class GpuiMediaSession {
         sArtist = artist != null ? artist : "Jondo";
         sAlbum = album != null ? album : "";
         sDurationMs = durationMs;
-        pushMetadata();
+        updateSession();
     }
 
     /**
@@ -339,6 +351,19 @@ public class GpuiMediaSession {
 
     private static void pushMetadata() {
         if (sSession == null) return;
+
+        String key = sTitle
+                + "\n"
+                + sArtist
+                + "\n"
+                + sAlbum
+                + "\n"
+                + sDurationMs
+                + "\n"
+                + System.identityHashCode(sArtwork);
+        if (key.equals(sShownMetadata)) return;
+        sShownMetadata = key;
+
         MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, sTitle)
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sArtist)
@@ -349,8 +374,61 @@ public class GpuiMediaSession {
             builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, sArtwork);
         }
         sSession.setMetadata(builder.build());
-        updateNotification(sPlaying);
         Log.i(TAG, "Metadata updated: " + sTitle + " by " + sArtist + " (" + sDurationMs + "ms) art=" + (sArtwork != null));
+    }
+
+    /**
+     * Publishes the state and the card. The position rides on the session
+     * state alone: rebuilding the notification for it re-binds the seek bar
+     * under the finger, so only content does.
+     */
+    private static void updateSession() {
+        if (sSession == null) return;
+
+        pushMetadata();
+        pushState();
+
+        String content = sPlaying
+                + "\n"
+                + sBuffering
+                + "\n"
+                + sHasNext
+                + "\n"
+                + sTitle
+                + "\n"
+                + sArtist
+                + "\n"
+                + sAlbum
+                + "\n"
+                + System.identityHashCode(sArtwork)
+                + "\n"
+                + sDurationMs;
+        if (content.equals(sShownContent)) return;
+        sShownContent = content;
+        updateNotification();
+    }
+
+    private static void pushState() {
+        if (sSession == null) return;
+
+        long actions = PlaybackStateCompat.ACTION_PLAY
+                | PlaybackStateCompat.ACTION_PAUSE
+                | PlaybackStateCompat.ACTION_PLAY_PAUSE
+                | PlaybackStateCompat.ACTION_STOP
+                | PlaybackStateCompat.ACTION_SEEK_TO
+                | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                | (sHasNext ? PlaybackStateCompat.ACTION_SKIP_TO_NEXT : 0);
+
+        int state = sBuffering
+                ? PlaybackStateCompat.STATE_BUFFERING
+                : sPlaying ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
+
+        PlaybackStateCompat playbackState = new PlaybackStateCompat.Builder()
+                .setActions(actions)
+                .setState(state, sPositionMs, sSpeed)
+                .build();
+
+        sSession.setPlaybackState(playbackState);
     }
 
     /**
@@ -361,6 +439,20 @@ public class GpuiMediaSession {
             sLoadingLabel = label;
         }
     }
+
+    /** How long a card may promise sound before the load is declared dead. */
+    private static final long LOADING_TIMEOUT_MS = 15000;
+
+    /**
+     * The loader belongs to a load, not to the card: one that never lands (no
+     * network, a stream that will not resolve) must go back to paused instead
+     * of promising sound forever.
+     */
+    private static final Runnable sLoadingTimeout = () -> {
+        if (!sBuffering || sSession == null) return;
+        sBuffering = false;
+        updateSession();
+    };
 
     /**
      * Update the playback state.
@@ -375,27 +467,12 @@ public class GpuiMediaSession {
             boolean isPlaying, long positionMs, float speed, boolean buffering, boolean hasNext) {
         if (sSession == null) return;
 
+        sPlaying = isPlaying;
+        sPositionMs = Math.max(0, positionMs);
+        sSpeed = speed;
         sBuffering = buffering;
         sHasNext = hasNext;
 
-        int state = buffering
-                ? PlaybackStateCompat.STATE_BUFFERING
-                : isPlaying ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
-
-        long actions = PlaybackStateCompat.ACTION_PLAY
-                | PlaybackStateCompat.ACTION_PAUSE
-                | PlaybackStateCompat.ACTION_PLAY_PAUSE
-                | PlaybackStateCompat.ACTION_STOP
-                | PlaybackStateCompat.ACTION_SEEK_TO
-                | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                | (hasNext ? PlaybackStateCompat.ACTION_SKIP_TO_NEXT : 0);
-
-        PlaybackStateCompat playbackState = new PlaybackStateCompat.Builder()
-                .setActions(actions)
-                .setState(state, positionMs, speed)
-                .build();
-
-        sPlaying = isPlaying;
         if (isPlaying) {
             sPausedByFocus = false;
             if (!requestFocus()) {
@@ -407,14 +484,23 @@ public class GpuiMediaSession {
             sResumeOnGain = false;
             abandonFocus();
         }
-        sSession.setPlaybackState(playbackState);
-        updateNotification(isPlaying);
+
+        // The loader belongs to a load, not to the card: one that never lands
+        // must go back to paused instead of promising sound forever.
+        if (sCallbackHandler != null) {
+            sCallbackHandler.removeCallbacks(sLoadingTimeout);
+            if (buffering) {
+                sCallbackHandler.postDelayed(sLoadingTimeout, LOADING_TIMEOUT_MS);
+            }
+        }
+
+        updateSession();
     }
 
     /**
      * Show or update the media notification with playback controls.
      */
-    private static void updateNotification(boolean isPlaying) {
+    private static void updateNotification() {
         if (sActivity == null || sSession == null || sNotificationManager == null) return;
 
         try {
@@ -442,7 +528,7 @@ public class GpuiMediaSession {
             MediaMetadataCompat metadata = sSession.getController().getMetadata();
             String title = metadata != null
                     ? metadata.getString(MediaMetadataCompat.METADATA_KEY_TITLE)
-                    : "GPUI";
+                    : "Jondo";
             String artist = metadata != null
                     ? metadata.getString(MediaMetadataCompat.METADATA_KEY_ARTIST)
                     : "";
@@ -460,7 +546,9 @@ public class GpuiMediaSession {
                     .setLargeIcon(sArtwork)
                     .setContentIntent(contentIntent)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .setOngoing(isPlaying)
+                    .setOngoing(sPlaying)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
                     .setStyle(mediaStyle)
                     // Previous
                     .addAction(new NotificationCompat.Action(
@@ -470,9 +558,9 @@ public class GpuiMediaSession {
                     ))
                     // Play / Pause
                     .addAction(new NotificationCompat.Action(
-                            isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
-                            isPlaying ? "Pause" : "Play",
-                            actionIntent(isPlaying ? "pause" : "play")
+                            sPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                            sPlaying ? "Pause" : "Play",
+                            actionIntent(sPlaying ? "pause" : "play")
                     ));
 
             if (sHasNext) {
@@ -516,6 +604,9 @@ public class GpuiMediaSession {
      */
     public static void release() {
         abandonFocus();
+        if (sCallbackHandler != null) {
+            sCallbackHandler.removeCallbacks(sLoadingTimeout);
+        }
         if (sNoisyReceiver != null && sActivity != null) {
             try {
                 sActivity.unregisterReceiver(sNoisyReceiver);
@@ -534,10 +625,16 @@ public class GpuiMediaSession {
             sNotificationManager = null;
         }
         sPlaying = false;
+        sBuffering = false;
+        sHasNext = true;
+        sPositionMs = 0;
+        sSpeed = 0f;
         sPausedByFocus = false;
         sResumeOnGain = false;
         sAlbum = "";
         sArtwork = null;
+        sShownContent = "";
+        sShownMetadata = "";
         sAudioManager = null;
         sCallbackHandler = null;
         sActivity = null;
