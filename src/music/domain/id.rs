@@ -103,6 +103,36 @@ pub fn bare(value: &str) -> &str {
     parts(value).map(|(_, _, id)| id).unwrap_or(value)
 }
 
+/// The id without its outer whitespace, or None when it is empty.
+fn trimmed(value: &str) -> Option<&str> {
+    let value = value.trim();
+    (!value.is_empty()).then_some(value)
+}
+
+/// Rebuilds an id from the first prefix it carries, with the platform and kind
+/// that prefix names, or from the fallback when it carries none.
+fn typed(value: &str, prefixes: &[(&str, Platform, Kind)], fallback: (Platform, Kind)) -> String {
+    let Some(value) = trimmed(value) else {
+        return String::new();
+    };
+
+    for (prefix, platform, kind) in prefixes {
+        if let Some(id) = value.strip_prefix(prefix) {
+            return make(*platform, *kind, id);
+        }
+    }
+
+    make(fallback.0, fallback.1, value)
+}
+
+/// The id under the first prefix it carries, with the platform that prefix
+/// names. The order matters: `youtube:track:` has to win over `youtube:`.
+fn first<'a>(value: &'a str, prefixes: &[(&str, Platform)]) -> Option<(Platform, &'a str)> {
+    prefixes
+        .iter()
+        .find_map(|(prefix, platform)| value.strip_prefix(prefix).map(|id| (*platform, id)))
+}
+
 /// The user a collection names, in either shape.
 fn collection_user(value: &str) -> Option<&str> {
     value
@@ -112,25 +142,21 @@ fn collection_user(value: &str) -> Option<&str> {
 
 /// A song. A YouTube song is a video, and a local one belongs to this app.
 pub fn track(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
+    let Some(value) = trimmed(value) else {
         return String::new();
-    }
+    };
 
-    if let Some(id) = value.strip_prefix("youtube:track:") {
-        return make(Platform::YouTube, Kind::Track, id);
-    }
-    if let Some(id) = value.strip_prefix("youtube:") {
-        return make(Platform::YouTube, Kind::Track, id);
-    }
-    if let Some(id) = value.strip_prefix("spotify:track:") {
-        return make(Platform::Spotify, Kind::Track, id);
-    }
-    if let Some(id) = value.strip_prefix("local:track:") {
-        return make(Platform::Local, Kind::Track, id);
-    }
-    if let Some(id) = value.strip_prefix("local:") {
-        return make(Platform::Local, Kind::Track, id);
+    if let Some((platform, id)) = first(
+        value,
+        &[
+            ("youtube:track:", Platform::YouTube),
+            ("youtube:", Platform::YouTube),
+            ("spotify:track:", Platform::Spotify),
+            ("local:track:", Platform::Local),
+            ("local:", Platform::Local),
+        ],
+    ) {
+        return make(platform, Kind::Track, id);
     }
 
     // a bare id: its shape says which service it belongs to
@@ -147,25 +173,19 @@ pub fn track(value: &str) -> String {
 /// A YouTube video, the thing a song plays. A video is always YouTube's, so
 /// it never falls back to another platform the way a song id does.
 pub fn video(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
-        return String::new();
-    }
-
-    if let Some(id) = value.strip_prefix("youtube:track:") {
-        return make(Platform::YouTube, Kind::Track, id);
-    }
-
-    make(Platform::YouTube, Kind::Track, value)
+    typed(
+        value,
+        &[("youtube:track:", Platform::YouTube, Kind::Track)],
+        (Platform::YouTube, Kind::Track),
+    )
 }
 
 /// A playlist. The liked songs of a user and a radio are playlists too, so
 /// they keep the kind that names them.
 pub fn playlist(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
+    let Some(value) = trimmed(value) else {
         return String::new();
-    }
+    };
 
     if let Some(user) = collection_user(value) {
         return make(Platform::Spotify, Kind::Collection, user);
@@ -178,17 +198,16 @@ pub fn playlist(value: &str) -> String {
     {
         return make(platform, kind, id);
     }
-    if let Some(id) = value.strip_prefix("youtube:playlist:") {
-        return make(Platform::YouTube, Kind::Playlist, id);
-    }
-    if let Some(id) = value.strip_prefix("spotify:playlist:") {
-        return make(Platform::Spotify, Kind::Playlist, id);
-    }
-    if let Some(id) = value.strip_prefix("local:playlist:") {
-        return make(Platform::Local, Kind::Playlist, id);
-    }
-    if let Some(id) = value.strip_prefix("local:") {
-        return make(Platform::Local, Kind::Playlist, id);
+    if let Some((platform, id)) = first(
+        value,
+        &[
+            ("youtube:playlist:", Platform::YouTube),
+            ("spotify:playlist:", Platform::Spotify),
+            ("local:playlist:", Platform::Local),
+            ("local:", Platform::Local),
+        ],
+    ) {
+        return make(platform, Kind::Playlist, id);
     }
 
     // a bare id: its shape says which service it belongs to
@@ -219,47 +238,32 @@ pub fn public_playlist(value: &str) -> String {
 
 /// An album.
 pub fn album(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
-        return String::new();
-    }
-
-    if let Some(id) = value.strip_prefix("spotify:album:") {
-        return make(Platform::Spotify, Kind::Album, id);
-    }
-
-    make(Platform::Spotify, Kind::Album, value)
+    typed(
+        value,
+        &[("spotify:album:", Platform::Spotify, Kind::Album)],
+        (Platform::Spotify, Kind::Album),
+    )
 }
 
 /// An artist or a channel, whichever the platform names.
 pub fn artist(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
-        return String::new();
-    }
-
-    if let Some(id) = value.strip_prefix("spotify:artist:") {
-        return make(Platform::Spotify, Kind::Artist, id);
-    }
-    if let Some(id) = value.strip_prefix("artist:") {
-        return make(Platform::Spotify, Kind::Artist, id);
-    }
-    if let Some(id) = value.strip_prefix("youtube:channel:") {
-        return make(Platform::YouTube, Kind::Channel, id);
-    }
-    if let Some(id) = value.strip_prefix("youtube:") {
-        return make(Platform::YouTube, Kind::Channel, id);
-    }
-
-    make(Platform::Spotify, Kind::Artist, value)
+    typed(
+        value,
+        &[
+            ("spotify:artist:", Platform::Spotify, Kind::Artist),
+            ("artist:", Platform::Spotify, Kind::Artist),
+            ("youtube:channel:", Platform::YouTube, Kind::Channel),
+            ("youtube:", Platform::YouTube, Kind::Channel),
+        ],
+        (Platform::Spotify, Kind::Artist),
+    )
 }
 
 /// A user.
 pub fn user(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
+    let Some(value) = trimmed(value) else {
         return String::new();
-    }
+    };
 
     if let Some(id) = value.strip_prefix("spotify:user:") {
         if let Some(user) = id.strip_suffix(":collection") {
@@ -276,33 +280,23 @@ pub fn user(value: &str) -> String {
 
 /// A channel.
 pub fn channel(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
-        return String::new();
-    }
-
-    if let Some(id) = value.strip_prefix("youtube:channel:") {
-        return make(Platform::YouTube, Kind::Channel, id);
-    }
-    if let Some(id) = value.strip_prefix("youtube:") {
-        return make(Platform::YouTube, Kind::Channel, id);
-    }
-
-    make(Platform::YouTube, Kind::Channel, value)
+    typed(
+        value,
+        &[
+            ("youtube:channel:", Platform::YouTube, Kind::Channel),
+            ("youtube:", Platform::YouTube, Kind::Channel),
+        ],
+        (Platform::YouTube, Kind::Channel),
+    )
 }
 
 /// A room, named by the relay it lives in and its code.
 pub fn room(value: &str) -> String {
-    let value = value.trim();
-    if value.is_empty() {
-        return String::new();
-    }
-
-    if let Some(id) = value.strip_prefix("local:room:") {
-        return make(Platform::Local, Kind::Room, id);
-    }
-
-    make(Platform::Local, Kind::Room, value)
+    typed(
+        value,
+        &[("local:room:", Platform::Local, Kind::Room)],
+        (Platform::Local, Kind::Room),
+    )
 }
 
 /// The 32-hex gid a Spotify provider id names, whatever shape it arrived in.
