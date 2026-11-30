@@ -29,7 +29,7 @@ fn an_unreadable_state_is_kept_instead_of_erased() {
 
 #[test]
 fn a_default_store_writes_only_the_version() {
-    let text = serde_json::to_string(&Snapshot::from(&Store::default())).unwrap();
+    let text = serde_json::to_string(&Snapshot::from(Store::default())).unwrap();
     assert_eq!(text, r#"{"version":2}"#);
 }
 
@@ -42,7 +42,7 @@ fn the_filters_keep_the_source_and_order_the_user_chose() {
     store.filters.channel.order = Order::Reverse;
     store.filters_at = 9;
 
-    let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
+    let text = serde_json::to_string(&Snapshot::from(store.clone())).unwrap();
     let back = Store::from(Snapshot::from_text(&text).unwrap());
 
     assert_eq!(back.filters, store.filters);
@@ -66,7 +66,7 @@ fn the_state_groups_the_player_and_leaves_the_queue_to_the_cache() {
         ..Default::default()
     };
 
-    let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
+    let text = serde_json::to_string(&Snapshot::from(store.clone())).unwrap();
 
     assert!(text.contains(r#""player":{"volume":0.4}"#), "{text}");
     assert!(
@@ -211,7 +211,7 @@ fn the_snapshot_keeps_every_section() {
     store.saved_at.insert("spotify:playlist:one".to_owned(), 13);
     store.youtube_picks.insert("spotify:track:one".to_owned());
 
-    let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
+    let text = serde_json::to_string(&Snapshot::from(store.clone())).unwrap();
     let back = Store::from(Snapshot::from_text(&text).unwrap());
 
     // the queue travels in its own file, so it is not in the state file
@@ -266,7 +266,7 @@ fn the_state_keeps_pins_and_leaves_the_picks_to_the_cache() {
     store.link("spotify:track:learned", "dQw4w9WgXcQ");
     store.pick("spotify:track:pinned", "dQw4w9WgXcQ");
 
-    let text = serde_json::to_string(&Snapshot::from(&store)).unwrap();
+    let text = serde_json::to_string(&Snapshot::from(store.clone())).unwrap();
     assert!(!text.contains("links"), "{text}");
     assert!(text.contains("picks"), "{text}");
 }
@@ -328,7 +328,7 @@ fn the_queue_travels_in_its_own_file() {
         ..Default::default()
     });
     store.queue_index = 1;
-    store.write_to(&path);
+    store.clone().write_to(&path);
 
     let state = fs::read_to_string(&path).unwrap();
     assert!(!state.contains("queue"), "the state file has no queue");

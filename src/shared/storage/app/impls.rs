@@ -245,10 +245,10 @@ impl Store {
 
     /// Writes now, for the paths that end the process.
     pub fn save_now(&self) {
-        self.write();
+        self.clone().write();
     }
 
-    pub(super) fn write(&self) {
+    pub(super) fn write(self) {
         let Some(path) = path() else {
             return;
         };
@@ -256,7 +256,7 @@ impl Store {
         self.write_to(&path);
     }
 
-    pub(super) fn write_to(&self, path: &Path) {
+    pub(super) fn write_to(self, path: &Path) {
         // The closing path writes on the UI thread while the writer thread may
         // still hold an earlier snapshot, so both files take the lock: the
         // queue is a temporary write and a rename of its own, and two of those
