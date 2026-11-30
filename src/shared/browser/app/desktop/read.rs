@@ -123,14 +123,12 @@ pub(super) fn read(jar: &Jar) -> Result<(Vec<Row>, i64), String> {
         .ok_or_else(|| "no cookie jar".to_owned())?;
     let target = dir.join(&name);
     copy(&jar.path, &target)?;
-    let _ = copy(
-        Path::new(&format!("{}-wal", jar.path.display())),
-        Path::new(&format!("{}-wal", target.display())),
-    );
-    let _ = copy(
-        Path::new(&format!("{}-shm", jar.path.display())),
-        Path::new(&format!("{}-shm", target.display())),
-    );
+    for suffix in ["-wal", "-shm"] {
+        let _ = copy(
+            Path::new(&format!("{}{suffix}", jar.path.display())),
+            Path::new(&format!("{}{suffix}", target.display())),
+        );
+    }
 
     query(&target, jar.firefox)
 }

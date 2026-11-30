@@ -32,250 +32,135 @@ pub(super) struct Root {
     pub(super) firefox: bool,
 }
 
+impl Root {
+    const fn chromium(name: &'static str, path: &'static str, base: Base) -> Self {
+        Self {
+            name,
+            path,
+            base,
+            firefox: false,
+        }
+    }
+
+    const fn firefox(name: &'static str, path: &'static str, base: Base) -> Self {
+        Self {
+            name,
+            path,
+            base,
+            firefox: true,
+        }
+    }
+}
+
 #[cfg(target_os = "linux")]
 pub(super) const ROOTS: &[Root] = &[
-    Root {
-        name: "Brave",
-        path: "BraveSoftware/Brave-Browser",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Brave",
-        path: ".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser",
-        base: Base::Home,
-        firefox: false,
-    },
-    Root {
-        name: "Chrome",
-        path: "google-chrome",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Chrome",
-        path: ".var/app/com.google.Chrome/config/google-chrome",
-        base: Base::Home,
-        firefox: false,
-    },
-    Root {
-        name: "Chromium",
-        path: "chromium",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Chromium",
-        path: ".var/app/org.chromium.Chromium/config/chromium",
-        base: Base::Home,
-        firefox: false,
-    },
-    Root {
-        name: "Edge",
-        path: "microsoft-edge",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Edge",
-        path: ".var/app/com.microsoft.Edge/config/microsoft-edge",
-        base: Base::Home,
-        firefox: false,
-    },
-    Root {
-        name: "Vivaldi",
-        path: "vivaldi",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Vivaldi",
-        path: ".var/app/com.vivaldi.Vivaldi/config/vivaldi",
-        base: Base::Home,
-        firefox: false,
-    },
-    Root {
-        name: "Firefox",
-        path: ".mozilla/firefox",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Firefox",
-        path: "snap/firefox/common/.mozilla/firefox",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Firefox",
-        path: ".var/app/org.mozilla.firefox/.mozilla/firefox",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Zen",
-        path: ".zen",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Zen",
-        path: ".var/app/app.zen_browser.zen/.zen",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "LibreWolf",
-        path: ".librewolf",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "LibreWolf",
-        path: ".var/app/io.gitlab.librewolf-community/.librewolf",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Waterfox",
-        path: ".waterfox",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Waterfox",
-        path: ".var/app/net.waterfox.waterfox/.waterfox",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Floorp",
-        path: ".floorp",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Floorp",
-        path: ".var/app/one.ablaze.floorp/.floorp",
-        base: Base::Home,
-        firefox: true,
-    },
+    Root::chromium("Brave", "BraveSoftware/Brave-Browser", Base::Config),
+    Root::chromium(
+        "Brave",
+        ".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser",
+        Base::Home,
+    ),
+    Root::chromium("Chrome", "google-chrome", Base::Config),
+    Root::chromium(
+        "Chrome",
+        ".var/app/com.google.Chrome/config/google-chrome",
+        Base::Home,
+    ),
+    Root::chromium("Chromium", "chromium", Base::Config),
+    Root::chromium(
+        "Chromium",
+        ".var/app/org.chromium.Chromium/config/chromium",
+        Base::Home,
+    ),
+    Root::chromium("Edge", "microsoft-edge", Base::Config),
+    Root::chromium(
+        "Edge",
+        ".var/app/com.microsoft.Edge/config/microsoft-edge",
+        Base::Home,
+    ),
+    Root::chromium("Vivaldi", "vivaldi", Base::Config),
+    Root::chromium(
+        "Vivaldi",
+        ".var/app/com.vivaldi.Vivaldi/config/vivaldi",
+        Base::Home,
+    ),
+    Root::firefox("Firefox", ".mozilla/firefox", Base::Home),
+    Root::firefox(
+        "Firefox",
+        "snap/firefox/common/.mozilla/firefox",
+        Base::Home,
+    ),
+    Root::firefox(
+        "Firefox",
+        ".var/app/org.mozilla.firefox/.mozilla/firefox",
+        Base::Home,
+    ),
+    Root::firefox("Zen", ".zen", Base::Home),
+    Root::firefox("Zen", ".var/app/app.zen_browser.zen/.zen", Base::Home),
+    Root::firefox("LibreWolf", ".librewolf", Base::Home),
+    Root::firefox(
+        "LibreWolf",
+        ".var/app/io.gitlab.librewolf-community/.librewolf",
+        Base::Home,
+    ),
+    Root::firefox("Waterfox", ".waterfox", Base::Home),
+    Root::firefox(
+        "Waterfox",
+        ".var/app/net.waterfox.waterfox/.waterfox",
+        Base::Home,
+    ),
+    Root::firefox("Floorp", ".floorp", Base::Home),
+    Root::firefox("Floorp", ".var/app/one.ablaze.floorp/.floorp", Base::Home),
 ];
 
 #[cfg(target_os = "macos")]
 pub(super) const ROOTS: &[Root] = &[
-    Root {
-        name: "Brave",
-        path: "BraveSoftware/Brave-Browser",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Chrome",
-        path: "Google/Chrome",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Chromium",
-        path: "Chromium",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Edge",
-        path: "Microsoft Edge",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Vivaldi",
-        path: "Vivaldi",
-        base: Base::Config,
-        firefox: false,
-    },
-    Root {
-        name: "Firefox",
-        path: "Library/Application Support/Firefox/Profiles",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Zen",
-        path: "Library/Application Support/zen/Profiles",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "LibreWolf",
-        path: "Library/Application Support/librewolf/Profiles",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Waterfox",
-        path: "Library/Application Support/Waterfox/Profiles",
-        base: Base::Home,
-        firefox: true,
-    },
-    Root {
-        name: "Floorp",
-        path: "Library/Application Support/Floorp/Profiles",
-        base: Base::Home,
-        firefox: true,
-    },
+    Root::chromium("Brave", "BraveSoftware/Brave-Browser", Base::Config),
+    Root::chromium("Chrome", "Google/Chrome", Base::Config),
+    Root::chromium("Chromium", "Chromium", Base::Config),
+    Root::chromium("Edge", "Microsoft Edge", Base::Config),
+    Root::chromium("Vivaldi", "Vivaldi", Base::Config),
+    Root::firefox(
+        "Firefox",
+        "Library/Application Support/Firefox/Profiles",
+        Base::Home,
+    ),
+    Root::firefox(
+        "Zen",
+        "Library/Application Support/zen/Profiles",
+        Base::Home,
+    ),
+    Root::firefox(
+        "LibreWolf",
+        "Library/Application Support/librewolf/Profiles",
+        Base::Home,
+    ),
+    Root::firefox(
+        "Waterfox",
+        "Library/Application Support/Waterfox/Profiles",
+        Base::Home,
+    ),
+    Root::firefox(
+        "Floorp",
+        "Library/Application Support/Floorp/Profiles",
+        Base::Home,
+    ),
 ];
 
 #[cfg(windows)]
 pub(super) const ROOTS: &[Root] = &[
-    Root {
-        name: "Brave",
-        path: "BraveSoftware/Brave-Browser/User Data",
-        base: Base::Local,
-        firefox: false,
-    },
-    Root {
-        name: "Chrome",
-        path: "Google/Chrome/User Data",
-        base: Base::Local,
-        firefox: false,
-    },
-    Root {
-        name: "Chromium",
-        path: "Chromium/User Data",
-        base: Base::Local,
-        firefox: false,
-    },
-    Root {
-        name: "Edge",
-        path: "Microsoft/Edge/User Data",
-        base: Base::Local,
-        firefox: false,
-    },
-    Root {
-        name: "Vivaldi",
-        path: "Vivaldi/User Data",
-        base: Base::Local,
-        firefox: false,
-    },
-    Root {
-        name: "Firefox",
-        path: "Mozilla/Firefox/Profiles",
-        base: Base::Config,
-        firefox: true,
-    },
-    Root {
-        name: "Zen",
-        path: "zen/Profiles",
-        base: Base::Config,
-        firefox: true,
-    },
-    Root {
-        name: "LibreWolf",
-        path: "librewolf/Profiles",
-        base: Base::Config,
-        firefox: true,
-    },
+    Root::chromium(
+        "Brave",
+        "BraveSoftware/Brave-Browser/User Data",
+        Base::Local,
+    ),
+    Root::chromium("Chrome", "Google/Chrome/User Data", Base::Local),
+    Root::chromium("Chromium", "Chromium/User Data", Base::Local),
+    Root::chromium("Edge", "Microsoft/Edge/User Data", Base::Local),
+    Root::chromium("Vivaldi", "Vivaldi/User Data", Base::Local),
+    Root::firefox("Firefox", "Mozilla/Firefox/Profiles", Base::Config),
+    Root::firefox("Zen", "zen/Profiles", Base::Config),
+    Root::firefox("LibreWolf", "librewolf/Profiles", Base::Config),
 ];
 
 pub struct Jar {
@@ -337,20 +222,23 @@ pub fn jars() -> Vec<Jar> {
     list
 }
 
+/// A per-user folder: the environment variable the desktop sets, or the
+/// folder under the home it defaults to.
+#[cfg(any(target_os = "linux", windows))]
+fn env_or(var: &str, fallback: &str, home: &std::path::Path) -> PathBuf {
+    std::env::var_os(var)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(fallback))
+}
+
 #[cfg(target_os = "linux")]
 fn config(home: &std::path::Path) -> PathBuf {
-    std::env::var("XDG_CONFIG_HOME")
-        .ok()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".config"))
+    env_or("XDG_CONFIG_HOME", ".config", home)
 }
 
 #[cfg(target_os = "linux")]
 fn local(home: &std::path::Path) -> PathBuf {
-    std::env::var("XDG_DATA_HOME")
-        .ok()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".local/share"))
+    env_or("XDG_DATA_HOME", ".local/share", home)
 }
 
 #[cfg(target_os = "macos")]
@@ -365,16 +253,12 @@ fn local(home: &std::path::Path) -> PathBuf {
 
 #[cfg(windows)]
 fn config(home: &std::path::Path) -> PathBuf {
-    std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join("AppData/Roaming"))
+    env_or("APPDATA", "AppData/Roaming", home)
 }
 
 #[cfg(windows)]
 fn local(home: &std::path::Path) -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join("AppData/Local"))
+    env_or("LOCALAPPDATA", "AppData/Local", home)
 }
 
 pub(super) fn special(profile: &str) -> bool {
