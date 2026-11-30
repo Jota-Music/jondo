@@ -2,7 +2,7 @@
 //! over the list. Returning to the item being dragged must make it the target
 //! again, so releasing there drops nothing and ends the drag.
 
-use std::path::PathBuf;
+mod support;
 
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
@@ -10,19 +10,7 @@ use jondo::app::views::App;
 use jondo::music::domain::Song;
 use jondo::shared::storage::{LocalPlaylist, Store};
 
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-reorder-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    jondo::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
+use support::{boot, frame, home};
 
 fn center(cx: &mut VisualTestContext, selector: String) -> gpui::Point<gpui::Pixels> {
     let selector: &'static str = Box::leak(selector.into_boxed_str());
@@ -42,7 +30,7 @@ fn names(app: &gpui::Entity<App>, cx: &mut VisualTestContext) -> Vec<String> {
 
 #[gpui::test]
 fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
-    home();
+    home("reorder");
     let mut store = Store::load();
     for name in ["one", "two", "three"] {
         store.playlists.push(LocalPlaylist {
@@ -53,13 +41,7 @@ fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
         });
     }
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     frame(cx);
 
     let one = center(cx, "playlist-card-local:one".to_owned());
@@ -95,7 +77,7 @@ fn returning_to_the_dragged_card_keeps_the_order(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
-    home();
+    home("reorder");
     let mut store = Store::load();
     for name in ["one", "two", "three"] {
         store.queue.push(Song {
@@ -106,13 +88,7 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
         });
     }
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| this.open_queue(cx));
     for _ in 0..3 {
         frame(cx);
@@ -144,7 +120,7 @@ fn returning_to_the_dragged_queue_row_ends_the_drag(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_selected_queue_row_still_drags(cx: &mut TestAppContext) {
-    home();
+    home("reorder");
     let mut store = Store::load();
     for name in ["one", "two", "three"] {
         store.queue.push(Song {
@@ -155,13 +131,7 @@ fn a_selected_queue_row_still_drags(cx: &mut TestAppContext) {
         });
     }
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| this.open_queue(cx));
     for _ in 0..3 {
         frame(cx);

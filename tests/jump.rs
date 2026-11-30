@@ -2,33 +2,21 @@
 //! the pointer, or the row it covers keeps lighting its hover while the cursor
 //! rests on the pill.
 
-use std::path::PathBuf;
+mod support;
+
 use std::time::Instant;
 
-use gpui::{ElementId, Modifiers, TestAppContext, VisualTestContext};
+use gpui::{ElementId, Modifiers, TestAppContext};
 use gpui_pre as gpui;
-use jondo::app::views::App;
 use jondo::music::domain::Song;
 use jondo::shared::storage::Store;
 use jondo::shared::ui::views::components::hover;
 
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-jump-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    jondo::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
+use support::{boot, frame, home};
 
 #[gpui::test]
 fn the_pill_owns_the_pointer_instead_of_the_row_beneath_it(cx: &mut TestAppContext) {
-    home();
+    home("jump");
     let songs: Vec<Song> = (0..60)
         .map(|index| Song {
             id: format!("local:song-{index}"),
@@ -42,13 +30,7 @@ fn the_pill_owns_the_pointer_instead_of_the_row_beneath_it(cx: &mut TestAppConte
     store.queue = songs.clone();
     store.queue_index = 0;
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     frame(cx);
 
     app.update(cx, |this, cx| this.open_queue(cx));

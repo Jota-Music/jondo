@@ -2,37 +2,34 @@
 //! shell-only change or a hover on the chrome keeps the cached page. A page
 //! change or a fade that lives in the page repaints it.
 
-use std::path::PathBuf;
-
 use gpui::{ElementId, Focusable as _, TestAppContext, VisualTestContext, px};
 
 use crate::app::Route;
 use crate::app::views::App;
 use crate::app::views::root::motion;
+use crate::app::views::support::{boot, draw, frame, home};
 use crate::music::domain::Room;
 use crate::shared::storage::{LocalPlaylist, Store};
 use crate::shared::ui::views::components::hover;
 use crate::shared::ui::views::components::paint::{self, Scope};
 use crate::shared::ui::views::design::theme;
 
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-render-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    crate::shared::storage::use_home(&dir);
-    dir
+/// The shell settled for the repaint tests: the two frames let a notify raised
+/// during a draw land before the baseline is taken.
+fn mount(cx: &mut TestAppContext) -> (gpui::Entity<App>, &mut VisualTestContext) {
+    home("render");
+    let (app, cx) = boot(cx, shelf());
+    frame(cx);
+    frame(cx);
+    (app, cx)
 }
 
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
-
-fn draw(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
+/// Draws the frame after a `motion::note` and answers the page frame count it
+/// painted.
+fn settle(app: &gpui::Entity<App>, cx: &mut VisualTestContext) -> u64 {
+    motion::note();
+    frame(cx);
+    app.update(cx, |this, _| this.covers.page_frames())
 }
 
 fn shelf() -> Store {
@@ -51,23 +48,12 @@ fn shelf() -> Store {
 
 #[gpui::test]
 fn a_page_hover_paints_a_motion_frame(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
-    frame(cx);
-    frame(cx);
+    let (app, cx) = mount(cx);
 
     // A notify raised while the page is being drawn lands in the next frame, so
     // the first motion frame settles the pending paint and the second one must
     // keep the cached page.
-    motion::note();
-    frame(cx);
-    let settled = app.update(cx, |this, _| this.covers.page_frames());
+    let settled = settle(&app, cx);
     motion::note();
     frame(cx);
     assert_eq!(
@@ -104,22 +90,11 @@ fn a_page_hover_paints_a_motion_frame(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_shell_notify_keeps_the_cached_page(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
-    frame(cx);
-    frame(cx);
+    let (app, cx) = mount(cx);
 
     // A notify raised while the page is being drawn lands in the next frame,
     // so settle the pending paint before taking the baseline.
-    motion::note();
-    frame(cx);
-    let before = app.update(cx, |this, _| this.covers.page_frames());
+    let before = settle(&app, cx);
     app.update(cx, |this, cx| this.notify_shell(cx));
     draw(cx);
     let after = app.update(cx, |this, _| this.covers.page_frames());
@@ -131,20 +106,9 @@ fn a_shell_notify_keeps_the_cached_page(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_shell_hover_keeps_the_cached_page(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    let (app, cx) = mount(cx);
 
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
-    frame(cx);
-    frame(cx);
-
-    motion::note();
-    frame(cx);
-    let settled = app.update(cx, |this, _| this.covers.page_frames());
+    let settled = settle(&app, cx);
     let id = ElementId::Name("shell-hover".into());
     hover::set_in(Scope::App, &id, true, std::time::Instant::now(), false);
     cx.update(|_, cx| paint::paint(Scope::App, cx));
@@ -162,14 +126,8 @@ fn a_shell_hover_keeps_the_cached_page(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_paint_from_inside_an_app_update_is_deferred(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     frame(cx);
 
     // A hover declared with `cx.listener` runs while the app is already being
@@ -180,20 +138,9 @@ fn a_paint_from_inside_an_app_update_is_deferred(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_page_paint_repaints_only_the_page(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    let (app, cx) = mount(cx);
 
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
-    frame(cx);
-    frame(cx);
-
-    motion::note();
-    frame(cx);
-    let before = app.update(cx, |this, _| this.covers.page_frames());
+    let before = settle(&app, cx);
     app.update(cx, |this, cx| this.paint_page(cx));
     draw(cx);
     let after = app.update(cx, |this, _| this.covers.page_frames());
@@ -224,14 +171,8 @@ fn pan(cx: &mut VisualTestContext, from: gpui::Point<gpui::Pixels>, to: gpui::Po
 
 #[gpui::test]
 fn a_pan_inside_a_sheet_is_a_motion_frame(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     phone(cx);
 
     app.update(cx, |this, cx| {
@@ -264,14 +205,8 @@ fn a_pan_inside_a_sheet_is_a_motion_frame(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_sheet_takes_itself_down_once_the_exit_is_done(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     phone(cx);
 
     app.update(cx, |this, cx| {
@@ -307,14 +242,8 @@ fn a_sheet_takes_itself_down_once_the_exit_is_done(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_sheet_keeps_inside_the_strip_a_keyboard_leaves(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     phone(cx);
 
     app.update(cx, |this, cx| {
@@ -351,16 +280,10 @@ fn a_sheet_keeps_inside_the_strip_a_keyboard_leaves(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_dialog_drags_by_its_own_surface(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
+    home("render");
     // The default window is wide, so the sheet is the centred dialog and its
     // mouse drag is the path under test.
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, shelf());
     frame(cx);
 
     app.update(cx, |this, cx| {
@@ -404,14 +327,8 @@ fn a_dialog_drags_by_its_own_surface(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_new_room_starts_on_a_code_and_enter_saves_it(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     frame(cx);
 
     app.update(cx, |this, cx| {
@@ -488,14 +405,8 @@ fn a_new_room_starts_on_a_code_and_enter_saves_it(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_shelf_keeps_the_bar_insets_it_shares(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (_app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (_app, cx) = boot(cx, shelf());
     frame(cx);
     frame(cx);
 
@@ -541,14 +452,8 @@ fn a_shelf_keeps_the_bar_insets_it_shares(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_rooms_page_uses_the_shared_shelf(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(shelf(), window, cx));
-    cx.run_until_parked();
+    home("render");
+    let (app, cx) = boot(cx, shelf());
     frame(cx);
 
     app.update(cx, |this, cx| {
@@ -575,12 +480,7 @@ fn the_rooms_page_uses_the_shared_shelf(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_rooms_shelf_switches_between_cards_and_rows(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
+    home("render");
     let mut store = shelf();
     store.rooms.push(Room {
         id: "room-1".to_owned(),
@@ -590,8 +490,7 @@ fn the_rooms_shelf_switches_between_cards_and_rows(cx: &mut TestAppContext) {
         ..Room::default()
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     frame(cx);
 
     app.update(cx, |this, cx| {

@@ -6,7 +6,7 @@ use gpui::{
 use gpui_kit::component::input::InputState;
 
 use super::{secret, text};
-use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::components::support::init;
 
 struct Probe {
     scroll: ScrollHandle,
@@ -39,10 +39,7 @@ impl Render for Probe {
 
 #[gpui::test]
 fn a_touch_pan_started_on_a_field_scrolls_the_page(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let scroll = ScrollHandle::new();
     let tracked = scroll.clone();
@@ -80,10 +77,7 @@ fn a_touch_pan_started_on_a_field_scrolls_the_page(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_thumb_sized_eye_flips_the_mask_and_keeps_the_caret(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let (probe, cx) = cx.add_window_view(|window, cx| {
         let field = cx.new(|cx| InputState::new(window, cx));

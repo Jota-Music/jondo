@@ -3,8 +3,8 @@ use gpui::{
     Styled, TestAppContext, VisualTestContext, Window, div, px,
 };
 
+use crate::shared::ui::views::components::support::init;
 use crate::shared::ui::views::components::tip::tip;
-use crate::shared::ui::views::design::theme;
 
 struct Probe;
 
@@ -58,10 +58,7 @@ fn hover(cx: &mut VisualTestContext, selector: &'static str) -> gpui::Point<gpui
 
 #[gpui::test]
 fn the_label_centres_under_the_pointer(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let (_view, cx) = cx.add_window_view(|_, _| Probe);
     cx.run_until_parked();
@@ -82,10 +79,7 @@ fn the_label_centres_under_the_pointer(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_label_flips_above_the_pointer_at_the_window_floor(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let (_view, cx) = cx.add_window_view(|_, _| Probe);
     cx.run_until_parked();

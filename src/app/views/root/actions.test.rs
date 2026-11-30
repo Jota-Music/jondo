@@ -1,26 +1,10 @@
-use std::path::PathBuf;
-
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::TestAppContext;
 
 use crate::app::views::App;
+use crate::app::views::support::{boot, focus, frame, home};
 use crate::app::{Order, Route};
 use crate::music::domain::Song;
 use crate::shared::storage::{LocalPlaylist, Store};
-use crate::shared::ui::views::design::theme;
-
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-actions-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    crate::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
 
 fn page(app: &mut App, cx: &mut gpui::Context<App>) {
     app.open(Route::Playlist("local:back".to_owned()), cx);
@@ -29,14 +13,8 @@ fn page(app: &mut App, cx: &mut gpui::Context<App>) {
 
 #[gpui::test]
 fn escape_steps_to_the_previous_page(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(Store::load(), window, cx));
-    cx.run_until_parked();
+    home("actions");
+    let (app, cx) = boot(cx, Store::load());
     app.update(cx, page);
     cx.run_until_parked();
     frame(cx);
@@ -49,14 +27,8 @@ fn escape_steps_to_the_previous_page(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn escape_closes_an_overlay_before_leaving_the_page(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(Store::load(), window, cx));
-    cx.run_until_parked();
+    home("actions");
+    let (app, cx) = boot(cx, Store::load());
     app.update(cx, page);
     app.update(cx, |this, _| this.open_search());
     cx.run_until_parked();
@@ -72,17 +44,11 @@ fn escape_closes_an_overlay_before_leaving_the_page(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn repeat_mode_survives_a_restart(cx: &mut TestAppContext) {
-    home();
+    home("actions");
     let mut store = Store::load();
     store.repeat = "all".to_owned();
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
 
     assert_eq!(
         app.read_with(cx, |this, cx| this.player.read(cx).repeat),
@@ -100,7 +66,7 @@ fn repeat_mode_survives_a_restart(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn stop_leaves_the_track_ready_to_start_over(cx: &mut TestAppContext) {
-    home();
+    home("actions");
     let mut store = Store::load();
     store.queue = vec![Song {
         id: "local:song:one".to_owned(),
@@ -110,13 +76,7 @@ fn stop_leaves_the_track_ready_to_start_over(cx: &mut TestAppContext) {
     }];
     store.queue_index = 0;
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| {
         this.player.update(cx, |player, _| {
             player.loaded = true;
@@ -137,7 +97,7 @@ fn stop_leaves_the_track_ready_to_start_over(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_header_plays_the_order_the_page_shows(cx: &mut TestAppContext) {
-    home();
+    home("actions");
     let song = |id: &str, name: &str| Song {
         id: format!("local:song:{id}"),
         name: name.to_owned(),
@@ -157,13 +117,7 @@ fn the_header_plays_the_order_the_page_shows(cx: &mut TestAppContext) {
         modified: 0,
     });
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
 
     let playing = |this: &App, cx: &gpui::App| this.player.read(cx).playing;
     let queue = |this: &App, cx: &gpui::App| -> Vec<String> {
@@ -223,7 +177,7 @@ fn the_header_plays_the_order_the_page_shows(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn space_types_into_a_focused_field(cx: &mut TestAppContext) {
-    home();
+    home("actions");
     let mut store = Store::load();
     store.playlists.push(LocalPlaylist {
         id: "local:typing".to_owned(),
@@ -236,13 +190,7 @@ fn space_types_into_a_focused_field(cx: &mut TestAppContext) {
         modified: 0,
     });
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| {
         this.open(Route::Playlist("local:typing".to_owned()), cx);
         cx.notify();
@@ -250,8 +198,7 @@ fn space_types_into_a_focused_field(cx: &mut TestAppContext) {
     cx.run_until_parked();
     frame(cx);
 
-    let field = app.read_with(cx, |this, _| this.fields["playlist-search"].clone());
-    cx.update(|window, cx| field.update(cx, |state, cx| state.focus(window, cx)));
+    let field = focus(&app, cx, "playlist-search");
     frame(cx);
 
     cx.simulate_keystrokes("space");

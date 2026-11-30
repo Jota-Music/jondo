@@ -1,39 +1,19 @@
-use std::path::PathBuf;
-
 use gpui::{TestAppContext, VisualTestContext, px};
 
 use crate::app::Route;
-use crate::app::views::App;
+use crate::app::views::support::{boot, bounds, frame, home};
 use crate::music::domain::Song;
 use crate::shared::storage::{LocalPlaylist, Store};
-use crate::shared::ui::views::design::theme;
-
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-bar-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    crate::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
 
 fn width(cx: &mut VisualTestContext, selector: &'static str) -> gpui::Pixels {
-    cx.debug_bounds(selector)
-        .unwrap_or_else(|| panic!("{selector} was not painted"))
-        .size
-        .width
+    bounds(cx, selector).size.width
 }
 
 /// The bar at a phone width: both extras and the transport stay targets a
 /// finger can find, and the song still keeps room to read.
 #[gpui::test]
 fn the_phone_bar_keeps_finger_sized_controls(cx: &mut TestAppContext) {
-    home();
+    home("bar");
     let mut store = Store::load();
     let song = Song {
         id: "local:song:touch".to_owned(),
@@ -48,13 +28,7 @@ fn the_phone_bar_keeps_finger_sized_controls(cx: &mut TestAppContext) {
         modified: 0,
     });
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| {
         this.player.update(cx, |player, _| {
             player.queue.set(vec![song], 0);

@@ -1,36 +1,13 @@
-use std::path::PathBuf;
+use gpui::TestAppContext;
 
-use gpui::{TestAppContext, VisualTestContext};
-
-use crate::app::views::App;
+use crate::app::views::support::{boot, focus, frame, home};
 use crate::music::domain::Song;
 use crate::shared::storage::Store;
-use crate::shared::ui::views::design::theme;
-
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-picker-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    crate::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
 
 #[gpui::test]
 fn enter_creates_the_playlist_and_adds_the_selection(cx: &mut TestAppContext) {
-    home();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(Store::load(), window, cx));
-    cx.run_until_parked();
+    home("picker");
+    let (app, cx) = boot(cx, Store::load());
     frame(cx);
 
     app.update(cx, |this, cx| {
@@ -44,13 +21,12 @@ fn enter_creates_the_playlist_and_adds_the_selection(cx: &mut TestAppContext) {
     cx.run_until_parked();
     frame(cx);
 
-    let field = app.read_with(cx, |this, _| this.fields["picker-name"].clone());
     cx.update(|window, cx| {
         app.update(cx, |this, cx| {
             this.set_field("picker-name", "Typed", window, cx)
         });
-        field.update(cx, |state, cx| state.focus(window, cx));
     });
+    focus(&app, cx, "picker-name");
     frame(cx);
 
     cx.simulate_keystrokes("enter");

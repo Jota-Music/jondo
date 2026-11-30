@@ -1,41 +1,13 @@
-use std::path::PathBuf;
-
-use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+use gpui::TestAppContext;
 
 use crate::app::Route;
-use crate::app::views::App;
+use crate::app::views::support::{boot, click, frame, home};
 use crate::music::domain::Song;
 use crate::shared::storage::{LocalPlaylist, Store};
-use crate::shared::ui::views::design::theme;
-
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-playlist-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    crate::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
-
-fn click(cx: &mut VisualTestContext, selector: &'static str) {
-    let center = cx
-        .debug_bounds(selector)
-        .unwrap_or_else(|| panic!("{selector} was not painted"))
-        .center();
-    cx.simulate_mouse_down(center, MouseButton::Left, Modifiers::default());
-    cx.simulate_mouse_up(center, MouseButton::Left, Modifiers::default());
-    cx.run_until_parked();
-    frame(cx);
-}
 
 #[gpui::test]
 fn pausing_from_the_header_keeps_the_playlist_where_it_is(cx: &mut TestAppContext) {
-    home();
+    home("playlist");
     let mut store = Store::load();
     let song = Song {
         id: "local:song:one".to_owned(),
@@ -50,13 +22,7 @@ fn pausing_from_the_header_keeps_the_playlist_where_it_is(cx: &mut TestAppContex
         modified: 0,
     });
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
 
     app.update(cx, |this, cx| {
         this.player.update(cx, |player, _| {

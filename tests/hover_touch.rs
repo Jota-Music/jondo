@@ -5,8 +5,9 @@ use gpui::{
 };
 use gpui_pre as gpui;
 
+mod support;
+
 use jondo::shared::ui::views::components::hover;
-use jondo::shared::ui::views::design::theme;
 
 struct Probe {
     scroll: ScrollHandle,
@@ -43,10 +44,7 @@ impl Render for Probe {
 
 #[gpui::test]
 fn a_touch_pan_lights_no_row_under_the_finger(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    support::init(cx);
 
     let scroll = ScrollHandle::new();
     let tracked = scroll.clone();

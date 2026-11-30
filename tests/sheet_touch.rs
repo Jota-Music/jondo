@@ -1,22 +1,10 @@
-use std::path::PathBuf;
+mod support;
 
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::TestAppContext;
 use gpui_pre as gpui;
-use jondo::app::views::App;
+use jondo::shared::storage::Store;
 
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-sheet-touch-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    jondo::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
+use support::{boot, frame, home};
 
 fn touch(phase: gpui::TouchPhase, x: gpui::Pixels, y: gpui::Pixels) -> gpui::TouchEvent {
     gpui::TouchEvent {
@@ -30,16 +18,8 @@ fn touch(phase: gpui::TouchPhase, x: gpui::Pixels, y: gpui::Pixels) -> gpui::Tou
 
 #[gpui::test]
 fn a_touch_drag_on_the_grip_dismisses_the_queue(cx: &mut TestAppContext) {
-    home();
-    let store = jondo::shared::storage::Store::load();
-
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
@@ -98,16 +78,8 @@ fn a_touch_drag_on_the_grip_dismisses_the_queue(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn an_upward_touch_pan_does_not_pull_the_sheet(cx: &mut TestAppContext) {
-    home();
-    let store = jondo::shared::storage::Store::load();
-
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
@@ -145,16 +117,8 @@ fn an_upward_touch_pan_does_not_pull_the_sheet(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_scrolled_body_keeps_its_downward_pan(cx: &mut TestAppContext) {
-    home();
-    let store = jondo::shared::storage::Store::load();
-
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
@@ -211,16 +175,8 @@ fn a_scrolled_body_keeps_its_downward_pan(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_touch_drag_on_the_sheet_body_dismisses_the_queue(cx: &mut TestAppContext) {
-    home();
-    let store = jondo::shared::storage::Store::load();
-
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
@@ -268,16 +224,8 @@ fn a_touch_drag_on_the_sheet_body_dismisses_the_queue(cx: &mut TestAppContext) {
 fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppContext) {
     use jondo::app::Route;
 
-    home();
-    let store = jondo::shared::storage::Store::load();
-
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(844.0)));
     frame(cx);
 
@@ -377,14 +325,8 @@ fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppConte
 fn a_mouse_drag_closes_the_phone_sheet(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton};
 
-    home();
-    let store = jondo::shared::storage::Store::load();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(900.0)));
     frame(cx);
 
@@ -430,14 +372,8 @@ fn a_mouse_drag_closes_the_phone_sheet(cx: &mut TestAppContext) {
 fn a_tap_on_the_phone_sheet_keeps_it_open(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton};
 
-    home();
-    let store = jondo::shared::storage::Store::load();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    home("sheet-touch");
+    let (app, cx) = boot(cx, Store::load());
     cx.simulate_resize(gpui::size(gpui::px(390.0), gpui::px(900.0)));
     frame(cx);
 

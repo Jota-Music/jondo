@@ -20,6 +20,9 @@ pub mod tab;
 pub mod text;
 pub mod tip;
 
+#[cfg(test)]
+pub(crate) mod support;
+
 pub use layout::{ambient, column, narrow, page, panel, set_ambient, set_narrow};
 pub use surface::surface;
 pub use switch::switch;

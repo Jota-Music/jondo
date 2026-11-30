@@ -43,12 +43,18 @@ fn install(id: &ElementId) {
     });
 }
 
-#[test]
-fn a_touch_that_does_not_move_settles_where_it_started() {
-    let id = ElementId::Name("sheet-tap-test".into());
+/// A sheet already installed and armed under the finger.
+fn armed(name: &str) -> ElementId {
+    let id = ElementId::Name(name.into());
     install(&id);
     press(&id, 100.0);
     begin(&id);
+    id
+}
+
+#[test]
+fn a_touch_that_does_not_move_settles_where_it_started() {
+    let id = armed("sheet-tap-test");
     assert!(active(&id));
 
     assert!(!release_sheet(&id));
@@ -63,10 +69,7 @@ fn a_touch_that_does_not_move_settles_where_it_started() {
 
 #[test]
 fn a_drag_past_the_close_line_dismisses() {
-    let id = ElementId::Name("sheet-drag-test".into());
-    install(&id);
-    press(&id, 100.0);
-    begin(&id);
+    let id = armed("sheet-drag-test");
     drag(&id, 100.0 + CLOSE + 24.0);
 
     assert!(release_sheet(&id));
@@ -74,10 +77,7 @@ fn a_drag_past_the_close_line_dismisses() {
 
 #[test]
 fn a_pan_shift_adds_to_the_offset_and_never_pulls_up() {
-    let id = ElementId::Name("sheet-shift-test".into());
-    install(&id);
-    press(&id, 100.0);
-    begin(&id);
+    let id = armed("sheet-shift-test");
 
     shift(&id, 40.0);
     shift(&id, 30.0);
@@ -159,10 +159,7 @@ fn a_fast_release_settles_sooner_than_a_frozen_one() {
 
 #[test]
 fn a_cancelled_pan_settles_back() {
-    let id = ElementId::Name("sheet-cancel-test".into());
-    install(&id);
-    press(&id, 100.0);
-    begin(&id);
+    let id = armed("sheet-cancel-test");
     shift(&id, 40.0);
 
     abort(&id);

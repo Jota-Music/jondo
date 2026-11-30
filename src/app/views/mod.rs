@@ -13,6 +13,8 @@ pub mod player;
 pub mod root;
 pub mod sheet;
 pub mod shelf;
+#[cfg(test)]
+pub(crate) mod support;
 pub mod toolbar;
 pub mod track;
 pub mod update;

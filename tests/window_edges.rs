@@ -5,34 +5,15 @@
 //! from the hit-test tree, whichever element was painted last took the drag,
 //! and a modal could swallow a resize on the edge it covered.
 
-use std::path::PathBuf;
+mod support;
+
 use std::time::Duration;
 
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::app::views::App;
+use jondo::shared::storage::Store;
 
-fn home() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jondo-edges-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    jondo::shared::storage::use_home(&dir);
-    dir
-}
-
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
-
-fn click(cx: &mut VisualTestContext, selector: &'static str) {
-    let center = cx.debug_bounds(selector).expect("painted").center();
-    cx.simulate_mouse_down(center, MouseButton::Left, Modifiers::default());
-    cx.simulate_mouse_up(center, MouseButton::Left, Modifiers::default());
-    cx.run_until_parked();
-    frame(cx);
-}
+use support::{boot as mount, click, frame, home};
 
 /// The sheet only leaves the tree once the real exit animation is over, so the
 /// frame that takes it down needs real time, not simulated time.
@@ -43,17 +24,10 @@ fn settle(cx: &mut VisualTestContext) {
     }
 }
 
-fn boot<'a>(cx: &'a mut TestAppContext) -> &'a mut VisualTestContext {
-    home();
-    let store = jondo::shared::storage::Store::load();
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        jondo::shared::ui::views::design::theme::install(cx);
-    });
-    let (_, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
-    let mut cx = cx;
-    frame(&mut cx);
+fn boot(cx: &mut TestAppContext) -> &mut VisualTestContext {
+    home("edges");
+    let (_, cx) = mount(cx, Store::load());
+    frame(cx);
     cx
 }
 

@@ -7,6 +7,7 @@ use gpui::{
 };
 
 use super::*;
+use crate::shared::ui::views::components::support::init;
 
 #[test]
 fn a_forgotten_surface_stops_fading() {
@@ -63,10 +64,7 @@ impl Render for Probe {
 
 #[gpui::test]
 fn a_surface_owns_its_rectangle(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        crate::shared::ui::views::design::theme::install(cx);
-    });
+    init(cx);
 
     let under = Rc::new(Cell::new(0));
     let over = Rc::new(Cell::new(0));

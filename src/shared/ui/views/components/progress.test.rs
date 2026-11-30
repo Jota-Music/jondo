@@ -8,6 +8,7 @@ use gpui::{
 };
 
 use super::{Bar, TRACK};
+use crate::shared::ui::views::components::support::init;
 use crate::shared::ui::views::design::theme;
 
 struct Probe {
@@ -54,10 +55,7 @@ impl Render for Probe {
 }
 
 fn probe(cx: &mut TestAppContext, covered: bool) -> (Rc<Cell<usize>>, &mut VisualTestContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let changes = Rc::new(Cell::new(0));
     let probe = changes.clone();
@@ -141,10 +139,7 @@ impl Render for Fader {
 /// the two ends cannot quietly swap: a press at the top is the far end.
 #[gpui::test]
 fn a_fader_reads_the_vertical_axis_from_the_bottom(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let last = Rc::new(Cell::new(-1.0));
     let value = last.clone();

@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use super::Ring;
+use crate::app::views::support::{self, frame};
 use crate::shared::ui::views::design::theme;
 
 type Seeks = Rc<RefCell<Vec<(f32, bool)>>>;
@@ -57,11 +58,24 @@ fn touch(phase: TouchPhase, at: Point<Pixels>) -> TouchEvent {
     }
 }
 
+/// The centre of the disc and the radius of the ring its drag reads.
+fn ring(cx: &mut VisualTestContext) -> (Point<Pixels>, f32) {
+    let bounds = cx.debug_bounds("disc").expect("the disc paints");
+    (bounds.center(), bounds.size.width.as_f32() * 0.5 - 4.0)
+}
+
+/// A finger from `from` through `via` to `to`, drawn between the press and the
+/// release the way a touch moves.
+fn drag(cx: &mut VisualTestContext, from: Point<Pixels>, via: Point<Pixels>, to: Point<Pixels>) {
+    cx.simulate_event(touch(TouchPhase::Started, from));
+    frame(cx);
+    cx.simulate_event(touch(TouchPhase::Moved, via));
+    cx.simulate_event(touch(TouchPhase::Ended, to));
+    cx.run_until_parked();
+}
+
 fn probe(cx: &mut TestAppContext, covered: bool) -> (Seeks, &mut VisualTestContext) {
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    support::init(cx);
 
     let seeks = Seeks::default();
     let recorded = seeks.clone();
@@ -76,29 +90,16 @@ fn probe(cx: &mut TestAppContext, covered: bool) -> (Seeks, &mut VisualTestConte
     (seeks, cx)
 }
 
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
-
 #[gpui::test]
 fn a_touch_drag_on_the_ring_previews_and_commits(cx: &mut TestAppContext) {
     let (seeks, cx) = probe(cx, false);
 
-    let bounds = cx.debug_bounds("disc").expect("the disc paints");
-    let center = bounds.center();
-    let radius = bounds.size.width.as_f32() * 0.5 - 4.0;
+    let (center, radius) = ring(cx);
     let right = point(center.x + px(radius), center.y);
     let top = point(center.x, center.y - px(radius));
     let left = point(center.x - px(radius), center.y);
 
-    cx.simulate_event(touch(TouchPhase::Started, right));
-    frame(cx);
-    cx.simulate_event(touch(TouchPhase::Moved, top));
-    cx.simulate_event(touch(TouchPhase::Ended, left));
-    cx.run_until_parked();
+    drag(cx, right, top, left);
 
     let seeks = seeks.borrow();
     assert_eq!(
@@ -117,16 +118,10 @@ fn a_touch_drag_on_the_ring_previews_and_commits(cx: &mut TestAppContext) {
 fn a_touch_drag_on_a_covered_ring_does_not_seek(cx: &mut TestAppContext) {
     let (seeks, cx) = probe(cx, true);
 
-    let bounds = cx.debug_bounds("disc").expect("the disc paints");
-    let center = bounds.center();
-    let radius = bounds.size.width.as_f32() * 0.5 - 4.0;
+    let (center, radius) = ring(cx);
     let right = point(center.x + px(radius), center.y);
 
-    cx.simulate_event(touch(TouchPhase::Started, right));
-    frame(cx);
-    cx.simulate_event(touch(TouchPhase::Moved, center));
-    cx.simulate_event(touch(TouchPhase::Ended, center));
-    cx.run_until_parked();
+    drag(cx, right, center, center);
 
     assert!(
         seeks.borrow().is_empty(),
@@ -138,12 +133,9 @@ fn a_touch_drag_on_a_covered_ring_does_not_seek(cx: &mut TestAppContext) {
 fn a_touch_drag_off_the_ring_does_not_seek(cx: &mut TestAppContext) {
     let (seeks, cx) = probe(cx, false);
 
-    let center = cx.debug_bounds("disc").expect("the disc paints").center();
+    let (center, _) = ring(cx);
 
-    cx.simulate_event(touch(TouchPhase::Started, center));
-    cx.simulate_event(touch(TouchPhase::Moved, center));
-    cx.simulate_event(touch(TouchPhase::Ended, center));
-    cx.run_until_parked();
+    drag(cx, center, center, center);
 
     assert!(
         seeks.borrow().is_empty(),

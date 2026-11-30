@@ -9,6 +9,7 @@ use gpui::{
 use crate::shared::ui::views::design::{icons, theme};
 
 use super::icon_flat;
+use crate::shared::ui::views::components::support::init;
 
 struct Probe {
     hit: Rc<Cell<bool>>,
@@ -34,10 +35,7 @@ fn a_focused_button_activates_with_enter(cx: &mut TestAppContext) {
     let hit = Rc::new(Cell::new(false));
     let pressed = hit.clone();
 
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
+    init(cx);
 
     let (_view, cx) = cx.add_window_view(|_, _| Probe { hit: pressed });
     cx.run_until_parked();

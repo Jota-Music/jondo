@@ -1,8 +1,7 @@
 use crate::app::Route;
-use crate::app::views::App;
+use crate::app::views::support::{boot, frame, home};
 use crate::music::domain::Song;
 use crate::shared::storage::{LocalPlaylist, Store};
-use crate::shared::ui::views::design::theme;
 
 use gpui::{ElementId, MouseButton, TestAppContext, VisualTestContext, point, px};
 
@@ -45,17 +44,8 @@ fn context_menus_are_modal_only_on_android() {
 
 #[gpui::test]
 fn the_trigger_that_opened_a_menu_closes_it_on_the_next_press(cx: &mut TestAppContext) {
-    let home = std::env::temp_dir().join(format!("jondo-menu-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&home);
-    crate::shared::storage::use_home(&home);
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-    let (app, cx) = cx.add_window_view(|window, cx| {
-        crate::app::views::App::boot(crate::shared::storage::Store::load(), window, cx)
-    });
-    cx.run_until_parked();
+    home("menu");
+    let (app, cx) = boot(cx, Store::load());
 
     app.update(cx, |this, _| {
         let origin = ElementId::Name("trigger".into());
@@ -79,26 +69,12 @@ fn the_trigger_that_opened_a_menu_closes_it_on_the_next_press(cx: &mut TestAppCo
     });
 }
 
-fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
-    cx.run_until_parked();
-}
-
 /// A press on one trigger, then on another, must move the menu with a single
 /// click: the release of the second press opens it, it is not swallowed as the
 /// dismissal of the first one.
 #[gpui::test]
 fn a_press_on_another_trigger_replaces_the_menu_in_one_click(cx: &mut TestAppContext) {
-    let home = std::env::temp_dir().join(format!("jondo-menu-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&home);
-    crate::shared::storage::use_home(&home);
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        theme::install(cx);
-    });
-
+    home("menu");
     let mut store = Store::load();
     store.playlists.push(LocalPlaylist {
         id: "local:mix".to_owned(),
@@ -114,8 +90,7 @@ fn a_press_on_another_trigger_replaces_the_menu_in_one_click(cx: &mut TestAppCon
         modified: 0,
     });
 
-    let (app, cx) = cx.add_window_view(|window, cx| App::boot(store, window, cx));
-    cx.run_until_parked();
+    let (app, cx) = boot(cx, store);
     app.update(cx, |this, cx| {
         this.open(Route::Playlist("local:mix".to_owned()), cx);
         cx.notify();
