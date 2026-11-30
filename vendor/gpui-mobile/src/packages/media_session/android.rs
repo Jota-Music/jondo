@@ -125,9 +125,7 @@ pub fn release() -> Result<(), String> {
 pub fn set_loading_label(label: &str) -> Result<(), String> {
     jni_helpers::with_env(|env| {
         let cls = jni_helpers::find_app_class(env, HELPER_CLASS)?;
-        let text = env
-            .new_string(label)
-            .map_err(|e| e.to_string())?;
+        let text = env.new_string(label).map_err(|e| e.to_string())?;
 
         env.call_static_method(
             &cls,
