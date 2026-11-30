@@ -1,13 +1,14 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, Context, Focusable as _, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::app::views::App;
 use crate::app::views::sheet;
-use crate::shared::ui::views::components::text;
+use crate::shared::i18n::t;
+use crate::shared::ui::views::components::{field, text};
 use crate::shared::ui::views::design::theme;
 
 #[allow(clippy::too_many_arguments)]
@@ -126,4 +127,63 @@ pub(crate) fn danger_button(
             theme::rgb(0x000000),
             theme::Weight::Medium,
         ))
+}
+
+/// The single-name sheet: a field, a commit button and the focus pulse when it
+/// opens. Creating a playlist and renaming one only change the words and what
+/// the name is handed to.
+pub(crate) struct Form<'a> {
+    pub sheet: &'static str,
+    pub field: &'static str,
+    pub title: &'a str,
+    pub value: &'a str,
+    pub submit: &'static str,
+    pub label: &'static str,
+    pub title_size: f32,
+    pub pad: f32,
+}
+
+pub(crate) fn form(
+    app: &mut App,
+    window: &mut Window,
+    cx: &mut Context<App>,
+    form: Form<'_>,
+    on_submit: impl Fn(&mut App, &str, &mut Context<App>) + 'static,
+) -> AnyElement {
+    let field = app.field(form.field, form.value, t("Playlist name"), window, cx);
+    if app
+        .ui
+        .dialog_at
+        .is_some_and(|at| at.elapsed() < Duration::from_millis(400))
+    {
+        field.update(cx, |state, cx| state.focus_handle(cx).focus(window, cx));
+    }
+
+    let field_id = form.field;
+    let submit = cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+        let name = this.value(field_id, cx);
+        if !name.trim().is_empty() {
+            on_submit(this, &name, cx);
+            this.ui.closing = Some(Instant::now());
+        }
+
+        cx.notify();
+    });
+
+    sheet(
+        app,
+        form.sheet,
+        form.title,
+        form.title_size,
+        app.ui.closing,
+        app.player.read(cx).current().is_some(),
+        window,
+        cx,
+        div()
+            .p(px(form.pad))
+            .flex()
+            .gap(px(8.0))
+            .child(field::text(&field).flex_1())
+            .child(accent_button(form.submit, form.label, app, submit)),
+    )
 }

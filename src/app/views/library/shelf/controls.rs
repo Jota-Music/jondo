@@ -105,10 +105,7 @@ pub(crate) fn controls(app: &mut App, cx: &mut Context<App>, narrow: bool, scope
                             ))
                     },
                     cx.listener(|this, _: &gpui::ClickEvent, window, cx| {
-                        this.open_modal();
-                        this.ui.create_open = true;
-                        this.set_field("create", "", window, cx);
-                        cx.notify();
+                        this.open_create(window, cx);
                     }),
                 )
                 .tooltip(tip(t("New playlist"))),
