@@ -534,3 +534,40 @@ fn the_rooms_shelf_switches_between_cards_and_rows(cx: &mut TestAppContext) {
         row.size.height
     );
 }
+
+#[gpui::test]
+fn the_youtube_editor_leaves_after_its_exit(cx: &mut TestAppContext) {
+    home("render");
+    let (app, cx) = boot(cx, shelf());
+    frame(cx);
+
+    app.update(cx, |this, cx| {
+        this.editor_open = true;
+        cx.notify();
+    });
+    frame(cx);
+    frame(cx);
+    assert!(
+        cx.debug_bounds("youtube-editor-close").is_some(),
+        "the editor paints its close control"
+    );
+
+    app.update(cx, |this, cx| {
+        this.ui.closing = Some(std::time::Instant::now());
+        cx.notify();
+    });
+    frame(cx);
+
+    std::thread::sleep(crate::app::views::sheet::DURATION + std::time::Duration::from_millis(40));
+    frame(cx);
+    frame(cx);
+
+    assert!(
+        !app.read_with(cx, |this, _| this.editor_open),
+        "the editor must not reopen when its own cleanup runs"
+    );
+    assert!(
+        cx.debug_bounds("youtube-editor-close").is_none(),
+        "the editor leaves once its mount window is over"
+    );
+}

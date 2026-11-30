@@ -23,6 +23,7 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
         app.ui.picker = None;
         app.ui.choice = None;
         app.editor = Default::default();
+        app.editor_open = false;
         app.rooms_ui.confirm = None;
         app.rooms.update(cx, |rooms, _| rooms.show = false);
         app.ui.closing = None;
