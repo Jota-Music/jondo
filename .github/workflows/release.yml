@@ -339,7 +339,9 @@ jobs:
     # beside it: they are what the updater swaps in.
     needs: [macos]
     runs-on: macos-latest
-    timeout-minutes: 15
+    # The clock starts before the runner does: the two builds above hold both
+    # macOS slots, so this job waits in the queue and dies without a step.
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v5
         with:
