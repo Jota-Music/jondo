@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -150,7 +150,7 @@ jobs:
           done
         env:
           PACKAGE_BUDGET: 18000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
@@ -171,7 +171,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -190,11 +190,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake libclang-dev pkg-config
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           # The action splits this on spaces: a newline inside the value
           # becomes one package name and sdkmanager rejects it.
@@ -233,7 +233,7 @@ jobs:
           test "$size" -le "$APK_BUDGET"
         env:
           APK_BUDGET: 14000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-${{ matrix.abi }}
           path: jondo-${{ matrix.abi }}.apk
@@ -254,7 +254,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -326,7 +326,7 @@ jobs:
           done
         env:
           MACOS_BUDGET: 26000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           path: |
@@ -343,7 +343,7 @@ jobs:
     # macOS slots, so this job waits in the queue and dies without a step.
     timeout-minutes: 60
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: macos-*
           path: macos
@@ -371,7 +371,7 @@ jobs:
           test "$size" -le "$MACOS_BUDGET"
         env:
           MACOS_BUDGET: 26000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-universal
           path: jondo-macos-universal.dmg
@@ -381,7 +381,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -444,7 +444,7 @@ jobs:
         env:
           EXE_BUDGET: 46000000
           INSTALLER_BUDGET: 30000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
@@ -457,7 +457,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
@@ -478,7 +478,7 @@ jobs:
             jondo-macos-universal.dmg jondo-macos-*.zip \
             jondo-windows-amd64.exe jondo-windows-amd64-installer.exe > SHA256SUMS
           cat SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             release/jondo-*.apk

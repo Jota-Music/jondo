@@ -19,7 +19,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -59,7 +59,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -77,7 +77,7 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Backdate the vendored crates
         # cargo decides freshness by mtime, so a fresh checkout recompiles
         # the vendored path dependencies on every run. Backdated, the cached
@@ -96,11 +96,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake libclang-dev pkg-config
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           # The action splits this on spaces: a newline inside the value
           # becomes one package name and sdkmanager rejects it.
