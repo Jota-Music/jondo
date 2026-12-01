@@ -345,7 +345,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          pattern: macos-aarch64, macos-x86_64
+          pattern: macos-*
           path: macos
       - name: Build the universal disc
         run: |
