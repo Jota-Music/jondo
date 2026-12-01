@@ -144,6 +144,25 @@ fn the_bundled_emoji_font_stays_small() {
 }
 
 #[test]
+fn the_vendored_renderer_is_the_one_that_builds() {
+    // The renderer opens an instance on the primary GPU backends first and only
+    // falls back to GL, so the GL driver stack (tens of megabytes) stays out of
+    // the process. That lives in `vendor/gpui-pre-wgpu`; if a version bump stops
+    // the patch from applying, Cargo resolves the registry copy again and the
+    // stack comes back without anything failing. The lockfile shows which one
+    // wins: a path package has no `source` line.
+    let lock = fs::read_to_string(root().join("Cargo.lock")).expect("the lockfile is readable");
+    let entry = lock
+        .split("[[package]]")
+        .find(|entry| entry.contains("name = \"gpui-pre-wgpu\""))
+        .expect("the renderer is a dependency");
+    assert!(
+        !entry.contains("source = \"registry"),
+        "gpui-pre-wgpu resolved from crates.io: vendor the pinned version again"
+    );
+}
+
+#[test]
 fn the_android_package_is_not_universal() {
     // A universal package carries the library of every architecture, so it
     // downloads half of them unused and weighs twice as much.

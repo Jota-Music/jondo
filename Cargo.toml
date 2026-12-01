@@ -130,6 +130,11 @@ librespot-core = { path = "vendor/librespot-core" }
 # `cargo update` leaves two `vergen_lib` traits in that graph and the build
 # script stops compiling. `vergen` stays on 9.0.6 until librespot asks for
 # `vergen-gitcl` 10.
+# Enumerating every wgpu backend loads the GL stack's shader compiler (and the
+# Mesa software fallback) even when Vulkan paints, which is tens of megabytes
+# resident for nothing. The vendored copy opens an instance on the primary
+# backends first and only falls back to GL; see `WgpuRenderer::first_context`.
+gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 
 [dev-dependencies]
 # The headless window, event dispatch and selector queries the UI tests drive
