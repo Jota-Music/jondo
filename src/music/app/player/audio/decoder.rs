@@ -4,13 +4,13 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::DecoderOptions;
+use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::errors::Error as SymphoniaError;
-use symphonia::core::formats::{FormatOptions, FormatReader};
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
+use symphonia::core::units::Time;
 
 use super::{engine::*, resample::*, source::*};
 use crate::shared::kernel::app::mutex;
@@ -143,17 +143,18 @@ fn attempt(source: HttpSource) -> symphonia::core::errors::Result<Box<dyn Format
     let mut hint = Hint::new();
     hint.with_extension("m4a");
 
-    symphonia::default::get_probe()
-        .format(
-            &hint,
-            mss,
-            &FormatOptions {
-                enable_gapless: true,
-                ..Default::default()
-            },
-            &MetadataOptions::default(),
-        )
-        .map(|probed| probed.format)
+    symphonia::default::get_probe().probe(
+        &hint,
+        mss,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )
+}
+
+/// A position in seconds as symphonia's time type. A negative or unrepresentable
+/// position clamps to the start: a seek before the first sample is the start.
+fn time(seconds: f64) -> Time {
+    Time::try_from_secs_f64(seconds.max(0.0)).unwrap_or(Time::ZERO)
 }
 
 pub(super) fn decode(
@@ -167,15 +168,20 @@ pub(super) fn decode(
     FIRST_PACKET.store(false, Ordering::Relaxed);
     let mut format = open(url, agent)?;
     let track = format
-        .default_track()
+        .default_track(TrackType::Audio)
         .ok_or_else(|| "stream has no audio track".to_owned())?;
     let track_id = track.id;
-    let source_rate = track
+    let params = track
         .codec_params
+        .as_ref()
+        .and_then(|params| params.audio())
+        .cloned()
+        .ok_or_else(|| "stream has no audio codec".to_owned())?;
+    let source_rate = params
         .sample_rate
         .ok_or_else(|| "stream has no sample rate".to_owned())?;
     let mut decoder = symphonia::default::get_codecs()
-        .make(&track.codec_params, &DecoderOptions::default())
+        .make_audio_decoder(&params, &AudioDecoderOptions::default())
         .map_err(|error| format!("unsupported codec: {error}"))?;
 
     let dst_rate = shared.rate.load(Ordering::Relaxed);
@@ -186,12 +192,12 @@ pub(super) fn decode(
     shared.restart(start);
 
     if start > 0.2 {
-        let seek = symphonia::core::formats::SeekTo::Time {
-            time: symphonia::core::units::Time::from(start),
+        let seek = SeekTo::Time {
+            time: time(start),
             track_id: Some(track_id),
         };
 
-        if let Err(error) = format.seek(symphonia::core::formats::SeekMode::Accurate, seek) {
+        if let Err(error) = format.seek(SeekMode::Accurate, seek) {
             // The header could not reach that point. The bytes are read from
             // the start, so the clock says so instead of reporting a position
             // the stream is not at.
@@ -218,13 +224,13 @@ pub(super) fn decode(
         }
 
         if let Some(position) = pending_seek {
-            let seek = symphonia::core::formats::SeekTo::Time {
-                time: symphonia::core::units::Time::from(position),
+            let seek = SeekTo::Time {
+                time: time(position),
                 track_id: Some(track_id),
             };
 
             let started = std::time::Instant::now();
-            match format.seek(symphonia::core::formats::SeekMode::Coarse, seek) {
+            match format.seek(SeekMode::Coarse, seek) {
                 Ok(_) => {
                     log::debug!("audio: seek to {position:.1}s took {:?}", started.elapsed());
                     resampler.reset();
@@ -249,7 +255,11 @@ pub(super) fn decode(
         }
 
         let packet = match format.next_packet() {
-            Ok(packet) => packet,
+            Ok(Some(packet)) => packet,
+            Ok(None) => {
+                shared.eos.store(true, Ordering::SeqCst);
+                return Ok(());
+            }
             Err(SymphoniaError::IoError(error)) if error.kind() == io::ErrorKind::UnexpectedEof => {
                 shared.eos.store(true, Ordering::SeqCst);
                 return Ok(());
@@ -258,7 +268,7 @@ pub(super) fn decode(
             Err(error) => return Err(format!("read error: {error}")),
         };
 
-        if packet.track_id() != track_id {
+        if packet.track_id != track_id {
             continue;
         }
 
@@ -277,10 +287,9 @@ pub(super) fn decode(
             Err(error) => return Err(format!("decode error: {error}")),
         };
 
-        let spec = *decoded.spec();
-        let frames = decoded.frames();
-        let mut samples = SampleBuffer::<f32>::new(frames as u64, spec);
-        samples.copy_interleaved_ref(decoded);
+        let channels = decoded.spec().channels().count();
+        let mut samples = Vec::new();
+        decoded.copy_to_vec_interleaved(&mut samples);
 
         // A stop or a new load may have landed while this packet was decoding:
         // never let the old stream seed the buffer that feeds `started`.
@@ -289,7 +298,11 @@ pub(super) fn decode(
         }
 
         let mut buffer = mutex::lock(&shared.buffer);
-        resampler.push(samples.samples(), spec.channels.count(), &mut buffer);
+        resampler.push(&samples, channels, &mut buffer);
         drop(buffer);
     }
 }
+
+#[cfg(test)]
+#[path = "decoder.test.rs"]
+mod tests;

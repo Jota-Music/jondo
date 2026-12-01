@@ -2,7 +2,7 @@
 name = "jondo"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.99"
 license = "GPL-3.0-only"
 description = "A minimal, native music player for Spotify browsing and YouTube playback"
 
@@ -27,12 +27,12 @@ serde_json = "1"
 log = "0.4"
 directories = "6"
 url = "2"
-rand = "0.9"
-sha2 = "0.10"
-sha1 = "0.10"
+rand = "0.10"
+sha2 = "0.11"
+sha1 = "0.11"
 aes-gcm = "0.11"
-pbkdf2 = "0.12"
-base64 = "0.22"
+pbkdf2 = "0.13"
+base64 = "0.23"
 open = "5"
 image = { version = "0.25", default-features = false, features = [
     "jpeg",
@@ -48,7 +48,7 @@ reqwest = { version = "0.12", default-features = false, features = [
     "stream",
 ] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
-tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 futures-util = "0.3"
 raw-window-handle = "0.6"
 
@@ -58,7 +58,7 @@ librespot-core = { version = "0.8", default-features = false, features = [
 librespot-protocol = "0.8"
 protobuf = "3"
 
-symphonia = { version = "0.5", default-features = false, features = [
+symphonia = { version = "0.6", default-features = false, features = [
     "aac",
     "isomp4",
     "opt-simd",
@@ -68,7 +68,7 @@ cpal = "0.18"
 # Chromium's cookie jar: the cipher differs per desktop, the reader does not.
 [target.'cfg(all(any(unix, windows), not(target_os = "android")))'.dependencies]
 aes = "0.9"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.52", features = [
@@ -83,19 +83,18 @@ objc2 = "0.6"
 # The pin drives an X11 EWMH message, so the client is only needed where that
 # protocol exists. macOS is unix too, and pulling x11rb there bought nothing.
 [target.'cfg(target_os = "linux")'.dependencies]
-x11rb = "0.13"
+x11rb = "0.14"
 # The portal is the blocking dialog on a Linux desktop; the macOS and Windows
 # builds use their own native dialog and must not pull a unix-only backend.
-rfd = { version = "0.15", default-features = false, features = [
+rfd = { version = "0.18", default-features = false, features = [
     "xdg-portal",
-    "async-std",
 ] }
 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 libc = "0.2"
 
 [target.'cfg(all(not(target_os = "android"), not(target_os = "linux")))'.dependencies]
-rfd = { version = "0.15", default-features = false }
+rfd = { version = "0.18", default-features = false }
 
 # Desktop media keys and the OS now-playing panel: MPRIS on Linux, SMTC on
 # Windows and Now Playing on macOS. Android drives its own session through
@@ -126,6 +125,11 @@ ndk-context = "0.1"
 [patch.crates-io]
 gpui-component = { path = "vendor/gpui-component" }
 librespot-core = { path = "vendor/librespot-core" }
+# `vergen 9.1.0` moved to `vergen-lib 9` while `vergen-gitcl 1.0.8`, the one
+# librespot's build script uses, still links `vergen-lib 0.1`: a fresh
+# `cargo update` leaves two `vergen_lib` traits in that graph and the build
+# script stops compiling. `vergen` stays on 9.0.6 until librespot asks for
+# `vergen-gitcl` 10.
 
 [dev-dependencies]
 # The headless window, event dispatch and selector queries the UI tests drive

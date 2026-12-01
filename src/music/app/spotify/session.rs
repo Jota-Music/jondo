@@ -7,7 +7,7 @@ use librespot_core::SessionConfig;
 use librespot_core::authentication::Credentials;
 use librespot_core::session::Session as Client;
 use librespot_protocol::authentication::AuthenticationType;
-use rand::RngCore;
+use rand::Rng;
 
 use crate::shared::kernel::app::format::hex;
 use crate::shared::storage::SpotifyAuth;

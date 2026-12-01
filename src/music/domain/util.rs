@@ -30,7 +30,7 @@ pub fn translate(reason: &str) -> String {
 }
 
 pub fn code() -> String {
-    use rand::Rng;
+    use rand::RngExt;
     const ALPHABET: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
     let mut rng = rand::rng();
     (0..6)
@@ -65,7 +65,7 @@ pub fn parse_room_link(text: &str) -> Option<(String, String)> {
 }
 
 pub fn hex(n: usize) -> String {
-    use rand::Rng;
+    use rand::RngExt;
     let mut rng = rand::rng();
     (0..n * 2)
         .map(|_| format!("{:x}", rng.random_range(0..16)))

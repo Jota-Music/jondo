@@ -21,7 +21,7 @@ pub(crate) fn api_uri(id: &str) -> String {
 /// a new device on the account.
 pub fn device() -> String {
     let mut bytes = [0u8; 20];
-    rand::RngCore::fill_bytes(&mut rand::rng(), &mut bytes);
+    rand::Rng::fill_bytes(&mut rand::rng(), &mut bytes);
     hex(&bytes)
 }
 
