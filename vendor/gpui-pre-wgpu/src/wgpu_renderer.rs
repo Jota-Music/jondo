@@ -263,6 +263,8 @@ pub struct WgpuRenderer {
     observed_error_generation: u64,
     last_surface_error: Option<String>,
     needs_redraw: bool,
+    /// A size was recorded that the surface has not been configured for yet.
+    resize_pending: bool,
 }
 
 impl WgpuRenderer {
@@ -554,6 +556,7 @@ impl WgpuRenderer {
             observed_error_generation: 0,
             last_surface_error: None,
             needs_redraw: false,
+            resize_pending: false,
         })
     }
 }
@@ -1060,8 +1063,11 @@ impl WgpuRendererCore {
 }
 
 impl WgpuRenderer {
-    /// Records the new drawable size and reconfigures the surface when one is present.
-    /// The size is kept even without GPU resources so that recovery restores it.
+    /// Records the new drawable size. The surface is reconfigured on the next
+    /// frame, not here: a resize drag delivers a configure per pointer move,
+    /// and rebuilding the swapchain for each of them costs milliseconds a piece
+    /// and starves the frame the resize was meant to serve. The size is kept
+    /// even without GPU resources so that recovery restores it.
     pub fn update_drawable_size(&mut self, size: Size<DevicePixels>) {
         let width = size.width.0 as u32;
         let height = size.height.0 as u32;
@@ -1081,6 +1087,15 @@ impl WgpuRenderer {
         }
         self.surface_config.width = clamped_width.max(1);
         self.surface_config.height = clamped_height.max(1);
+        self.resize_pending = true;
+    }
+
+    /// Applies the size the last `update_drawable_size` recorded, once, right
+    /// before the frame that draws it.
+    fn apply_pending_resize(&mut self) {
+        if !std::mem::take(&mut self.resize_pending) {
+            return;
+        }
 
         let Some(core) = self.core_mut() else {
             return;
@@ -1184,6 +1199,8 @@ impl WgpuRenderer {
     }
 
     pub fn draw(&mut self, scene: &Scene) -> bool {
+        self.apply_pending_resize();
+
         #[cfg(target_family = "wasm")]
         if self.device_lost() {
             if matches!(self.state, RendererState::Ready { .. }) {
