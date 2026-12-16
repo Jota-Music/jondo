@@ -16,14 +16,13 @@ const FAST: &[&str] = &[
     "gpui-base",
     "gpui-component",
     "gpui-kit-assets",
-    "gpui-pre",
-    "gpui-pre-linux",
-    "gpui-pre-platform",
-    "gpui-pre-wgpu",
+    "gpui-fast",
+    "gpui-fast-linux",
+    "gpui-fast-platform",
+    "gpui-fast-wgpu",
     "taffy",
     "cosmic-text",
     "swash",
-    "rustybuzz",
     "harfrust",
     "skrifa",
     "wgpu",
@@ -31,7 +30,6 @@ const FAST: &[&str] = &[
     "wgpu-hal",
     "wgpu-types",
     "naga",
-    "lyon",
     "tiny-skia",
     "usvg",
     "resvg",
@@ -144,21 +142,17 @@ fn the_bundled_emoji_font_stays_small() {
 }
 
 #[test]
-fn the_vendored_renderer_is_the_one_that_builds() {
-    // The renderer opens an instance on the primary GPU backends first and only
-    // falls back to GL, so the GL driver stack (tens of megabytes) stays out of
-    // the process. That lives in `vendor/gpui-pre-wgpu`; if a version bump stops
-    // the patch from applying, Cargo resolves the registry copy again and the
-    // stack comes back without anything failing. The lockfile shows which one
-    // wins: a path package has no `source` line.
+fn the_vendored_fast_renderer_is_the_one_that_builds() {
+    const { assert!(gpui_kit::GPUI_FAST) };
+    // Jondo defers swapchain reconfiguration until draw in the local renderer.
     let lock = fs::read_to_string(root().join("Cargo.lock")).expect("the lockfile is readable");
     let entry = lock
         .split("[[package]]")
-        .find(|entry| entry.contains("name = \"gpui-pre-wgpu\""))
+        .find(|entry| entry.contains("name = \"gpui-fast-wgpu\""))
         .expect("the renderer is a dependency");
     assert!(
         !entry.contains("source = \"registry"),
-        "gpui-pre-wgpu resolved from crates.io: vendor the pinned version again"
+        "gpui-fast-wgpu resolved from crates.io: vendor the pinned version again"
     );
 }
 

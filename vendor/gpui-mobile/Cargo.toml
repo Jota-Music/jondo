@@ -48,8 +48,6 @@ calendar = []
 deeplink = []
 microphone = []
 media_session = []
-# Render GPUI windows into images (`gpui_mobile::offscreen`). Needs the vendored
-# `gpui-pre-wgpu` (see `[patch.crates-io]`), which exposes its headless renderer.
 
 [lib]
 name = "gpui_mobile"
@@ -63,11 +61,11 @@ log          = { version = "0.4", features = ["kv_unstable_serde", "serde"] }
 parking_lot  = "0.12"
 futures      = "0.3"
 raw-window-handle = "0.6"
-# Same major version as `gpui-pre-wgpu`, whose `RgbaImage` `offscreen` returns.
+# Same major version as `gpui-fast-wgpu`, whose `RgbaImage` `offscreen` returns.
 image        = { version = "0.25", default-features = false, optional = true }
 
 # ── GPUI core crate (provides Platform trait, event types, geometry, etc.) ───
-gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false }
+gpui = { package = "gpui-fast", version = "=0.1.23", default-features = false }
 
 # ── iOS ──────────────────────────────────────────────────────────────────────
 
@@ -90,14 +88,14 @@ block2              = "0.6"
 libc = "=0.2.189"
 
 # wgpu renderer (Metal backend on iOS/Android)
-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11", features = ["font-kit"] }
-wgpu = "30.0.1"
+gpui_wgpu = { package = "gpui-fast-wgpu", version = "=0.1.23", features = ["font-kit"] }
+wgpu = "31.0.1"
 
 # Text / font stack
 pathfinder_geometry = "0.5"
 smallvec            = { version = "1.6", features = ["union", "const_new"] }
 
-# font-kit (same registry package as gpui-pre-wgpu)
+# font-kit (same registry package as gpui-fast-wgpu)
 font-kit = { package = "zed-font-kit", version = "0.14.1-zed" }
 
 # ── Android ──────────────────────────────────────────────────────────────────
@@ -122,10 +120,11 @@ android_logger = "0.15"
 
 # wgpu renderer (Vulkan backend on Android)
 # Android uses Cosmic Text and system fonts; font-kit pulls in desktop Fontconfig.
-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11" }
+gpui_wgpu = { package = "gpui-fast-wgpu", version = "=0.1.23" }
 
-# TalkBack: exposes GPUI's AccessKit tree (accesskit 0.24, as gpui-pre).
-accesskit_android = "0.7.5"
+# TalkBack: exposes GPUI's AccessKit tree (accesskit 0.25, as gpui-fast).
+# Keep the adapter on JNI 0.21 while using GPUI Fast’s AccessKit 0.25.
+accesskit_android = "0.9.1"
 
 # rustc-hash is required by the PlatformKeyboardMapper trait signature
 rustc-hash = "2"
@@ -134,7 +133,7 @@ uuid       = { version = "1", features = ["v5"] }
 # ── dev ──────────────────────────────────────────────────────────────────────
 
 [dev-dependencies]
-gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false, features = ["test-support"] }
+gpui = { package = "gpui-fast", version = "=0.1.23", default-features = false, features = ["test-support"] }
 
 # ── profiles ─────────────────────────────────────────────────────────────────
 
@@ -147,9 +146,3 @@ strip         = true
 [profile.dev]
 opt-level = 0
 debug     = true
-
-# `gpui-pre-wgpu` 0.3.10 with its headless renderer behind an `offscreen` feature
-# instead of `test-support` / `bench-support`, a constructor that takes the wgpu
-# instance (iOS needs Metal), and methods that release its render target and
-# clear its sprite atlas between captures. Applications that enable `offscreen`
-# must patch it the same way.

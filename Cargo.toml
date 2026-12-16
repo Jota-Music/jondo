@@ -2,7 +2,7 @@
 name = "jondo"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "GPL-3.0-only"
 description = "A minimal, native music player for Spotify browsing and YouTube playback"
 
@@ -16,7 +16,7 @@ name = "jondo"
 path = "src/main.rs"
 
 [dependencies]
-gpui-kit = "0.9"
+gpui-kit = { version = "1.0", default-features = false, features = ["gpui-fast", "component", "assets", "x11"] }
 # No direct use in this crate: it turns on rust-embed's `debug-embed`, which the
 # icon bundle inherits through feature unification. Without it the bundle reads
 # the SVGs from disk in debug builds, and an Android debug build has no crate
@@ -124,23 +124,19 @@ ndk-context = "0.1"
 
 [patch.crates-io]
 gpui-component = { path = "vendor/gpui-component" }
+gpui-fast-wgpu = { path = "vendor/gpui-fast-wgpu" }
 librespot-core = { path = "vendor/librespot-core" }
 # `vergen 9.1.0` moved to `vergen-lib 9` while `vergen-gitcl 1.0.8`, the one
 # librespot's build script uses, still links `vergen-lib 0.1`: a fresh
 # `cargo update` leaves two `vergen_lib` traits in that graph and the build
 # script stops compiling. `vergen` stays on 9.0.6 until librespot asks for
 # `vergen-gitcl` 10.
-# Enumerating every wgpu backend loads the GL stack's shader compiler (and the
-# Mesa software fallback) even when Vulkan paints, which is tens of megabytes
-# resident for nothing. The vendored copy opens an instance on the primary
-# backends first and only falls back to GL; see `WgpuRenderer::first_context`.
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 
 [dev-dependencies]
 syn = { version = "2", features = ["full", "visit"] }
 # The headless window, event dispatch and selector queries the UI tests drive
 # the app through. Test only: the shipped binary keeps the no-op selector path.
-gpui_pre = { version = "=0.3.11", package = "gpui-pre", features = ["test-support"] }
+gpui = { package = "gpui-fast", version = "0.1.23", features = ["test-support"] }
 
 [profile.dev]
 opt-level = 1
@@ -180,16 +176,16 @@ opt-level = 3
 [profile.release.package.gpui-kit-assets]
 opt-level = 3
 
-[profile.release.package.gpui-pre]
+[profile.release.package.gpui-fast]
 opt-level = 3
 
-[profile.release.package.gpui-pre-linux]
+[profile.release.package.gpui-fast-linux]
 opt-level = 3
 
-[profile.release.package.gpui-pre-platform]
+[profile.release.package.gpui-fast-platform]
 opt-level = 3
 
-[profile.release.package.gpui-pre-wgpu]
+[profile.release.package.gpui-fast-wgpu]
 opt-level = 3
 
 [profile.release.package.taffy]
@@ -199,9 +195,6 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.swash]
-opt-level = 3
-
-[profile.release.package.rustybuzz]
 opt-level = 3
 
 [profile.release.package.harfrust]
@@ -223,9 +216,6 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.naga]
-opt-level = 3
-
-[profile.release.package.lyon]
 opt-level = 3
 
 [profile.release.package.tiny-skia]

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     App, Bounds, Element, ElementId, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
-    IntoElement, LayoutId, LongPressEvent, Pixels, Position, Style, TouchPhase, Window, px,
+    LayoutId, LongPressEvent, Pixels, Position, Style, TouchPhase, Window, px,
 };
 
 type Press = Rc<dyn Fn(LongPressEvent, &mut Window, &mut App) -> bool>;
@@ -74,14 +74,6 @@ impl Touch {
         Self {
             handler: Rc::new(handler),
         }
-    }
-}
-
-impl IntoElement for Touch {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 

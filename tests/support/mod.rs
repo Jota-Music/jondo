@@ -6,7 +6,6 @@
 
 use std::path::PathBuf;
 
-use gpui_pre as gpui;
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 
 use jondo::settings::views::storage::{self, Store};
@@ -45,6 +44,8 @@ pub fn frame(cx: &mut VisualTestContext) {
 
 /// A frame that leaves the work it scheduled to the test.
 pub fn draw(cx: &mut VisualTestContext) {
+    // Dispatch animation callbacks before drawing, as the platform frame loop does.
+    cx.update(|window, cx| window.simulate_next_frame(cx));
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });

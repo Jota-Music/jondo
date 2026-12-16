@@ -47,6 +47,8 @@ pub(crate) fn frame(cx: &mut VisualTestContext) {
 /// A frame that leaves the work it scheduled to the test, for the assertions
 /// about what a single draw did.
 pub(crate) fn draw(cx: &mut VisualTestContext) {
+    // Dispatch animation callbacks before drawing, as the platform frame loop does.
+    cx.update(|window, cx| window.simulate_next_frame(cx));
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
     });

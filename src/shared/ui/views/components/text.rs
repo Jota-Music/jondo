@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use gpui::{Div, FontFeatures, ParentElement, Rgba, SharedString, Styled, div, px, relative};
 
 use crate::shared::ui::views::design::theme;
@@ -37,7 +35,7 @@ pub fn numeric(value: impl Into<SharedString>, size: f32, color: Rgba) -> Div {
 fn tabular() -> FontFeatures {
     static FEATURES: std::sync::OnceLock<FontFeatures> = std::sync::OnceLock::new();
     FEATURES
-        .get_or_init(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
+        .get_or_init(|| FontFeatures::new([(gpui::FontFeatureTag::expect_valid(*b"tnum"), 1)]))
         .clone()
 }
 

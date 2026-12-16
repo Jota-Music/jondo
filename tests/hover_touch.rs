@@ -3,7 +3,6 @@ use gpui::{
     StatefulInteractiveElement, Styled, TestAppContext, TouchEvent, TouchId, TouchPhase, Window,
     div, point, px,
 };
-use gpui_pre as gpui;
 
 mod support;
 

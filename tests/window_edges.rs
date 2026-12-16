@@ -9,7 +9,6 @@ mod support;
 
 use std::time::Duration;
 
-use gpui_pre as gpui;
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use jondo::settings::views::storage::Store;
 

@@ -9,12 +9,12 @@ use gpui::{
     Rgba, Style, Styled, TouchDragEvent, TouchPhase, Window, div, point, px, quad, relative, size,
 };
 
-use crate::shell::Drag;
-use crate::shell::views::App;
 use crate::shared::ui::views::components::button;
 use crate::shared::ui::views::components::paint::{self, Scope};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shell::Drag;
+use crate::shell::views::App;
 
 pub type Seek = Rc<dyn Fn(f32, bool, &mut Window, &mut gpui::App) + 'static>;
 
@@ -49,14 +49,6 @@ impl Ring {
             dragging,
             on_seek: Rc::new(on_seek),
         }
-    }
-}
-
-impl IntoElement for Ring {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -294,7 +286,7 @@ fn ring(
     width: f32,
     start: f32,
     end: f32,
-) -> Option<gpui::Path<Pixels>> {
+) -> Option<gpui::Path> {
     let outer = radius + width * 0.5;
     let inner = radius - width * 0.5;
     let steps = (((end - start).abs() / std::f32::consts::TAU) * 180.0)

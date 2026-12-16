@@ -5,7 +5,6 @@
 mod support;
 
 use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
-use gpui_pre as gpui;
 use jondo::shell::views::App;
 use jondo::catalog::domain::Song;
 use jondo::settings::views::storage::{LocalPlaylist, Store};

@@ -5,8 +5,8 @@ extern crate gpui_kit as gpui;
 
 #[cfg(not(target_os = "android"))]
 use gpui::{
-    App, AppContext as _, Bounds, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions,
-    px, size,
+    App, AppContext as _, Bounds, TaskExt as _, TitlebarOptions, WindowBounds, WindowDecorations,
+    WindowOptions, px, size,
 };
 
 #[cfg(target_os = "linux")]
@@ -53,16 +53,17 @@ fn main() {
             ..Default::default()
         };
 
-        let (_, view) = gpui_kit::open_window(options, cx, |window, cx| {
+        gpui_kit::open_window(options, cx, move |window, cx| {
             jondo::shell::platform::media::install(window);
-            cx.new(|cx| Window::boot(store, window, cx))
+            let view = cx.new(|cx| Window::boot(store, window, cx));
+            let closing = view.clone();
+            cx.on_window_closed(move |cx, _| {
+                closing.update(cx, |this, cx| this.shutdown(cx));
+            })
+            .detach();
+            view
         })
-        .expect("window");
-
-        cx.on_window_closed(move |cx, _| {
-            view.update(cx, |this, cx| this.shutdown(cx));
-        })
-        .detach();
+        .detach_and_log_err(cx);
     });
 }
 
@@ -89,6 +90,7 @@ fn windowing(store: &jondo::settings::views::storage::Store) -> Option<Windowing
             wayland_display: None,
             x11_display: x11,
             xdg_runtime_dir: std::env::var_os("XDG_RUNTIME_DIR"),
+            current_desktop: std::env::var_os("XDG_CURRENT_DESKTOP"),
             activation_token: None,
         })
     })

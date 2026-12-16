@@ -35,11 +35,11 @@
 use anyhow::Result;
 use futures::channel::oneshot;
 use gpui::{
-    Action, ActivityGuard, AnyWindowHandle, BackgroundExecutor, ClipboardItem, CursorStyle,
-    ForegroundExecutor, GestureTuning, KeybindingKeystroke, Keymap, Keystroke, Menu, MenuItem,
-    PathPromptOptions, Platform, PlatformDisplay, PlatformGestures, PlatformKeyboardLayout,
-    PlatformKeyboardMapper, PlatformTextSystem, PlatformWindow, ScrollPhysics, Task, ThermalState,
-    WindowAppearance, WindowParams,
+    Action, ActivityGuard, AnyWindowHandle, ClipboardItem, CursorStyle, ForegroundExecutor,
+    GestureTuning, KeybindingKeystroke, Keymap, Keystroke, Menu, MenuItem, PathPromptOptions,
+    Platform, PlatformDisplay, PlatformGestures, PlatformKeyboardLayout, PlatformKeyboardMapper,
+    PlatformTextSystem, PlatformWindow, ScrollPhysics, Task, ThermalState, WindowAppearance,
+    WindowParams,
 };
 use gpui_wgpu::CosmicTextSystem;
 use parking_lot::Mutex;
@@ -1166,11 +1166,6 @@ impl Platform for AndroidPlatform {
         Some(Rc::new(AndroidGestures))
     }
 
-    fn background_executor(&self) -> BackgroundExecutor {
-        let dispatcher: Arc<dyn gpui::PlatformDispatcher> = self.state.lock().dispatcher.clone();
-        BackgroundExecutor::new(dispatcher)
-    }
-
     fn foreground_executor(&self) -> ForegroundExecutor {
         let dispatcher: Arc<dyn gpui::PlatformDispatcher> = self.state.lock().dispatcher.clone();
         ForegroundExecutor::new(dispatcher)
@@ -1538,9 +1533,6 @@ impl SharedPlatform {
 impl Platform for SharedPlatform {
     fn gestures(&self) -> Option<Rc<dyn PlatformGestures>> {
         <AndroidPlatform as Platform>::gestures(&self.0)
-    }
-    fn background_executor(&self) -> BackgroundExecutor {
-        <AndroidPlatform as Platform>::background_executor(&self.0)
     }
     fn foreground_executor(&self) -> ForegroundExecutor {
         <AndroidPlatform as Platform>::foreground_executor(&self.0)

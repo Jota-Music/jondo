@@ -7,7 +7,6 @@
 
 mod support;
 
-use gpui_pre as gpui;
 use gpui::{Modifiers, MouseButton, TestAppContext};
 use jondo::settings::views::storage::Store;
 use jondo::shell::Route;
@@ -464,6 +463,7 @@ fn a_touch_drag_on_the_thumb_moves_the_queue(cx: &mut TestAppContext) {
         id: gpui::TouchId(1),
         phase,
         position: at,
+        timestamp: None,
         predicted_position: None,
         force: None,
     };

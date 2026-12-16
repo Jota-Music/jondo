@@ -6,7 +6,6 @@ mod support;
 
 use std::time::Instant;
 
-use gpui_pre as gpui;
 use gpui::{ElementId, Modifiers, TestAppContext};
 use jondo::catalog::domain::Song;
 use jondo::settings::views::storage::Store;

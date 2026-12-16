@@ -55,14 +55,6 @@ struct Bar<H> {
     handle: H,
 }
 
-impl<H: ScrollbarHandle + Clone> IntoElement for Bar<H> {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 /// The thumb's place in the bar, the same map the kit uses: the track is the
 /// full gutter, the thumb keeps a minimum length and the inset from both ends.
 struct Shape {

@@ -1,6 +1,5 @@
 mod support;
 
-use gpui_pre as gpui;
 use gpui::TestAppContext;
 use jondo::settings::views::storage::Store;
 
@@ -11,6 +10,7 @@ fn touch(phase: gpui::TouchPhase, x: gpui::Pixels, y: gpui::Pixels) -> gpui::Tou
         id: gpui::TouchId(1),
         phase,
         position: gpui::point(x, y),
+        timestamp: None,
         predicted_position: None,
         force: None,
     }

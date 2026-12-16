@@ -1790,6 +1790,7 @@ impl PlatformWindow for AndroidPlatformWindow {
                     id,
                     phase,
                     position: gpui::point(gpui::px(touch.x / scale), gpui::px(touch.y / scale)),
+                    timestamp: None,
                     predicted_position: None,
                     force: None,
                 };
@@ -2120,6 +2121,7 @@ struct FallbackAtlas {
 }
 
 struct FallbackAtlasState {
+    glyphs_invalidated: bool,
     next_id: u32,
     tiles: HashMap<AtlasKey, AtlasTile>,
 }
@@ -2128,6 +2130,7 @@ impl FallbackAtlas {
     fn new() -> Self {
         Self {
             state: Mutex::new(FallbackAtlasState {
+                glyphs_invalidated: false,
                 next_id: 1,
                 tiles: HashMap::new(),
             }),
@@ -2175,7 +2178,30 @@ impl PlatformAtlas for FallbackAtlas {
     }
 
     fn remove(&self, key: &AtlasKey) {
-        self.state.lock().tiles.remove(key);
+        let mut state = self.state.lock();
+        if state.tiles.remove(key).is_some() && matches!(key, AtlasKey::Glyph(_)) {
+            state.glyphs_invalidated = true;
+        }
+    }
+
+    fn remove_where(&self, predicate: &mut dyn FnMut(&AtlasKey) -> bool) {
+        let mut state = self.state.lock();
+        let mut removed_glyph = false;
+        state.tiles.retain(|key, _| {
+            let remove = predicate(key);
+            removed_glyph |= remove && matches!(key, AtlasKey::Glyph(_));
+            !remove
+        });
+        state.glyphs_invalidated |= removed_glyph;
+    }
+
+    fn texture_bytes(&self, _: gpui::AtlasTextureId) -> usize {
+        // The fallback stores tile metadata only.
+        0
+    }
+
+    fn take_glyphs_invalidated(&self) -> bool {
+        std::mem::take(&mut self.state.lock().glyphs_invalidated)
     }
 }
 

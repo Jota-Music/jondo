@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use gpui::{
     App, Background, Bounds, Corners, CursorStyle, Element, ElementId, GlobalElementId,
-    HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, MouseButton, MouseDownEvent,
+    HitboxBehavior, Hsla, InspectorElementId, LayoutId, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, Pixels, Rgba, ScrollEvent, Style, Window, point, px, quad,
     relative, size,
 };
@@ -82,14 +82,6 @@ fn dim(color: Rgba) -> Rgba {
     let mut hsla = Hsla::from(color);
     hsla.s *= 0.5;
     crate::shared::ui::views::design::theme::shade(Rgba::from(hsla), 0.75)
-}
-
-impl IntoElement for Bar {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for Bar {

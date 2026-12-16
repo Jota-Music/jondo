@@ -1,6 +1,5 @@
 //! A separate test process keeps the asynchronous writer and its home private.
 mod support;
-use gpui_pre as gpui;
 use gpui::TestAppContext;
 use jondo::settings::views::storage::Store;
 use jondo::shell::Route;

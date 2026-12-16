@@ -1,4 +1,4 @@
-use gpui::{AppContext as _, WindowOptions};
+use gpui::{AppContext as _, TaskExt as _, WindowOptions};
 
 use crate::shell::views::App;
 
@@ -30,10 +30,7 @@ fn android_main(app: android_activity::AndroidApp) {
                 ..Default::default()
             };
 
-            cx.open_window(options, |window, cx| {
-                let app = cx.new(|cx| App::new(window, cx));
-                cx.new(|cx| gpui_kit::component::Root::new(app, window, cx))
-            })
-            .expect("window");
+            gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| App::new(window, cx)))
+                .detach_and_log_err(cx);
         });
 }
