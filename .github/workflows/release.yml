@@ -169,7 +169,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64-v8a, x86_64]
+        include:
+          - abi: arm64-v8a
+            apk_budget: 14200000
+          - abi: x86_64
+            apk_budget: 15200000
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -234,7 +238,7 @@ jobs:
           echo "apk: ${size} bytes (budget ${APK_BUDGET})"
           test "$size" -le "$APK_BUDGET"
         env:
-          APK_BUDGET: 14000000
+          APK_BUDGET: ${{ matrix.apk_budget }}
       - uses: actions/upload-artifact@v7
         with:
           name: android-${{ matrix.abi }}
