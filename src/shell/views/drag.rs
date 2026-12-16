@@ -18,14 +18,14 @@ pub(crate) fn arm(
     pressed: Slot,
 ) -> impl Fn(&MouseDownEvent, &mut Window, &mut gpui::App) + 'static {
     let id = id.to_owned();
-    cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
         *pressed(this) = Some(id.clone());
+        this.ui.drag_pointer = Some(event.position);
         cx.notify();
     })
 }
 
-/// Reports the row under the pointer as the drop target, once it differs from
-/// the row the drag started on and from the target already recorded.
+/// Lift after the same threshold as a track, then repaint only on target changes.
 pub(crate) fn target(
     cx: &Context<App>,
     id: &str,
@@ -43,7 +43,11 @@ pub(crate) fn target(
             return;
         };
 
-        if start == id && from(this).is_none() {
+        if from(this).is_none()
+            && this.ui.drag_pointer.is_none_or(|origin| {
+                (event.position - origin).magnitude() < crate::shared::ui::views::reorder::DRAG
+            })
+        {
             return;
         }
 

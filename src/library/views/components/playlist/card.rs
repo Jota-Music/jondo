@@ -1,8 +1,8 @@
 use gpui::{Context, Div, Stateful};
 
-use crate::shell::views::App;
 use crate::library::domain::Playlist;
 use crate::library::views::playlist;
+use crate::shell::views::App;
 
 pub(crate) fn tile(
     app: &mut App,
@@ -19,8 +19,7 @@ pub(crate) fn tile(
         saved: !item.is_local() && !item.liked() && app.is_saved(&item.id),
         playable: item.track_count > 0 || !item.songs.is_empty(),
         draggable,
-        highlight: app.ui.drag_shelf_to.as_deref() == Some(item.id.as_str())
-            && app.ui.drag_shelf_from.as_deref() != Some(item.id.as_str()),
+        drag: super::drag_state(app, item, draggable),
         accent: app.accent,
     };
     let handlers = super::handlers(cx, item);

@@ -1,8 +1,8 @@
 use gpui::{Context, Div, Stateful};
 
-use crate::shell::views::App;
 use crate::library::domain::Playlist;
 use crate::library::views::playlist;
+use crate::shell::views::App;
 
 pub(crate) fn show(
     app: &mut App,
@@ -16,9 +16,7 @@ pub(crate) fn show(
         shown,
         saved: !item.is_local() && !item.liked() && app.is_saved(&item.id),
         draggable,
-        dragging: app.ui.drag_shelf_from.is_some(),
-        highlight: app.ui.drag_shelf_to.as_deref() == Some(item.id.as_str())
-            && app.ui.drag_shelf_from.as_deref() != Some(item.id.as_str()),
+        drag: super::drag_state(app, item, draggable),
         accent: app.accent,
         binary: app.binary,
     };

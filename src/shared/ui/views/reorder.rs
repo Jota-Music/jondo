@@ -1,11 +1,77 @@
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
-    App, Bounds, Element, ElementId, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
-    LayoutId, LongPressEvent, Pixels, Position, Style, TouchPhase, Window, px,
+    Animation, AnimationExt, App, Bounds, CursorStyle, Div, Element, ElementId, GlobalElementId,
+    Hitbox, HitboxBehavior, InspectorElementId, InteractiveElement, LayoutId, LongPressEvent,
+    ParentElement, Pixels, Position, Rgba, Stateful, Style, Styled, TouchPhase, Window, div, px,
 };
 
+use crate::shared::ui::views::design::theme;
+
 type Press = Rc<dyn Fn(LongPressEvent, &mut Window, &mut App) -> bool>;
+
+/// A shelf keeps its order until drop. The source stays visible even when
+/// the pointer returns to it, and only a different item gets the inset ring.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ShelfDrag {
+    Idle,
+    Source,
+    Target,
+    Other,
+}
+
+impl ShelfDrag {
+    pub fn new(id: &str, from: Option<&str>, to: Option<&str>) -> Self {
+        match from {
+            None => Self::Idle,
+            Some(source) if source == id => Self::Source,
+            Some(_) if to == Some(id) => Self::Target,
+            Some(_) => Self::Other,
+        }
+    }
+
+    pub fn tile(self, item: Stateful<Div>, accent: Rgba) -> Stateful<Div> {
+        self.paint(item, accent, 0.10, 2.0, 1.0)
+    }
+
+    pub fn row(self, item: Stateful<Div>, accent: Rgba) -> Stateful<Div> {
+        self.paint(item, accent, 0.15, 1.0, 0.5)
+    }
+
+    fn paint(
+        self,
+        item: Stateful<Div>,
+        accent: Rgba,
+        wash: f32,
+        width: f32,
+        opacity: f32,
+    ) -> Stateful<Div> {
+        if self == Self::Idle {
+            return item;
+        }
+        let item = item.cursor(CursorStyle::ClosedHand);
+        match self {
+            Self::Source => item.opacity(0.4),
+            // Paint above the cover without changing the item's box or hit area.
+            Self::Target => item.relative().bg(theme::alpha(accent, wash)).child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(px(6.0))
+                    .debug_selector(|| "shelf-drop-ring".to_owned())
+                    .border(px(width))
+                    .border_color(theme::alpha(accent, opacity))
+                    .with_animation(
+                        "drop-ring",
+                        Animation::new(Duration::from_millis(150)),
+                        |ring, progress| ring.opacity(progress),
+                    ),
+            ),
+            _ => item,
+        }
+    }
+}
 
 /// The track rows in the queue and in a playlist share one height, so the
 /// geometry below can name a row without asking the list.

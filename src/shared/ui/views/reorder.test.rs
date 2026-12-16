@@ -23,3 +23,14 @@ fn a_scrolled_list_moves_the_row_under_the_pointer() {
     assert_eq!(index(px(355.0), view, px(-64.0), ROW, 10), 4);
     assert_eq!(index(px(999.0), view, px(0.0), ROW, 2), 1);
 }
+
+#[gpui::test]
+fn the_source_stays_dimmed_even_over_itself(_cx: &mut gpui::TestAppContext) {
+    for target in ["first", "second"] {
+        let drag = ShelfDrag::new("first", Some("first"), Some(target));
+        let mut tile = drag.tile(div().id("tile"), theme::ZINC_300);
+        let mut row = drag.row(div().id("row"), theme::ZINC_300);
+        assert_eq!(tile.style().opacity, Some(0.4));
+        assert_eq!(row.style().opacity, Some(0.4));
+    }
+}

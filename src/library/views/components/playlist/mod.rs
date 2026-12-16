@@ -2,18 +2,30 @@ use std::rc::Rc;
 
 use gpui::{ClickEvent, Context, MouseDownEvent, Pixels, Point, Window};
 
+use crate::library::domain::Playlist;
+use crate::library::views::playlist;
+use crate::library::views::track::actions;
+use crate::shared::ui::views::reorder::ShelfDrag;
 use crate::shell::views::App;
 use crate::shell::views::drag;
 use crate::shell::views::menu::Menu;
-use crate::library::views::track::actions;
-use crate::library::domain::Playlist;
-use crate::library::views::playlist;
 
 pub(crate) mod card;
 pub(crate) mod results;
 pub(crate) mod row;
 
 pub(crate) use results::results;
+
+fn drag_state(app: &App, item: &Playlist, draggable: bool) -> ShelfDrag {
+    if !draggable {
+        return ShelfDrag::Idle;
+    }
+    ShelfDrag::new(
+        &item.id,
+        app.ui.drag_shelf_from.as_deref(),
+        app.ui.drag_shelf_to.as_deref(),
+    )
+}
 
 /// Every pointer event a playlist card and row answer, bound to the app that
 /// owns the shelf. The layout itself lives in the library feature.

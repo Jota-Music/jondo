@@ -2,12 +2,13 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{IntoElement, ParentElement, Rgba, Styled, div, px};
 
 use crate::catalog::views::adapters::cover::Covers;
-use crate::rooms::domain::Room;
 use crate::catalog::views::cover;
+use crate::rooms::domain::Room;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::reveal;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::reorder::ShelfDrag;
 
 use super::card::{Handlers, art, frame, group};
 use super::facts::{Facts, subtitle};
@@ -19,7 +20,7 @@ pub(crate) fn tile(
     facts: &Facts,
     covers: &mut Covers,
     cell: f32,
-    highlight: bool,
+    drag: ShelfDrag,
     accent: Rgba,
     handlers: &Handlers,
 ) -> impl IntoElement {
@@ -32,7 +33,7 @@ pub(crate) fn tile(
     let leave = handlers.leave.clone();
 
     let line = subtitle(facts);
-    frame(room, facts, highlight, accent, handlers)
+    frame(room, facts, handlers)
         .w(px(cell))
         .h(px(cover::tile_height(cell)))
         .flex_none()
@@ -102,4 +103,5 @@ pub(crate) fn tile(
                 )),
         )
         .child(cover::label(facts.name.clone(), line))
+        .map(|item| drag.tile(item, accent))
 }

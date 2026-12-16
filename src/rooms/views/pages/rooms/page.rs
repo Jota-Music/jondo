@@ -1,12 +1,8 @@
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use gpui_kit::component::input::InputEvent;
 
-use crate::shell::Route;
-use crate::shell::views::App;
-use crate::shell::views::sheet as sheet_ui;
-use crate::shell::views::shelf::{self, Shelf};
-use crate::rooms::domain::{self as rooms, Role, Room, Status};
 use crate::catalog::views::cover;
+use crate::rooms::domain::{self as rooms, Role, Room, Status};
 use crate::rooms::views::components as views;
 use crate::rooms::views::components::controls::{bar, session};
 use crate::shared::i18n::t;
@@ -14,6 +10,11 @@ use crate::shared::ui::views::components::grid;
 use crate::shared::ui::views::components::hint;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::reorder::ShelfDrag;
+use crate::shell::Route;
+use crate::shell::views::App;
+use crate::shell::views::sheet as sheet_ui;
+use crate::shell::views::shelf::{self, Shelf};
 
 use super::confirm;
 use super::join::join_panel;
@@ -282,8 +283,11 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
                     };
                     let handlers =
                         wiring::handlers(cx, room, facts.ephemeral, facts.live || facts.connecting);
-                    let highlight = this.rooms_ui.drag_to.as_deref() == Some(room.id.as_str())
-                        && this.rooms_ui.drag_from.as_deref() != Some(room.id.as_str());
+                    let drag = ShelfDrag::new(
+                        &room.id,
+                        this.rooms_ui.drag_from.as_deref(),
+                        this.rooms_ui.drag_to.as_deref(),
+                    );
                     let accent = this.accent;
                     if grid {
                         views::tile(
@@ -291,13 +295,13 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
                             &facts,
                             &mut this.covers,
                             cell,
-                            highlight,
+                            drag,
                             accent,
                             &handlers,
                         )
                         .into_any_element()
                     } else {
-                        views::row(room, &facts, &mut this.covers, highlight, accent, &handlers)
+                        views::row(room, &facts, &mut this.covers, drag, accent, &handlers)
                             .into_any_element()
                     }
                 })

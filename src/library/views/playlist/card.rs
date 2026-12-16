@@ -2,12 +2,13 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{Div, InteractiveElement, ParentElement, Rgba, Stateful, Styled, div, px};
 
 use crate::catalog::views::adapters::cover::Covers;
-use crate::library::domain::Playlist;
 use crate::catalog::views::cover;
+use crate::library::domain::Playlist;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::reveal;
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::reorder::ShelfDrag;
 
 use super::{Handlers, pointer, subtitle, title};
 
@@ -19,7 +20,7 @@ pub(crate) struct Props<'a> {
     pub saved: bool,
     pub playable: bool,
     pub draggable: bool,
-    pub highlight: bool,
+    pub drag: ShelfDrag,
     pub accent: Rgba,
 }
 
@@ -59,12 +60,7 @@ pub(crate) fn tile(props: Props, covers: &mut Covers, handlers: Handlers) -> Sta
             .flex_col()
             .rounded(px(6.0))
             .overflow_hidden()
-            .cursor_pointer()
-            .when(props.highlight, |this| {
-                this.border_1()
-                    .border_color(props.accent)
-                    .bg(theme::alpha(props.accent, 0.08))
-            }),
+            .cursor_pointer(),
         props.draggable,
         &handlers,
     )
@@ -135,4 +131,5 @@ pub(crate) fn tile(props: Props, covers: &mut Covers, handlers: Handlers) -> Sta
             }),
     )
     .child(cover::label(title(item), Some(line)))
+    .map(|item| props.drag.tile(item, props.accent))
 }

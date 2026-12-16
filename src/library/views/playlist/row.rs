@@ -1,17 +1,18 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    CursorStyle, Div, InteractiveElement, ParentElement, Rgba, Stateful,
-    StatefulInteractiveElement, Styled, div, px,
+    Div, InteractiveElement, ParentElement, Rgba, Stateful, StatefulInteractiveElement, Styled,
+    div, px,
 };
 
 use crate::catalog::views::adapters::cover::Covers;
-use crate::library::domain::Playlist;
 use crate::catalog::views::cover;
+use crate::library::domain::Playlist;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::paint::Scope;
 use crate::shared::ui::views::components::{hover, reveal, text};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::reorder::ShelfDrag;
 
 use super::{Handlers, pointer, subtitle, title};
 
@@ -21,8 +22,7 @@ pub(crate) struct Props<'a> {
     pub shown: bool,
     pub saved: bool,
     pub draggable: bool,
-    pub dragging: bool,
-    pub highlight: bool,
+    pub drag: ShelfDrag,
     pub accent: Rgba,
     pub binary: Rgba,
 }
@@ -54,11 +54,7 @@ pub(crate) fn show(props: Props, covers: &mut Covers, handlers: Handlers) -> Sta
             .flex()
             .items_center()
             .rounded(px(6.0))
-            .cursor(if props.draggable && props.dragging {
-                CursorStyle::ClosedHand
-            } else {
-                CursorStyle::PointingHand
-            })
+            .cursor_pointer()
             .when(fade > 0.0, |this| {
                 this.bg(theme::alpha(theme::ZINC_900, fade))
             })
@@ -67,9 +63,6 @@ pub(crate) fn show(props: Props, covers: &mut Covers, handlers: Handlers) -> Sta
                 move |on: &bool, window, cx| {
                     hover::track(Scope::Page, &id, *on, window, cx);
                 }
-            })
-            .when(props.highlight, |this| {
-                this.border_1().border_color(props.accent)
             }),
         props.draggable,
         &handlers,
@@ -120,4 +113,5 @@ pub(crate) fn show(props: Props, covers: &mut Covers, handlers: Handlers) -> Sta
         )
         .mr(px(8.0)),
     )
+    .map(|item| props.drag.row(item, props.accent))
 }

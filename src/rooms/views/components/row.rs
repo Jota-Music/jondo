@@ -1,12 +1,14 @@
-use gpui::{IntoElement, ParentElement, Rgba, Styled, px};
+use gpui::prelude::FluentBuilder as _;
+use gpui::{InteractiveElement, IntoElement, ParentElement, Rgba, Styled, px};
 
 use crate::catalog::views::adapters::cover::Covers;
-use crate::rooms::domain::Room;
 use crate::catalog::views::cover;
+use crate::rooms::domain::Room;
 use crate::shared::i18n::t;
 use crate::shared::ui::views::components::{reveal, row};
 use crate::shared::ui::views::design::icons;
 use crate::shared::ui::views::design::theme;
+use crate::shared::ui::views::reorder::ShelfDrag;
 
 use super::card::{Handlers, art, frame, group};
 use super::facts::{Facts, subtitle};
@@ -20,7 +22,7 @@ pub(crate) fn row(
     room: &Room,
     facts: &Facts,
     covers: &mut Covers,
-    highlight: bool,
+    drag: ShelfDrag,
     accent: Rgba,
     handlers: &Handlers,
 ) -> impl IntoElement {
@@ -31,8 +33,8 @@ pub(crate) fn row(
     let join = handlers.join.clone();
     let leave = handlers.leave.clone();
 
-    row::list(
-        frame(room, facts, highlight, accent, handlers),
+    row::frame(
+        frame(room, facts, handlers),
         art,
         cover::label(facts.name.clone(), line)
             .flex_1()
@@ -67,4 +69,8 @@ pub(crate) fn row(
         )
         .mr(px(8.0)),
     )
+    .when(drag == ShelfDrag::Idle, |item| {
+        item.hover(|style| style.bg(theme::ZINC_900))
+    })
+    .map(|item| drag.row(item, accent))
 }

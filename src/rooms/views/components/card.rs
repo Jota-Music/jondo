@@ -3,12 +3,12 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     ClickEvent, Div, InteractiveElement, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
-    Point, Rgba, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    Point, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::catalog::views::adapters::cover::Covers;
-use crate::rooms::domain::Room;
 use crate::catalog::views::cover;
+use crate::rooms::domain::Room;
 use crate::shared::ui::views::components::hold;
 use crate::shared::ui::views::design::theme;
 
@@ -37,13 +37,7 @@ pub(crate) struct Handlers {
 /// The surface every room card shares: it opens the room, drags it, and gives
 /// the pointer and the finger the same menu. The card's own layout is added by
 /// the caller, so a tile and a row never drift apart in behavior.
-pub(crate) fn frame(
-    room: &Room,
-    facts: &Facts,
-    highlight: bool,
-    accent: Rgba,
-    handlers: &Handlers,
-) -> Stateful<Div> {
+pub(crate) fn frame(room: &Room, facts: &Facts, handlers: &Handlers) -> Stateful<Div> {
     let id = room.id.clone();
     let group = group(room);
     let selector = format!("room-card-{id}");
@@ -63,11 +57,6 @@ pub(crate) fn frame(
                 press(event, window, cx)
             })
             .on_mouse_move(move |event, window, cx| over(event, window, cx))
-        })
-        .when(highlight, |this| {
-            this.bg(theme::alpha(accent, 0.08))
-                .border_1()
-                .border_color(accent)
         })
         .on_click(move |event, window, cx| edit(event, window, cx))
         .on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
