@@ -38,7 +38,7 @@ public class GpuiMediaSession {
 
     private static final String TAG = "GpuiMediaSession";
     private static final String CHANNEL_ID = "gpui_media_playback";
-    private static final int NOTIFICATION_ID = 1001;
+    static final int NOTIFICATION_ID = 1001;
 
     private static String sTitle = "Jondo";
     private static String sArtist = "";
@@ -599,7 +599,9 @@ public class GpuiMediaSession {
                 ));
             }
 
-            sNotificationManager.notify(NOTIFICATION_ID, builder.build());
+            android.app.Notification card = builder.build();
+            sNotificationManager.notify(NOTIFICATION_ID, card);
+            PlaybackService.update(sActivity, card, sPlaying || sBuffering);
         } catch (Exception e) {
             Log.e(TAG, "Failed to update notification", e);
         }
@@ -631,6 +633,7 @@ public class GpuiMediaSession {
      * Release the media session and dismiss the notification.
      */
     public static void release() {
+        if (sActivity != null) PlaybackService.stop(sActivity);
         abandonFocus();
         if (sCallbackHandler != null) {
             sCallbackHandler.removeCallbacks(sLoadingTimeout);
