@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn other_crates_only_report_problems() {
-    assert!(wanted(log::Level::Info, "jondo::app::app"));
+    assert!(wanted(log::Level::Info, "jondo::shell::runtime"));
     assert!(wanted(log::Level::Debug, "jondo"));
     assert!(!wanted(log::Level::Debug, "gpui"));
     assert!(!wanted(log::Level::Info, "smithay_client_toolkit"));

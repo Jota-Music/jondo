@@ -12,7 +12,7 @@ use gpui::{
 #[cfg(target_os = "linux")]
 use gpui::{GraphicalEnvironment, WindowingRequest};
 #[cfg(not(target_os = "android"))]
-use jondo::app::views::App as Window;
+use jondo::shell::views::App as Window;
 
 #[cfg(target_os = "android")]
 fn main() {}
@@ -20,14 +20,14 @@ fn main() {}
 #[cfg(not(target_os = "android"))]
 fn main() {
     tune();
-    jondo::shared::storage::use_home_from_env();
+    jondo::settings::views::storage::use_home_from_env();
     jondo::shared::logs::install();
 
     let mut application = gpui_kit::application().with_assets(gpui_kit::assets::Assets);
 
     // The store is read once: the windowing request needs one flag from it, and
     // parsing the state twice only delays the first frame.
-    let store = jondo::shared::storage::Store::load();
+    let store = jondo::settings::views::storage::Store::load();
 
     #[cfg(target_os = "linux")]
     if let Some(request) = windowing(&store) {
@@ -54,7 +54,7 @@ fn main() {
         };
 
         let (_, view) = gpui_kit::open_window(options, cx, |window, cx| {
-            jondo::app::platform::media::install(window);
+            jondo::shell::platform::media::install(window);
             cx.new(|cx| Window::boot(store, window, cx))
         })
         .expect("window");
@@ -75,7 +75,7 @@ fn main() {
 /// opened with the variable gone cannot reach the compositor, and `xdg-open`
 /// then starts nothing at all.
 #[cfg(target_os = "linux")]
-fn windowing(store: &jondo::shared::storage::Store) -> Option<WindowingRequest> {
+fn windowing(store: &jondo::settings::views::storage::Store) -> Option<WindowingRequest> {
     let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
         .into_iter()
         .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()));

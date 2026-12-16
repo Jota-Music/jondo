@@ -1,8 +1,8 @@
 mod support;
 
-use gpui::TestAppContext;
 use gpui_pre as gpui;
-use jondo::shared::storage::Store;
+use gpui::TestAppContext;
+use jondo::settings::views::storage::Store;
 
 use support::{boot, frame, home};
 
@@ -222,7 +222,7 @@ fn a_touch_drag_on_the_sheet_body_dismisses_the_queue(cx: &mut TestAppContext) {
 /// nobody, and the page under the modal takes it.
 #[gpui::test]
 fn the_coast_of_a_dismissed_sheet_does_not_scroll_the_page(cx: &mut TestAppContext) {
-    use jondo::app::Route;
+    use jondo::shell::Route;
 
     home("sheet-touch");
     let (app, cx) = boot(cx, Store::load());

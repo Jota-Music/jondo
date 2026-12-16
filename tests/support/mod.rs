@@ -6,12 +6,12 @@
 
 use std::path::PathBuf;
 
-use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
+use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 
-use jondo::app::views::App;
-use jondo::shared::storage::{self, Store};
+use jondo::settings::views::storage::{self, Store};
 use jondo::shared::ui::views::design::theme;
+use jondo::shell::views::App;
 
 /// A home under the temporary folder, one per test binary.
 pub fn home(tag: &str) -> PathBuf {
@@ -39,9 +39,7 @@ pub fn boot(cx: &mut TestAppContext, store: Store) -> (Entity<App>, &mut VisualT
 
 /// One painted frame, with the scheduled work it was waiting on.
 pub fn frame(cx: &mut VisualTestContext) {
-    cx.update(|window, cx| {
-        window.draw(cx).clear(cx);
-    });
+    draw(cx);
     cx.run_until_parked();
 }
 

@@ -1,4 +1,8 @@
 pub mod spotify;
 
-pub use crate::shared::storage::domain::SyncStatus;
+mod backup;
+pub use backup::Stats;
+pub mod report;
+pub mod store;
+pub use report::SyncStatus;
 pub use spotify::SpotifyState;

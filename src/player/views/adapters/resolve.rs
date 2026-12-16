@@ -1,0 +1,72 @@
+use std::sync::Arc;
+
+use crate::catalog::domain::Song;
+
+use crate::catalog::views::adapters::youtube::{Stream, Youtube, candidates};
+use crate::shared::i18n::t;
+
+/// Tries the linked video first, then every search hit best match first, and
+/// only gives up once none of them streams. A candidate that will not play is
+/// not the end of the song: it hands the turn to the next match.
+pub(crate) async fn resolve(
+    youtube: Arc<Youtube>,
+    mut song: Song,
+    known: Option<String>,
+    fresh: bool,
+) -> (Song, Result<Stream, String>) {
+    let fixed = song.video().map(crate::catalog::domain::id::video);
+    let linked = known
+        .filter(|id| !id.is_empty())
+        .map(|id| crate::catalog::domain::id::video(&id));
+    let mut failure = None;
+    let mut tried = Vec::new();
+
+    for candidate in [fixed, linked].into_iter().flatten() {
+        if tried.contains(&candidate) {
+            continue;
+        }
+
+        match play(&youtube, &candidate, fresh).await {
+            Ok(stream) => {
+                song.video_id = Some(candidate);
+                return (song, Ok(stream));
+            }
+            Err(error) => {
+                failure.get_or_insert(error);
+                tried.push(candidate);
+            }
+        }
+    }
+
+    let videos = match candidates(&youtube, &song).await {
+        Ok(videos) => videos,
+        Err(error) => return (song, Err(error)),
+    };
+
+    for video in videos {
+        if tried.contains(&video.id) {
+            continue;
+        }
+
+        match play(&youtube, &video.id, fresh).await {
+            Ok(stream) => {
+                song.video_id = Some(video.id);
+                return (song, Ok(stream));
+            }
+            Err(error) => {
+                failure.get_or_insert(error);
+            }
+        }
+    }
+
+    let error = failure.unwrap_or_else(|| t("No YouTube match").to_owned());
+    (song, Err(error))
+}
+
+async fn play(youtube: &Youtube, video: &str, fresh: bool) -> Result<Stream, String> {
+    if fresh {
+        youtube.refresh(video).await
+    } else {
+        youtube.stream(video).await
+    }
+}

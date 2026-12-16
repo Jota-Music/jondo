@@ -137,6 +137,7 @@ librespot-core = { path = "vendor/librespot-core" }
 gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 
 [dev-dependencies]
+syn = { version = "2", features = ["full", "visit"] }
 # The headless window, event dispatch and selector queries the UI tests drive
 # the app through. Test only: the shipped binary keeps the no-op selector path.
 gpui_pre = { version = "=0.3.11", package = "gpui-pre", features = ["test-support"] }

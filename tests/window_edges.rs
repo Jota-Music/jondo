@@ -9,9 +9,9 @@ mod support;
 
 use std::time::Duration;
 
-use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use gpui_pre as gpui;
-use jondo::shared::storage::Store;
+use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
+use jondo::settings::views::storage::Store;
 
 use support::{boot as mount, click, frame, home};
 

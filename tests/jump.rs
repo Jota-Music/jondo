@@ -6,10 +6,10 @@ mod support;
 
 use std::time::Instant;
 
-use gpui::{ElementId, Modifiers, TestAppContext};
 use gpui_pre as gpui;
-use jondo::music::domain::Song;
-use jondo::shared::storage::Store;
+use gpui::{ElementId, Modifiers, TestAppContext};
+use jondo::catalog::domain::Song;
+use jondo::settings::views::storage::Store;
 use jondo::shared::ui::views::components::hover;
 
 use support::{boot, frame, home};

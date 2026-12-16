@@ -2,7 +2,10 @@
 // `gpui::` paths and macro output resolving through it.
 extern crate gpui_kit as gpui;
 
-pub mod app;
-pub mod music;
+pub mod catalog;
+pub mod library;
+pub mod player;
+pub mod rooms;
 pub mod settings;
 pub mod shared;
+pub mod shell;

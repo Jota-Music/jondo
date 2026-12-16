@@ -286,59 +286,27 @@ The library travels in `jota.backup.json`, the document Jota autosaves:
 
 ## Project layout
 
-`app` is the composition root and owns the routes; a feature is a concept and
-knows nothing about pages. The dependency direction is `app → features →
-shared`: no feature imports another one, and none of them imports `app`.
-`domain` never depends on gpui, tokio or an adapter, and a feature's `app`
-module holds the data it owns and the use cases that read it.
+Each business concept owns its domain types, use cases and infrastructure.
+The [architecture guide](docs/architecture.md) describes the boundaries and
+the checks in `tests/architecture.rs`.
 
-```
+```text
 src/
-  app/                  the application: composition, routes and pages
-    core/               Core and its cases: boot, navigation, jobs, events,
-                        clock pump, models, store and setup
-    domain/             routes, link targets, commands, gestures and app types
-    pages.rs            the state each route keeps: search, shelf, following...
-    catalog/            search, album/artist/user/channel loading and rows
-    library/            shelf, follows, playlists, saved lists and rows
-    player.rs           play, pause, seek and enqueue against the player
-    rooms/              room events, the panel and the snapshot sync
-    settings/           sessions, sync, update, presence and preferences
-    views/
-      root/             the window: App, its frame state and the clock
-      pages/            one per route: search, home, album, artist, channel,
-                        user, playlist, playlists, following, rooms, settings
-      header/ menu/     chrome around the page
-      sheet/ layouts/   overlays, the screen and the toast
-      player/ track/    the bar, song rows, credits and the YouTube editor
-  music/                the product concepts
-    catalog/            the Catalog entity
-    library/            the Library entity
-    player/             the Player entity, audio engine, queue and resolution
-    rooms/              the Rooms entity, relay websocket and room messages
-    track/              the editor and preview entities
-  settings/
-    domain/             Spotify sign-in state
-    app/                the Settings entity, backup and update mechanics
-  shared/               kernel, adapters and the UI kit
-    browser/app/        browser cookie jars and secrets
-    crypto/app/         session encryption and the login foreground hold
-    i18n/
-      domain/           Locale value object
-      app/              English and Spanish copy and active locale
-    kernel/app/         clock, duration formatting, loading state and lock helpers
-    logs/app/           logging install and capture
-    music/
-      domain/           Song, Playlist, Album, Artist, Channel, Follow, media and search
-      app/              cover cache, Discord presence, Spotify, YouTube and list tables
-      views/            cover artwork, mosaics and localized labels
-    platform/app/       desktop and Android bridges, heap trimming
-    storage/
-      domain/           local store, playlist, session and sync report types
-      app/              state file, playlist cache and library cache
-    ui/
-      views/            generic components and design tokens
+  catalog/              discovery, search, providers and artwork
+  library/              playlists, follows, shelf and track editing
+  player/
+    domain/             queue, repeat and queue edits
+    app/                playback decisions
+    views/              components, GPUI hooks, stream resolution and audio
+  rooms/                saved rooms, relay and playback synchronization
+  settings/             preferences, accounts, backups, storage and updates
+  shared/               reusable resources, platform services and UI primitives
+  shell/                window, routes, runtime and composition
 ```
+
+All five concepts follow the structure shown for `player`. The core layers
+can use public domain types from another concept. GPUI entities, network
+clients and disk access stay outside those layers.
 
 ## Release
 
