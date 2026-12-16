@@ -108,7 +108,11 @@ fn a_round_takes_the_loader_back_from_a_paused_load() {
     assert!(!player.busy(), "the user paused the load");
 
     player.awaiting();
-    assert!(player.busy(), "a new round shows the loader again");
+    assert_eq!(
+        player.busy(),
+        player.engine.is_some(),
+        "a new round resumes loading only when audio can start"
+    );
     assert!(!player.paused);
 }
 
@@ -134,9 +138,7 @@ fn a_round_stops_the_stream_before_it_waits() {
 #[test]
 fn a_round_without_an_output_does_not_spin() {
     let mut player = Player::new(1.0, false);
-    if player.engine.is_some() {
-        return;
-    }
+    player.engine = None;
 
     player.awaiting();
     assert!(!player.busy(), "nothing will ever start, so no loader");
