@@ -181,6 +181,7 @@ impl App {
                 Ok(friends) => {
                     self.library
                         .update(cx, |library, _| library.friends = friends);
+                    self.ensure_follow_meta(cx);
                     self.touch_library();
                 }
                 Err(error) => log::debug!("spotify friends: {error}"),

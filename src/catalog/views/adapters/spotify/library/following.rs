@@ -54,17 +54,37 @@ pub async fn following(
             continue;
         }
 
+        // Spotify profile responses have used both the profile-view fields
+        // (`name`, `image_url`) and the public profile shape (`display_name`,
+        // `images`). Keep the richer values here so the shelf does not have to
+        // wait for a separate user lookup to show labels and avatars.
+        let name = profile
+            .get("name")
+            .and_then(|name| name.as_str())
+            .filter(|name| !name.trim().is_empty())
+            .or_else(|| profile.get("display_name")?.as_str())
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or(id)
+            .to_owned();
+        let image = profile
+            .get("image_url")
+            .and_then(|image| image.as_str())
+            .and_then(cover_url)
+            .or_else(|| {
+                profile
+                    .get("images")
+                    .and_then(|images| images.as_array())
+                    .and_then(|images| images.iter().find_map(|image| {
+                        image.get("url")
+                            .and_then(|url| url.as_str())
+                            .and_then(cover_url)
+                    }))
+            });
+
         follows.push(Follow {
             id: crate::library::domain::Follow::key(kind, id),
-            name: profile
-                .get("name")
-                .and_then(|name| name.as_str())
-                .unwrap_or_default()
-                .to_owned(),
-            image: profile
-                .get("image_url")
-                .and_then(|image| image.as_str())
-                .and_then(cover_url),
+            name,
+            image,
             kind,
             source: Some(Source::Spotify),
         });
