@@ -1,3 +1,4 @@
+pub(crate) mod follow;
 pub(crate) mod saved;
 
 use crate::catalog::domain::Song;
