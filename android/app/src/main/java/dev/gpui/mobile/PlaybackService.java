@@ -18,7 +18,7 @@ public final class PlaybackService extends Service {
     private PowerManager.WakeLock cpu;
 
     private static final Runnable pause = () -> {
-        if (running != null) stopNow(running);
+        if (running != null) stopNow(running, false);
     };
 
     static void update(Context context, Notification card, boolean active) {
@@ -45,13 +45,15 @@ public final class PlaybackService extends Service {
 
     static void stop(Context context) {
         Context app = context.getApplicationContext();
-        MAIN.post(() -> stopNow(app));
+        MAIN.post(() -> stopNow(app, true));
     }
 
-    private static void stopNow(Context app) {
+    private static void stopNow(Context app, boolean remove) {
         MAIN.removeCallbacks(pause);
         current = null;
-        if (running != null) running.stopForeground(STOP_FOREGROUND_DETACH);
+        if (running != null) {
+            running.stopForeground(remove ? STOP_FOREGROUND_REMOVE : STOP_FOREGROUND_DETACH);
+        }
         app.stopService(new Intent(app, PlaybackService.class));
     }
 
