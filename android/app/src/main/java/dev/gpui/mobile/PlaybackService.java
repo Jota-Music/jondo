@@ -70,6 +70,12 @@ public final class PlaybackService extends Service {
         return START_NOT_STICKY;
     }
 
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        GpuiMediaSession.release();
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override public void onDestroy() {
         if (cpu != null && cpu.isHeld()) cpu.release();
         running = null;
