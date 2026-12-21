@@ -108,9 +108,21 @@ pub(super) fn bind_listener() -> Result<(TcpListener, u16), String> {
 }
 
 pub(super) fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String, String> {
+    wait_for_code_until(listener, state, app_active)
+}
+
+pub(super) fn wait_for_code_until(
+    listener: &TcpListener,
+    state: &str,
+    mut active: impl FnMut() -> bool,
+) -> Result<String, String> {
     let deadline = Instant::now() + LOGIN_TIMEOUT;
+    let mut left = false;
 
     while Instant::now() < deadline {
+        if cancelled(&mut left, active()) {
+            return Err("Spotify sign-in was cancelled. Try again from Settings.".to_owned());
+        }
         match listener.accept() {
             Ok((mut stream, _)) => {
                 stream.set_read_timeout(Some(Duration::from_secs(5))).ok();
@@ -184,6 +196,27 @@ pub(super) fn wait_for_code(listener: &TcpListener, state: &str) -> Result<Strin
     }
 
     Err("Spotify sign-in timed out. Try again from Settings.".to_owned())
+}
+
+/// The browser takes the foreground while the callback waits. Coming back to
+/// the app without a code means the login was abandoned, not still running.
+#[cfg(target_os = "android")]
+fn app_active() -> bool {
+    gpui_mobile::android::jni::platform()
+        .map(|platform| platform.is_active())
+        .unwrap_or(true)
+}
+
+#[cfg(not(target_os = "android"))]
+fn app_active() -> bool {
+    false
+}
+
+pub(super) fn cancelled(left: &mut bool, active: bool) -> bool {
+    if !active {
+        *left = true;
+    }
+    *left && active
 }
 
 pub(super) fn open_browser(url: &str) -> Result<(), String> {

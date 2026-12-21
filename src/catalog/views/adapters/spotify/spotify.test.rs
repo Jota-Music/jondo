@@ -141,6 +141,21 @@ fn page_matches_the_platform() {
 }
 
 #[test]
+fn returning_from_the_browser_cancels_the_pending_login() {
+    let mut left = false;
+    assert!(!cancelled(&mut left, true), "still in the app");
+    assert!(!cancelled(&mut left, false), "browser opened");
+    assert!(cancelled(&mut left, true), "back without a code");
+
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut active = [false, true].into_iter();
+    let error =
+        wait_for_code_until(&listener, "state", || active.next().unwrap_or(true)).unwrap_err();
+    assert!(error.contains("cancelled"), "{error}");
+}
+
+#[test]
 fn the_session_keeps_jotas_shape() {
     let payload = r#"{"data":"0a0b0c","username":"tifieme"}"#;
     let auth: SpotifyAuth = serde_json::from_str(payload).unwrap();
