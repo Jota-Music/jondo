@@ -12,7 +12,7 @@ use super::{disc, info};
 
 pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyElement {
     let narrow = window.viewport_size().width < px(768.0);
-    if narrow || app.compact || app.player.read(cx).current().is_none() {
+    if narrow || app.compact {
         return div().into_any_element();
     }
 

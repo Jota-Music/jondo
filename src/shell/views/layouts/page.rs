@@ -42,8 +42,7 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> impl I
     }
     let screen = app.screen.clone();
 
-    let has_song = app.player.read(cx).current().is_some();
-    let compact = app.compact && has_song;
+    let compact = app.compact;
     // The kit's root already fills the window with the same `theme::BG`, so
     // painting it again here only costs a full-screen pass on the GPU.
     let mut root = div()
@@ -63,7 +62,7 @@ pub fn show(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> impl I
     root = root.child(clipboard::show(app, cx));
     root = root.child(track::selection::bar(app, cx));
 
-    let panel = !narrow && !compact && has_song;
+    let panel = !narrow && !compact;
 
     // The glow reaches the desktop player and the page: they are the same band
     // of the shell, the one between the header and the phone navigation. It

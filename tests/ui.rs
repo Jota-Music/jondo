@@ -24,14 +24,26 @@ fn the_shell_paints_on_a_fresh_home(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_player_bar_shows_without_a_song(cx: &mut TestAppContext) {
+fn the_placeholder_player_collapses_and_expands_without_a_song(cx: &mut TestAppContext) {
     home("ui");
     let (_app, cx) = boot(cx, Store::load());
     frame(cx);
 
     assert!(
-        cx.debug_bounds("bar-play").is_some(),
-        "the player bar should be painted even with an empty queue"
+        cx.debug_bounds("player-panel").is_some(),
+        "the full player should be painted even with an empty queue"
+    );
+
+    click(cx, "ctrl-minimize");
+    assert!(
+        cx.debug_bounds("player-panel").is_none() && cx.debug_bounds("bar-play").is_some(),
+        "minimizing the placeholder should leave the compact bar"
+    );
+
+    click(cx, "bar-expand");
+    assert!(
+        cx.debug_bounds("player-panel").is_some() && cx.debug_bounds("bar-play").is_none(),
+        "expanding the compact bar should bring the placeholder back"
     );
 }
 
@@ -133,7 +145,9 @@ fn the_queue_numbers_stay_on_one_line(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_shell_keeps_its_layout(cx: &mut TestAppContext) {
     home("ui");
-    let (_app, cx) = boot(cx, Store::load());
+    let mut store = Store::load();
+    store.compact = true;
+    let (_app, cx) = boot(cx, store);
     frame(cx);
 
     let size = cx.update(|window, _| window.viewport_size());
