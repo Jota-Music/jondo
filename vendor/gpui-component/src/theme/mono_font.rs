@@ -40,8 +40,17 @@ pub(super) fn resolve_default_mono_font(cx: &mut App) {
     if cx.global::<super::Theme>().mono_font_family != default_mono_font_family() {
         return;
     }
-    let family = installed_default_mono_font_family(cx);
+    let family: SharedString = match platform_mono_font(cfg!(target_os = "android")) {
+        Some(family) => family.into(),
+        None => installed_default_mono_font_family(cx),
+    };
     cx.global_mut::<super::Theme>().mono_font_family = family;
+}
+
+/// GPUI's fallback stack is desktop-only, so probing a missing family panics
+/// on Android; the platform always ships Droid Sans Mono.
+fn platform_mono_font(android: bool) -> Option<&'static str> {
+    android.then_some("Droid Sans Mono")
 }
 
 /// The installed stand-in for the platform default, resolved once per process.
@@ -207,6 +216,12 @@ mod tests {
             assert!(!family_is_installed(cx, MISSING_FONT_FAMILY));
             assert!(!family_is_installed(cx, "not-a-real-family"));
         });
+    }
+
+    #[test]
+    fn android_uses_the_system_mono_without_probing() {
+        assert_eq!(platform_mono_font(true), Some("Droid Sans Mono"));
+        assert_eq!(platform_mono_font(false), None);
     }
 
     #[test]
