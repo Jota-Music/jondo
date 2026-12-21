@@ -74,11 +74,14 @@ pub async fn following(
                 profile
                     .get("images")
                     .and_then(|images| images.as_array())
-                    .and_then(|images| images.iter().find_map(|image| {
-                        image.get("url")
-                            .and_then(|url| url.as_str())
-                            .and_then(cover_url)
-                    }))
+                    .and_then(|images| {
+                        images.iter().find_map(|image| {
+                            image
+                                .get("url")
+                                .and_then(|url| url.as_str())
+                                .and_then(cover_url)
+                        })
+                    })
             });
 
         follows.push(Follow {
