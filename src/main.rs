@@ -47,6 +47,7 @@ fn main() {
                 appears_transparent: true,
                 traffic_light_position: None,
             }),
+            app_owns_titlebar_drag: true,
             app_id: Some("jondo".into()),
             window_decorations: Some(WindowDecorations::Client),
             icon: icon(),
@@ -54,6 +55,10 @@ fn main() {
         };
 
         gpui_kit::open_window(options, cx, move |window, cx| {
+            // macOS ships its own traffic lights; the header draws the only
+            // window controls, so hide the native ones.
+            #[cfg(target_os = "macos")]
+            window.set_native_titlebar_visibility(false);
             jondo::shell::platform::media::install(window);
             let view = cx.new(|cx| Window::boot(store, window, cx));
             let closing = view.clone();
