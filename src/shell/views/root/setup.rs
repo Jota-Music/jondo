@@ -288,7 +288,9 @@ impl App {
                 notify.notified().await;
                 if this
                     .update(cx, |this, cx| {
-                        this.drain_events(cx);
+                        if this.drain_events(cx) {
+                            this.paint_page(cx);
+                        }
                         cx.notify();
                     })
                     .is_err()
