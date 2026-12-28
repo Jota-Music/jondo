@@ -382,8 +382,13 @@ impl AndroidDispatcher {
     }
 
     fn unregister_from_looper(&self) {
-        unsafe {
-            ALooper_removeFd(self.looper, self.read_fd);
+        // The looper dies with the thread that created it. On activity
+        // teardown the dispatcher may be dropped after that thread is gone.
+        let current = unsafe { ALooper_forThread() };
+        if current == self.looper {
+            unsafe {
+                ALooper_removeFd(self.looper, self.read_fd);
+            }
         }
     }
 }

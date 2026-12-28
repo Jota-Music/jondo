@@ -47,8 +47,8 @@
 use std::{
     ffi::c_void,
     sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, OnceLock,
+        atomic::{AtomicBool, AtomicPtr, Ordering},
+        Arc, Mutex, OnceLock,
     },
     time::Duration,
 };
@@ -93,7 +93,6 @@ use super::platform::{AndroidPlatform, SharedPlatform};
 
 use jni::objects::{JObject, JString, JValue};
 use jni::JavaVM;
-use std::sync::{atomic::AtomicPtr, Mutex};
 
 // ── JNI helpers (safe `jni` crate wrappers) ──────────────────────────────────
 
@@ -230,13 +229,19 @@ pub fn find_app_class<'local>(
 
 /// The `AndroidApp` handle from `android-activity`.
 ///
-/// Set once in `android_main`; read-only thereafter.
-static ANDROID_APP: OnceLock<AndroidApp> = OnceLock::new();
+/// Replaced for each Activity instance in the process; an Activity can be
+/// destroyed and recreated while the process stays cached.
+static ANDROID_APP: Mutex<Option<AndroidApp>> = Mutex::new(None);
 
-/// Process-global `AndroidPlatform` instance.
-///
-/// Initialised once during `android_main`; read-only thereafter.
-static PLATFORM: OnceLock<Arc<AndroidPlatform>> = OnceLock::new();
+/// Process-global `AndroidPlatform` instance, one per Activity instance.
+static PLATFORM: Mutex<Option<Arc<AndroidPlatform>>> = Mutex::new(None);
+
+/// Cached JNI activity reference for the current `AndroidApp`.
+static ACTIVITY_PTR: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
 
 /// Open `url` for the user: offer it to the host Activity first, then fall back to the system.
 ///
@@ -383,7 +388,7 @@ pub fn set_host_activity(env: &mut jni::Env<'_>, activity: &JObject<'_>) -> Resu
 }
 
 fn register_host_activity(env: &mut jni::Env<'_>, activity: &JObject<'_>) -> Result<(), String> {
-    if ANDROID_APP.get().is_some() {
+    if lock(&ANDROID_APP).is_some() {
         return Ok(());
     }
     let global = env.new_global_ref(activity).e()?;
@@ -501,8 +506,7 @@ pub(crate) fn with_asset_manager<T>(f: impl FnOnce(&ndk::asset::AssetManager) ->
 /// Uses `AndroidApp::vm_as_ptr()` from the stored `AndroidApp`.
 /// Used by `platform.rs` for JNI calls.
 pub fn java_vm() -> *mut c_void {
-    ANDROID_APP
-        .get()
+    android_app()
         .map(|app| app.vm_as_ptr())
         .unwrap_or_else(|| HOST_VM.load(std::sync::atomic::Ordering::SeqCst))
 }
@@ -517,23 +521,22 @@ pub fn java_vm() -> *mut c_void {
 /// Code that previously used `(*activity).clazz` should use this directly
 /// as the activity jobject.
 pub fn activity_as_ptr() -> *mut c_void {
-    ANDROID_APP
-        .get()
-        .map(|app| app.activity_as_ptr())
-        .unwrap_or_else(|| {
-            HOST_ACTIVITY
-                .lock()
-                .expect("poisoned")
-                .current
-                .as_ref()
-                .map(|activity| activity.as_raw() as *mut c_void)
-                .unwrap_or(std::ptr::null_mut())
-        })
+    let ptr = ACTIVITY_PTR.load(Ordering::Acquire);
+    if !ptr.is_null() {
+        return ptr;
+    }
+    HOST_ACTIVITY
+        .lock()
+        .expect("poisoned")
+        .current
+        .as_ref()
+        .map(|activity| activity.as_raw() as *mut c_void)
+        .unwrap_or(std::ptr::null_mut())
 }
 
 /// Returns a clone of the stored `AndroidApp`, if initialised.
 pub fn android_app() -> Option<AndroidApp> {
-    ANDROID_APP.get().cloned()
+    lock(&ANDROID_APP).clone()
 }
 
 /// Install the platform built by the host-driven path (`super::host`).
@@ -541,16 +544,19 @@ pub fn android_app() -> Option<AndroidApp> {
 /// The `android-activity` path calls `init_platform` instead; both end up in the same
 /// slot so every accessor in this module keeps working regardless of entry point.
 pub(crate) fn set_host_platform(platform: Arc<AndroidPlatform>) {
-    if PLATFORM.set(platform).is_err() {
+    let mut slot = lock(&PLATFORM);
+    if slot.is_some() {
         log::warn!("set_host_platform: PLATFORM already set — both entry points in one process?");
+    } else {
+        *slot = Some(platform);
     }
 }
 
-/// Returns a reference to the global `AndroidPlatform`, if initialised.
+/// Returns the current `AndroidPlatform`, if initialised.
 ///
 /// Returns `None` before `android_main` has set it up.
-pub fn platform() -> Option<&'static Arc<AndroidPlatform>> {
-    PLATFORM.get()
+pub fn platform() -> Option<Arc<AndroidPlatform>> {
+    lock(&PLATFORM).clone()
 }
 
 /// Returns a [`SharedPlatform`] wrapping the global `Arc<AndroidPlatform>`.
@@ -564,9 +570,7 @@ pub fn platform() -> Option<&'static Arc<AndroidPlatform>> {
 ///
 /// Returns `None` before `init_platform` has been called.
 pub fn shared_platform() -> Option<SharedPlatform> {
-    PLATFORM
-        .get()
-        .map(|arc| SharedPlatform::new(Arc::clone(arc)))
+    platform().map(SharedPlatform::new)
 }
 
 // ── input event types ─────────────────────────────────────────────────────────
@@ -709,7 +713,7 @@ fn adjust_volume(step: i32) {
 
 /// Process input events from the `AndroidApp` and dispatch them to the window.
 fn process_input_events(app: &AndroidApp) {
-    let platform = match PLATFORM.get() {
+    let platform = match platform() {
         Some(p) => p,
         None => {
             log::trace!("process_input_events: no platform yet");
@@ -929,7 +933,7 @@ pub fn run_event_loop(app: &AndroidApp) {
     // Instead we check each loop iteration: if a primary window exists and
     // the callback is still pending, invoke it *after* poll_events has
     // returned so focus/input events have already been drained.
-    INIT_WINDOW_DONE.store(false, Ordering::Relaxed);
+    reset_pending();
     // Vsync pacing lives on this thread's looper.
     super::frame_source::install();
     let mut iteration: u64 = 0;
@@ -951,8 +955,10 @@ pub fn run_event_loop(app: &AndroidApp) {
             last_heartbeat = now;
         }
 
-        // Check if quit was requested.
-        if let Some(platform) = PLATFORM.get() {
+        // Check if quit was requested, retrying a callback that found the app
+        // borrowed during an earlier attempt.
+        if let Some(platform) = platform() {
+            platform.retry_quit();
             if platform.should_quit() {
                 log::info!("run_event_loop: platform requested quit");
                 dispose_all_platform_views();
@@ -969,9 +975,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // the delayed dispatcher tasks `platform.tick()` has to release and
         // the clock fallback without a choreographer.
         let timeout = super::frame_source::poll_timeout(
-            PLATFORM
-                .get()
-                .and_then(|platform| platform.next_delayed_due()),
+            platform().and_then(|platform| platform.next_delayed_due()),
             INIT_WINDOW_DONE.load(Ordering::Relaxed) && app_is_active,
         );
         app.poll_events(Some(timeout), |event| match event {
@@ -1004,7 +1008,7 @@ pub fn run_event_loop(app: &AndroidApp) {
             log::info!("deferred: TerminateWindow (iter={})", iteration);
             INIT_WINDOW_DONE.store(false, Ordering::Relaxed);
             *LAST_CHROME_STYLE.lock().unwrap() = None;
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 if let Some(win) = platform.primary_window() {
                     win.term_window();
                 }
@@ -1016,7 +1020,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // 2. InitWindow — replace surface on existing renderer, or create new
         if INIT_WINDOW_PENDING.swap(false, Ordering::Relaxed) {
             log::info!("deferred: InitWindow (iter={})", iteration);
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 if let Some(native_window) = app.native_window() {
                     let width = native_window.width();
                     let height = native_window.height();
@@ -1076,7 +1080,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // 3. WindowResized
         if WINDOW_RESIZED_PENDING.swap(false, Ordering::Relaxed) {
             log::debug!("deferred: WindowResized");
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 if let Some(win) = platform.primary_window() {
                     win.handle_resize();
                     let cr = app.content_rect();
@@ -1088,7 +1092,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // 4. ConfigChanged
         if CONFIG_CHANGED_PENDING.swap(false, Ordering::Relaxed) {
             log::debug!("deferred: ConfigChanged");
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 platform.notify_keyboard_layout_change();
                 platform.refresh_appearance();
             }
@@ -1097,7 +1101,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // 5. Pause / background
         if PAUSE_PENDING.swap(false, Ordering::Relaxed) {
             log::info!("deferred: Pause (iter={})", iteration);
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 platform.did_enter_background();
                 if let Some(win) = platform.primary_window() {
                     win.set_active(false);
@@ -1110,7 +1114,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         // 6. Resume / foreground
         if RESUME_PENDING.swap(false, Ordering::Relaxed) {
             log::info!("deferred: Resume (iter={})", iteration);
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 platform.did_become_active();
                 if let Some(win) = platform.primary_window() {
                     win.set_active(true);
@@ -1121,7 +1125,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         }
 
         // Track active/focused state.
-        if let Some(platform) = PLATFORM.get() {
+        if let Some(platform) = platform() {
             if let Some(win) = platform.primary_window() {
                 let is_active = win.is_active();
                 if is_active != app_is_active {
@@ -1141,7 +1145,7 @@ pub fn run_event_loop(app: &AndroidApp) {
 
         // Deferred initialisation callbacks (runs once).
         if !INIT_WINDOW_DONE.load(Ordering::Relaxed) {
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 if platform.primary_window().is_some() {
                     if let Some(finish_cb) = platform.take_finish_launching_callback() {
                         log::info!("invoking finish_launching callback (iter={})", iteration);
@@ -1168,7 +1172,7 @@ pub fn run_event_loop(app: &AndroidApp) {
         }
 
         // ── Render ──
-        if let Some(platform) = PLATFORM.get() {
+        if let Some(platform) = platform() {
             if INIT_WINDOW_DONE.load(Ordering::Relaxed) && app_is_active {
                 platform.flush_main_thread_tasks();
                 // Software-keyboard text bypasses GPUI's invalidator; the
@@ -1192,6 +1196,7 @@ pub fn run_event_loop(app: &AndroidApp) {
     }
 
     log::info!("run_event_loop: exiting main loop");
+    finish_activity();
 }
 
 /// Pause all platform views when the app goes to background.
@@ -1308,7 +1313,7 @@ fn handle_main_event(_app: &AndroidApp, event: MainEvent<'_>) {
         MainEvent::Destroy => {
             log::info!("MainEvent::Destroy");
 
-            if let Some(platform) = PLATFORM.get() {
+            if let Some(platform) = platform() {
                 platform.quit();
             }
         }
@@ -1341,14 +1346,15 @@ fn handle_main_event(_app: &AndroidApp, event: MainEvent<'_>) {
 ///
 /// Returns `true` if the application should exit.
 pub fn poll_events(timeout_ms: i32) -> bool {
-    if let Some(platform) = PLATFORM.get() {
+    if let Some(platform) = platform() {
+        platform.retry_quit();
         if platform.should_quit() {
             return true;
         }
         platform.tick();
     }
 
-    let app = match ANDROID_APP.get() {
+    let app = match android_app() {
         Some(app) => app,
         None => return false,
     };
@@ -1361,16 +1367,16 @@ pub fn poll_events(timeout_ms: i32) -> bool {
 
     app.poll_events(timeout, |event| match event {
         PollEvent::Main(main_event) => {
-            handle_main_event(app, main_event);
+            handle_main_event(&app, main_event);
         }
         PollEvent::Wake => {}
         _ => {}
     });
 
-    process_input_events(app);
+    process_input_events(&app);
 
     // Drive the GPUI rendering pipeline (same as run_event_loop).
-    if let Some(platform) = PLATFORM.get() {
+    if let Some(platform) = platform() {
         platform.flush_main_thread_tasks();
         if let Some(win) = platform.primary_window() {
             win.request_frame();
@@ -1416,19 +1422,46 @@ pub fn install_panic_hook() {
 /// `run_event_loop`.  Returns a reference to the platform so the caller
 /// can register callbacks (e.g. `set_on_init_window`) before entering
 /// the event loop.
-pub fn init_platform(app: &AndroidApp) -> &'static Arc<AndroidPlatform> {
-    let _ = ANDROID_APP.set(app.clone());
+pub fn init_platform(app: &AndroidApp) -> Arc<AndroidPlatform> {
+    if lock(&ANDROID_APP).replace(app.clone()).is_some() {
+        log::warn!("init_platform: replacing the previous AndroidApp");
+    }
+    ACTIVITY_PTR.store(app.activity_as_ptr(), Ordering::Release);
     log::info!("init_platform: stored AndroidApp");
 
     let platform = Arc::new(AndroidPlatform::new(false));
     log::info!("init_platform: AndroidPlatform created");
 
-    PLATFORM
-        .set(Arc::clone(&platform))
-        .unwrap_or_else(|_| log::warn!("PLATFORM already set — duplicate init_platform?"));
+    if lock(&PLATFORM).replace(Arc::clone(&platform)).is_some() {
+        log::warn!("init_platform: replacing the previous AndroidPlatform");
+    }
 
-    // SAFETY: we just set it above.
-    PLATFORM.get().unwrap()
+    platform
+}
+
+fn reset_pending() {
+    for flag in [
+        &PAUSE_PENDING,
+        &RESUME_PENDING,
+        &TERM_WINDOW_PENDING,
+        &INIT_WINDOW_PENDING,
+        &WINDOW_RESIZED_PENDING,
+        &CONFIG_CHANGED_PENDING,
+    ] {
+        flag.store(false, Ordering::Relaxed);
+    }
+    INIT_WINDOW_DONE.store(false, Ordering::Relaxed);
+    NATIVE_INITIALIZED.store(false, Ordering::Release);
+    *lock(&LAST_CHROME_STYLE) = None;
+}
+
+/// Drop the per-Activity handles after the native loop has exited so the next
+/// Activity in this process starts from a clean platform.
+fn finish_activity() {
+    reset_pending();
+    ACTIVITY_PTR.store(std::ptr::null_mut(), Ordering::Release);
+    lock(&PLATFORM).take();
+    lock(&ANDROID_APP).take();
 }
 
 // ── system chrome (status bar / navigation bar) ───────────────────────────────

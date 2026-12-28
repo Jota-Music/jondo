@@ -89,6 +89,11 @@ static OFF_THREAD_DEMAND: AtomicBool = AtomicBool::new(false);
 /// (`android-activity`'s native thread, or the host render thread after
 /// `ALooper_prepare`). Idempotent; spawns the vsync thread on first use.
 pub(crate) fn install() {
+    // A new Activity runs the loop on a new thread; carry no frame state from
+    // the previous one.
+    FRAME_DUE.store(false, Ordering::Release);
+    OFF_THREAD_DEMAND.store(false, Ordering::Release);
+    POST_REQUESTED.store(false, Ordering::Release);
     // SAFETY: plain query of the calling thread's looper.
     let looper = unsafe { ndk_sys::ALooper_forThread() };
     MAIN_LOOPER.store(looper, Ordering::Release);

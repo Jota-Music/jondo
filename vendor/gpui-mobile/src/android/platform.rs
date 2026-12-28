@@ -218,6 +218,8 @@ pub struct AndroidPlatform {
     state: Mutex<AndroidPlatformState>,
     /// Set to `true` when `quit()` is called; the main loop checks this.
     should_quit: AtomicBool,
+    /// A quit callback that found the app borrowed waits for the next tick.
+    quit_pending: AtomicBool,
     /// The system night mode, as last applied to every window. What
     /// `Platform::window_appearance` answers, so it agrees with each window's
     /// `appearance()` and costs no JNI call. Not in `state`: GPUI asks for it from
@@ -544,6 +546,7 @@ impl AndroidPlatform {
                 preferred_backend: AndroidBackend::Vulkan,
             }),
             should_quit: AtomicBool::new(false),
+            quit_pending: AtomicBool::new(false),
             appearance: Mutex::default(),
         }
     }
@@ -645,6 +648,15 @@ impl AndroidPlatform {
     /// Invokes the registered quit callback before returning.
     pub fn quit(&self) {
         log::info!("AndroidPlatform::quit");
+        self.quit_pending.store(true, Ordering::SeqCst);
+        self.retry_quit();
+    }
+
+    /// Retry a quit whose callback found the GPUI app borrowed.
+    pub fn retry_quit(&self) {
+        if !self.quit_pending.load(Ordering::Acquire) {
+            return;
+        }
         // GPUI may defer shutdown while its App is borrowed. Take the callback
         // out of the mutex so it can call back into the platform safely.
         let mut callback = self.state.lock().quit_callback.take();
@@ -653,6 +665,7 @@ impl AndroidPlatform {
             self.state.lock().quit_callback.get_or_insert(callback);
         }
         if can_quit {
+            self.quit_pending.store(false, Ordering::SeqCst);
             self.should_quit.store(true, Ordering::SeqCst);
         }
     }
