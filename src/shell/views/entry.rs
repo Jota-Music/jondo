@@ -30,7 +30,16 @@ fn android_main(app: android_activity::AndroidApp) {
                 ..Default::default()
             };
 
-            gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| App::new(window, cx)))
-                .detach_and_log_err(cx);
+            gpui_kit::open_window(options, cx, |window, cx| {
+                let view = cx.new(|cx| App::new(window, cx));
+                let closing = view.clone();
+                cx.on_app_quit(move |cx| {
+                    closing.update(cx, |this, cx| this.shutdown(cx));
+                    std::future::ready(())
+                })
+                .detach();
+                view
+            })
+            .detach_and_log_err(cx);
         });
 }

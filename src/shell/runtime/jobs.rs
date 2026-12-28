@@ -93,6 +93,12 @@ pub struct Jobs {
     pub(crate) notify: Arc<tokio::sync::Notify>,
 }
 
+impl Drop for Jobs {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
 impl Jobs {
     pub(crate) fn new() -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
