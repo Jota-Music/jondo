@@ -52,6 +52,10 @@ pub(super) fn queue(command: Command) {
 /// player bar offers.
 #[cfg(target_os = "android")]
 pub fn install() {
+    lock(&COMMANDS).clear();
+    *lock(&PUSHED) = None;
+    *lock(&STATE) = None;
+    *lock(&CLEARED) = true;
     backend::install();
 }
 

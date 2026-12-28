@@ -9,6 +9,7 @@ static LIVE: Mutex<bool> = Mutex::new(false);
 static PREFS: Mutex<Option<(bool, bool)>> = Mutex::new(None);
 
 pub(super) fn install() {
+    *super::session::lock(&PREFS) = None;
     live(true);
     loading_label(crate::shared::i18n::t("Loading"));
     media_session::set_action_handler(|action| {

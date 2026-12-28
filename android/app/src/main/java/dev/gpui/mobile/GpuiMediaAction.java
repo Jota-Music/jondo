@@ -20,8 +20,11 @@ public class GpuiMediaAction extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent != null ? intent.getStringExtra(EXTRA) : null;
-        if (action != null) {
+        if (action == null) return;
+        if (GpuiMediaSession.isLive()) {
             GpuiMediaSession.dispatch(action);
+        } else {
+            GpuiMediaSession.dismiss(context);
         }
     }
 }
